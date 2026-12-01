@@ -172,4 +172,4 @@ def test_real_execute_bounds_each_call_and_gets_no_token(tmp_path, monkeypatch):
     (work / "t_test.py").write_text("def test_ok():\n    assert True\n")
     assert deps.run_tests(work, [work / "t_test.py"])
     assert seen[1][0][:2] == ["timeout", "1"] and seen[1][1] == 1 + b.START_S
-    assert all("with_token" not in kw for _, _, kw in seen)
+    assert all("with_token" not in kw and "with_agy" not in kw and kw["env"] == b.NO_INSTALL for _, _, kw in seen)

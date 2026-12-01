@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Callable
 
-from bench.build import START_S, _base_tree
+from bench.build import NO_INSTALL, START_S, _base_tree
 from bench.chain import Chain, Turn, load_chain
 from bench.config import AGENT_MODEL, AGENT_WALL_CLOCK_S, DATA, HIDDEN_TEST_TIMEOUT_S, PROMPT_VERSION
 from bench.env import require_token, run_in_container, slopgate_sha
@@ -165,7 +165,7 @@ def tool_versions(launch: Launch, repo: str) -> dict:
     out = {}
     with tempfile.TemporaryDirectory() as w, tempfile.TemporaryDirectory() as o:
         for tool in ("claude", "agy"):
-            r = launch(repo, Path(w), Path(o), [tool, "--version"], timeout=START_S + 60)
+            r = launch(repo, Path(w), Path(o), [tool, "--version"], timeout=START_S + 60, with_agy=tool == "agy")
             out[f"{tool}_version"] = (r.stdout or "").strip() if r.returncode == 0 else None
     return out
 
@@ -213,7 +213,7 @@ def _run_tests(chain: Chain, turn: Turn, work: Path, launch: Launch) -> dict:
         (out / test).write_text(test_file(turn.module, turn.calls, turn.reference), encoding="utf-8")
         r = launch(chain.repo, copy, out,
                    ["timeout", str(HIDDEN_TEST_TIMEOUT_S), "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                    "--junitxml=/out/junit.xml", f"/out/{test}"], timeout=HIDDEN_TEST_TIMEOUT_S + START_S)
+                    "--junitxml=/out/junit.xml", f"/out/{test}"], timeout=HIDDEN_TEST_TIMEOUT_S + START_S, env=NO_INSTALL)
         junit = out / "junit.xml"
         cases = {c.get("name"): c for c in ET.parse(junit).iter("testcase")} if junit.exists() else {}
     calls = []
@@ -248,7 +248,7 @@ def run_turn(chain: Chain, k: int, setup: str, work: Path, out: Path, launch: La
     with tempfile.TemporaryDirectory() as scratch:
         # IS_SANDBOX: Claude Code refuses bypassPermissions as root unless told it is sandboxed (the container is)
         r = launch(chain.repo, work, Path(scratch), cmd, timeout=AGENT_WALL_CLOCK_S + START_S,
-                   env={"IS_SANDBOX": "1"}, with_token=True)
+                   env={"IS_SANDBOX": "1"}, with_token=True, with_agy=setup == "C")
     wall = time.monotonic() - t0
     stdout = r.stdout or ""
     transcript = _events(stdout)

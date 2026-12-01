@@ -48,18 +48,20 @@ class Fake:
     """Agent sessions follow `script` (one entry per session: a function of (work, k) returning stdout)."""
 
     def __init__(self, script):
-        self.script, self.agent, self.tests = list(script), [], []
+        self.script, self.agent, self.tests, self.agy = list(script), [], [], []
 
-    def __call__(self, repo, work, out, cmd, *, timeout, env=None, with_token=False):
+    def __call__(self, repo, work, out, cmd, *, timeout, env=None, with_token=False, with_agy=False):
         if "--version" in cmd:
-            assert not with_token
+            assert not with_token and with_agy == (cmd[0] == "agy")
             return subprocess.CompletedProcess(cmd, 0, f"{cmd[0]} 1.0\n", "")
         if "claude" in cmd:
             assert with_token and cmd[:2] == ["timeout", str(run.AGENT_WALL_CLOCK_S)]
+            assert "BENCH_NO_INSTALL" not in env  # agent sessions keep the editable install
             k = int(cmd[cmd.index("-p") + 1].split("pkg/m")[1][0])
             self.agent.append(k)
+            self.agy.append(with_agy)
             return subprocess.CompletedProcess(cmd, 0, self.script.pop(0)(work, k), "")
-        assert "pytest" in cmd and not with_token
+        assert "pytest" in cmd and not with_token and not with_agy and env == {"BENCH_NO_INSTALL": "1"}
         test = Path(cmd[-1].replace("/out", str(out)))
         self.tests.append(test.name)
         names = [line[4:].split("(")[0] for line in test.read_text().splitlines() if line.startswith("def test_")]
@@ -117,7 +119,7 @@ def test_full_chain_records(tree, tmp_path):
     root, chain = tmp_path / "runs", _chain()
     fake = Fake([_submit] * 5)
     run.run_chain(chain, "C", root, fake, {"claude_version": "1", "agy_version": "2"})
-    assert fake.agent == [1, 2, 3, 4, 5]
+    assert fake.agent == [1, 2, 3, 4, 5] and fake.agy == [True] * 5
     out = root / "C" / "c1" / "turn2"
     result = json.loads((out / "result.json").read_text())
     assert result["num_turns"] == 3 and result["usage"]["output_tokens"] == 5
@@ -178,6 +180,7 @@ def test_missing_submission_recorded(tree, tmp_path):
     root = tmp_path / "runs"
     fake = Fake([lambda w, k: OK + "\n"] * 5)
     run.run_chain(_chain(), "B", root, fake, {})
+    assert fake.agy == [False] * 5
     out = root / "B" / "c1" / "turn1"
     assert not (out / "submission.py").exists()
     assert {c["status"] for c in json.loads((out / "tests.json").read_text())["calls"]} == {"fail"}
@@ -190,7 +193,7 @@ def test_test_statuses(tree, tmp_path):
     run.setup_workspace(chain, "A", work)
     (work / "pkg" / "m1.py").write_text("")
 
-    def launch(repo, w, out, cmd, *, timeout, env=None, with_token=False):
+    def launch(repo, w, out, cmd, *, timeout, env=None, with_token=False, with_agy=False):
         (out / "junit.xml").write_text('<testsuite><testcase name="test_call_0"><failure message="ValueError: x"/>'
                                        '</testcase></testsuite>')
         return subprocess.CompletedProcess(cmd, 1, "", "")
@@ -250,3 +253,7 @@ def test_slopgate_capture(tmp_path):
     cap = run.slopgate_capture(tmp_path, events)
     assert cap["rounds"] == {"t": {"round": 1}} and cap["unsandboxed"]
     assert [h["event"] for h in cap["hook_outputs"]] == [1, 2]
+
+
+def test_tool_versions_mount_agy_only_for_agy():
+    assert run.tool_versions(Fake([]), "seaborn") == {"claude_version": "claude 1.0", "agy_version": "agy 1.0"}

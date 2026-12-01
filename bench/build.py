@@ -27,6 +27,7 @@ from bench.walk import inject, start_symbol, walk
 TURNS = 5
 TARGET_CAP = 2  # chains of a repo a symbol may be a reuse target in
 START_S = 60  # container start + editable install: on the outer docker limit only; `timeout` bounds the command
+NO_INSTALL = {"BENCH_NO_INSTALL": "1"}  # entrypoint skips the editable install: PYTHONPATH=/work suffices to run code
 
 
 @dataclass
@@ -178,12 +179,12 @@ def _base_tree(repo: Repo) -> Path:
 
 
 def real_deps(repo: Repo, tree: Path) -> Deps:
-    # shortcut: one container start (plus the entrypoint's editable install) per call and per test run; the pilot
+    # shortcut: one container start per call and per test run; the pilot
     # measures the cost, switch to one long-lived container per chain if it dominates.
     def execute(workdir: Path, module: str, call: str, timeout: float) -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as out:
             r = run_in_container(repo.name, workdir, Path(out), ["timeout", str(timeout), "python", RUNNER, module, call],
-                                 timeout=timeout + START_S)
+                                 timeout=timeout + START_S, env=NO_INSTALL)
         return r.returncode, r.stdout or ""
 
     def run_tests(workdir: Path, test_paths: list[Path]) -> bool:
@@ -194,7 +195,8 @@ def real_deps(repo: Repo, tree: Path) -> Deps:
             r = run_in_container(repo.name, workdir, Path(out),
                                  ["timeout", str(HIDDEN_TEST_TIMEOUT_S), "python", "-m", "pytest", "-q", "-p",
                                   "no:cacheprovider",
-                                  *(f"/out/{p.name}" for p in test_paths)], timeout=HIDDEN_TEST_TIMEOUT_S + START_S)
+                                  *(f"/out/{p.name}" for p in test_paths)], timeout=HIDDEN_TEST_TIMEOUT_S + START_S,
+                                 env=NO_INSTALL)
         return r.returncode == 0
 
     return Deps(lambda p, s: ask_json(p, s), execute, run_tests, tree)

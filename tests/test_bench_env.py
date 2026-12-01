@@ -13,7 +13,8 @@ def test_docker_args_mounts_only_work_and_out(tmp_path, monkeypatch):
     agy.mkdir()
     monkeypatch.setattr(env, "AGY_CONFIG", agy)
     work, out = tmp_path / "w", tmp_path / "o"
-    args = env.docker_args("seaborn", work, out, {"A": "1"}, ["true"])
+    assert _mounts(env.docker_args("seaborn", work, out, {}, ["true"])) == [f"{work}:/work", f"{out}:/out"]
+    args = env.docker_args("seaborn", work, out, {"A": "1"}, ["true"], with_agy=True)
     assert _mounts(args) == [
         f"{work}:/work", f"{out}:/out", f"{agy}:{env.AGY_CONTAINER_CONFIG}:ro"]
     assert "VIRTUAL_ENV=/opt/venvs/seaborn" in args
@@ -63,3 +64,31 @@ def test_token_only_when_asked(tmp_path, monkeypatch):
     env.run_in_container("seaborn", tmp_path, tmp_path, ["true"], timeout=1, with_token=True, runner=runner)
     assert env.TOKEN_VAR not in _env_names(seen[0])
     assert env.TOKEN_VAR in _env_names(seen[1]) and not any("secret" in a for a in seen[1])
+
+
+def test_image_tag_tracks_build_context(tmp_path, monkeypatch):
+    for f in env._CONTEXT:
+        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / f).write_bytes((env._BENCH / f).read_bytes())
+    monkeypatch.setattr(env, "_BENCH", tmp_path)
+    before = env.image()
+    assert before.startswith(f"slopgate-bench:{env.slopgate_sha()}-")
+    (tmp_path / "docker" / "entrypoint.sh").write_text("#!/bin/sh\nexec \"$@\"\n")
+    assert env.image() != before
+
+
+def test_entrypoint_skips_install_when_asked(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "setup.py").write_text("")
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "pip").write_text(f"#!/bin/sh\necho pip >> {tmp_path}/log\n")
+    (bin_ / "pip").chmod(0o755)
+    script = (env._BENCH / "docker" / "entrypoint.sh").read_text().replace("/work", str(work))
+    (tmp_path / "ep.sh").write_text(script)
+    base = {"PATH": f"{bin_}:/usr/bin:/bin", "VIRTUAL_ENV": str(tmp_path / "venv")}
+    subprocess.run(["sh", str(tmp_path / "ep.sh"), "true"], env={**base, "BENCH_NO_INSTALL": "1"}, check=True)
+    assert not (tmp_path / "log").exists()
+    subprocess.run(["sh", str(tmp_path / "ep.sh"), "true"], env=base, check=True)
+    assert (tmp_path / "log").read_text() == "pip\n"

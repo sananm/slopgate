@@ -1,4 +1,5 @@
 """Build the benchmark image and run commands in it. The container is the only containment."""
+import hashlib
 import os
 import shutil
 import subprocess
@@ -22,16 +23,25 @@ def slopgate_sha() -> str:
     return tomllib.loads((_BENCH / "repos.toml").read_text())["slopgate_sha"]
 
 
+# Files whose change changes the image (bench/ code other than prepare.py is not used by the image build)
+_CONTEXT = ("docker/Dockerfile", "docker/entrypoint.sh", "docker/mkenv.sh", "prepare.py", "repos.toml")
+
+
 def image() -> str:
-    return f"slopgate-bench:{slopgate_sha()}"
+    """Tagged by the slopgate commit and the build-context files, so an edit to them never reuses a stale image."""
+    h = hashlib.sha256()
+    for f in _CONTEXT:
+        h.update(f"{f}\0{hashlib.sha256((_BENCH / f).read_bytes()).hexdigest()}\0".encode())
+    return f"slopgate-bench:{slopgate_sha()}-{h.hexdigest()[:12]}"
 
 
 def docker_args(repo: str, workdir: Path, outdir: Path, env: Mapping[str, str | None],
-                cmd: list[str], name: str | None = None, interactive: bool = False) -> list[str]:
-    """`docker run` argv. An env value of None is passed by name only, so the secret stays off the command line."""
+                cmd: list[str], name: str | None = None, interactive: bool = False, with_agy: bool = False) -> list[str]:
+    """`docker run` argv. An env value of None is passed by name only, so the secret stays off the command line.
+    `with_agy` mounts the agy login: only for setup C agent sessions (slopgate's judge) and version queries."""
     load_repos()[repo]  # unknown repo -> KeyError
     mounts = [f"{workdir}:/work", f"{outdir}:/out"]
-    if AGY_CONFIG.is_dir():  # a missing source would make docker create it on the host
+    if with_agy and AGY_CONFIG.is_dir():  # a missing source would make docker create it on the host
         mounts.append(f"{AGY_CONFIG}:{AGY_CONTAINER_CONFIG}:ro")
     args = ["docker", "run", "--rm"] + (["-i"] if interactive else []) + (["--name", name] if name else [])
     for m in mounts:
@@ -49,13 +59,13 @@ def require_token() -> None:
 
 def run_in_container(repo: str, workdir: Path, outdir: Path, cmd: list[str], *, timeout: float,
                      env: dict | None = None, input: str | None = None, with_token: bool = False,
-                     runner: Callable = subprocess.run) -> subprocess.CompletedProcess:
+                     with_agy: bool = False, runner: Callable = subprocess.run) -> subprocess.CompletedProcess:
     """`with_token` passes the Claude auth token through: only for model calls, never for generated code."""
     env = dict(env or {})
     if with_token and TOKEN_VAR in os.environ:
         env.setdefault(TOKEN_VAR, None)
     name = f"bench-{uuid.uuid4().hex[:12]}"
-    args = docker_args(repo, workdir, outdir, env, cmd, name, interactive=input is not None)
+    args = docker_args(repo, workdir, outdir, env, cmd, name, interactive=input is not None, with_agy=with_agy)
     extra = {} if input is None else {"input": input}
     try:
         return runner(args, capture_output=True, text=True, timeout=timeout, **extra)

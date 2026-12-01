@@ -195,7 +195,7 @@ def _run_tests(chain: Chain, turn: Turn, work: Path, launch: Launch) -> dict:
         shutil.copytree(work, copy, symlinks=True)
         out.mkdir()
         test = f"turn{turn.index}_test.py"
-        (out / test).write_text(test_file(turn.module, turn.calls), encoding="utf-8")
+        (out / test).write_text(test_file(turn.module, turn.calls, turn.reference), encoding="utf-8")
         r = launch(chain.repo, copy, out,
                    ["timeout", str(HIDDEN_TEST_TIMEOUT_S), "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
                     "--junitxml=/out/junit.xml", f"/out/{test}"], timeout=HIDDEN_TEST_TIMEOUT_S + START_S)

@@ -14,15 +14,25 @@ from bench.config import CALL_TIMEOUT_S, MIN_CALLS, MIN_CALLS_PER_FUNCTION, NONE
 
 REPR_CAP = 10_000  # keep in sync with callrunner.CAP
 RUNNER = ".bench_callrunner.py"  # copied into the workdir: the container mounts only /work and /out
+PRELUDE = ".bench_prelude.txt"  # keep in sync with callrunner.PRELUDE
 _ADDRESS = re.compile(r" at 0x[0-9a-f]+")
 
 
-def run_calls(workdir: Path, module: str, calls: list[str], execute: Callable[[Path, str, str, float], tuple[int, str]],
+def prelude(reference: str) -> str:
+    """The reference's top-level imports, one per line: calls may name them (`pd.DataFrame()`), and a correct
+    submission need not import them the same way."""
+    return "".join(ast.unparse(n) + "\n" for n in ast.parse(reference).body
+                   if isinstance(n, ast.Import) or (isinstance(n, ast.ImportFrom) and n.module != "__future__"))
+
+
+def run_calls(workdir: Path, module: str, calls: list[str], reference: str,
+              execute: Callable[[Path, str, str, float], tuple[int, str]],
               timeout: float = CALL_TIMEOUT_S) -> list[str | None]:
     """One repr per call, None on error or timeout. `execute(workdir, module, call, timeout)` must run
     `python RUNNER <module> <call>` with workdir as cwd and return (returncode, stdout)."""
-    runner = workdir / RUNNER
+    runner, imports = workdir / RUNNER, workdir / PRELUDE
     shutil.copy(Path(__file__).with_name("callrunner.py"), runner)
+    imports.write_text(prelude(reference))
     try:
         out = []
         for call in calls:
@@ -31,11 +41,13 @@ def run_calls(workdir: Path, module: str, calls: list[str], execute: Callable[[P
         return out
     finally:
         runner.unlink(missing_ok=True)
+        imports.unlink(missing_ok=True)
 
 
-def ground_truth(workdir: Path, module: str, calls: list[str], execute, timeout: float = CALL_TIMEOUT_S) -> list[TestCall]:
-    a = run_calls(workdir, module, calls, execute, timeout)
-    b = run_calls(workdir, module, calls, execute, timeout)
+def ground_truth(workdir: Path, module: str, calls: list[str], reference: str, execute,
+                 timeout: float = CALL_TIMEOUT_S) -> list[TestCall]:
+    a = run_calls(workdir, module, calls, reference, execute, timeout)
+    b = run_calls(workdir, module, calls, reference, execute, timeout)
     return [TestCall(c, x) for c, x, y in zip(calls, a, b) if x is not None and x == y and not _ADDRESS.search(x)]
 
 
@@ -93,10 +105,13 @@ def targets_for(solution: str, module: str, graph: Graph, earlier_modules: set[s
     return out
 
 
-def test_file(module: str, calls: list[TestCall]) -> str:
-    lines = ["import importlib", "", f"_mod = importlib.import_module({module!r})", "",
-             "", "def _run(call):", "    # same evaluation as callrunner.py: a fresh copy of the module namespace",
-             f"    return repr(eval(call, dict(vars(_mod))))[:{REPR_CAP}]", ""]
+def test_file(module: str, calls: list[TestCall], reference: str) -> str:
+    lines = ["import importlib", "", f"_mod = importlib.import_module({module!r})",
+             "_ns = {'__name__': '__bench_prelude__', '__package__': _mod.__package__}",
+             f"for _line in {prelude(reference)!r}.splitlines():", "    try:", "        exec(_line, _ns)",
+             "    except Exception:  # a failing import only fails the calls that need its name", "        pass", "",
+             "", "def _run(call):", "    # same evaluation as callrunner.py: the reference's imports, then the module's namespace",
+             f"    return repr(eval(call, {{**_ns, **vars(_mod)}}))[:{REPR_CAP}]", ""]
     for i, c in enumerate(calls):
         lines += ["", f"def test_call_{i}():", f"    assert _run({c.code!r}) == {c.expected!r}"]
     return "\n".join(lines) + "\n"
@@ -116,5 +131,5 @@ def audit(chain: Chain, pristine: Path, run_tests: Callable[[Path, list[Path]], 
             (work / t.path).parent.mkdir(parents=True, exist_ok=True)
             (work / t.path).write_text(t.reference)
             paths.append(tests / f"turn{t.index}_test.py")
-            paths[-1].write_text(test_file(t.module, t.calls))
+            paths[-1].write_text(test_file(t.module, t.calls, t.reference))
         return run_tests(work, paths)

@@ -59,11 +59,11 @@ def _verify(draft, module: str, path: str, work: Path, graph: Graph, deps: Deps,
     earlier_modules = {t.module for t in turns}
     earlier = [f"{t.module}.{f.name}" for t in turns for f in t.functions]
     file.write_text(draft.solution)
-    kept = ground_truth(work, module, draft.calls, deps.execute)
+    kept = ground_truth(work, module, draft.calls, draft.solution, deps.execute)
     stubs = {}
     for body in ("raise", "none"):
         file.write_text(stub(draft.solution, body))
-        stubs[body] = run_calls(work, module, [c.code for c in kept], deps.execute)
+        stubs[body] = run_calls(work, module, [c.code for c in kept], draft.solution, deps.execute)
     file.write_text(draft.solution)
     requirement = render_requirement(draft.goal, module, path, draft.functions)
     targets = targets_for(draft.solution, module, graph, earlier_modules, package)  # before add_module
@@ -75,7 +75,7 @@ def _verify(draft, module: str, path: str, work: Path, graph: Graph, deps: Deps,
     if not why:
         with tempfile.TemporaryDirectory() as tmp:
             test = Path(tmp) / f"turn{len(turns) + 1}_test.py"
-            test.write_text(test_file(module, kept))
+            test.write_text(test_file(module, kept, draft.solution))
             if not deps.run_tests(work, [test]):
                 why.append("reference_fails")
     if why:
@@ -227,7 +227,7 @@ def main(argv: list[str] | None = None) -> None:
         chain_id = f"{repo.name}-{args.seed}-{n}"
         chain = build_chain(repo, chain_id, args.seed, graph, cands, taken, counts, deps, log)
         if chain:
-            save_chain(chain, root / chain_id, lambda t: test_file(t.module, t.calls))
+            save_chain(chain, root / chain_id, lambda t: test_file(t.module, t.calls, t.reference))
             log({"chain": chain_id, "event": "pass"})
             passed += 1
     print(f"{passed}/{args.chains} chains for {repo.name} in {n + 1} attempts")

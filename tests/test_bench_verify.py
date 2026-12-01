@@ -28,23 +28,23 @@ def _mod(tmp_path, src=MOD):
 
 
 def test_ground_truth_drops_errors_and_addresses(tmp_path):
-    kept = ground_truth(_mod(tmp_path), "mod", ["f(1)", 'f("x")', "object()"], local)
+    kept = ground_truth(_mod(tmp_path), "mod", ["f(1)", 'f("x")', "object()"], MOD, local)
     assert kept == [TestCall("f(1)", "2")]
     assert not (tmp_path / ".bench_callrunner.py").exists()
 
 
 def test_ground_truth_drops_unstable(tmp_path):
-    assert ground_truth(_mod(tmp_path), "mod", ["r()", "f(2)"], local) == [TestCall("f(2)", "3")]
+    assert ground_truth(_mod(tmp_path), "mod", ["r()", "f(2)"], MOD, local) == [TestCall("f(2)", "3")]
 
 
 def test_hanging_call_times_out(tmp_path):
     t = time.time()
-    assert run_calls(_mod(tmp_path), "mod", ["slow()"], local, timeout=1) == [None]
+    assert run_calls(_mod(tmp_path), "mod", ["slow()"], MOD, local, timeout=1) == [None]
     assert time.time() - t < 5
 
 
 def test_huge_output_capped(tmp_path):
-    (kept,) = ground_truth(_mod(tmp_path), "mod", ["big()"], local)
+    (kept,) = ground_truth(_mod(tmp_path), "mod", ["big()"], MOD, local)
     assert len(kept.expected) <= 10_000
 
 
@@ -124,20 +124,42 @@ def _pytest(d):
 
 
 def test_test_file_runs(tmp_path):
-    calls = ground_truth(_mod(tmp_path), "mod", ["f(1)", "f(5)", "big()"], local)
+    calls = ground_truth(_mod(tmp_path), "mod", ["f(1)", "f(5)", "big()"], MOD, local)
     assert len(calls) == 3
     good, bad = tmp_path / "good", tmp_path / "bad"
     for d, src in ((good, MOD), (bad, stub(MOD, "raise"))):
         d.mkdir()
         (d / "mod.py").write_text(src)
-        (d / "t_mod.py").write_text(test_file("mod", calls))
+        (d / "t_mod.py").write_text(test_file("mod", calls, MOD))
     assert _pytest(good) == 0
     assert _pytest(bad) != 0
 
 
+def test_calls_see_reference_imports_however_the_submission_imports(tmp_path):
+    """A call names the reference's import alias; a correct submission imports differently or not at all."""
+    ref = "import collections as C\n\ndef f(d):\n    return type(d).__name__\n"
+    calls = ["f(C.OrderedDict())", "f(1)"]
+    kept = ground_truth(_mod(tmp_path, ref), "mod", calls, ref, local)
+    assert kept == [TestCall("f(C.OrderedDict())", "'OrderedDict'"), TestCall("f(1)", "'int'")]
+    assert not (tmp_path / ".bench_prelude.txt").exists()
+    for sub in ("from collections import OrderedDict\n\ndef f(d):\n    return type(d).__name__\n",
+                "def f(d):\n    return type(d).__name__\n"):
+        d = tmp_path / str(len(sub))
+        d.mkdir()
+        assert run_calls(_mod(d, sub), "mod", calls, ref, local) == [c.expected for c in kept]  # ground truth agrees
+        (d / "t_mod.py").write_text(test_file("mod", kept, ref))
+        assert _pytest(d) == 0
+
+
+def test_prelude_keeps_relative_imports_and_skips_future():
+    from bench.verify import prelude
+    assert prelude("from __future__ import annotations\nimport os\nfrom . import x\n\ndef f():\n    import sys\n") == \
+        "import os\nfrom . import x\n"
+
+
 def test_import_prints_and_clean_exit_are_not_results(tmp_path):
     src = "print('loading')\nimport sys\n\ndef f(x):\n    return x + 1\n\ndef bye():\n    sys.exit(0)\n"
-    assert run_calls(_mod(tmp_path, src), "mod", ["f(1)", "bye()"], local) == ["2", None]
+    assert run_calls(_mod(tmp_path, src), "mod", ["f(1)", "bye()"], src, local) == ["2", None]
 
 
 def test_check_turn_rejects_misaligned_stub_results():

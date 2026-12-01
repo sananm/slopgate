@@ -167,7 +167,7 @@ def test_real_execute_bounds_each_call_and_gets_no_token(tmp_path, monkeypatch):
     work.mkdir()
     (work / "mod.py").write_text("import time\n\ndef f():\n    return 1\n\ndef slow():\n    time.sleep(5)\n    return 2\n")
     deps = b.real_deps(REPO, work)
-    assert run_calls(work, "mod", ["f()", "slow()"], deps.execute, timeout=1) == ["1", None]
+    assert run_calls(work, "mod", ["f()", "slow()"], "", deps.execute, timeout=1) == ["1", None]
     (work / "t_test.py").write_text("def test_ok():\n    assert True\n")
     assert deps.run_tests(work, [work / "t_test.py"])
     assert seen[1][0][:2] == ["timeout", "1"] and seen[1][1] == 1 + b.START_S

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 AUTHOR_MODEL = "claude-opus-5-5"
@@ -31,3 +32,9 @@ MIN_CALLEE_RATIO = 0.8
 
 # Empty implementation floors
 NONE_FAIL_RATIO = 0.75
+
+# Container
+# agy keeps its login/settings under ~/.gemini/antigravity-cli (docs: learn.arm.com/install-guides/antigravity);
+# the host copy is mounted read-only at the same path under the container's home.
+AGY_CONFIG = Path(os.environ.get("BENCH_AGY_CONFIG", Path.home() / ".gemini" / "antigravity-cli"))
+AGY_CONTAINER_CONFIG = "/root/.gemini/antigravity-cli"

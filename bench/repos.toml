@@ -1,0 +1,29 @@
+slopgate_sha = "b7f97cb"
+
+[seaborn]
+url = "https://github.com/mwaskom/seaborn"
+tag = "v0.13.2"
+sha = "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb"
+package = "seaborn"
+python = "3.12"
+
+[xarray]
+url = "https://github.com/pydata/xarray"
+tag = "v2026.09.0"
+sha = "2f3339b20e6ea0e856a0b89a2c75b00ad275f080"
+package = "xarray"
+python = "3.12"
+
+[sympy]
+url = "https://github.com/sympy/sympy"
+tag = "1.14.0"
+sha = "fe935ceb303891d1f8bea4c03b19fd9ec9464b02"
+package = "sympy"
+python = "3.12"
+
+[sphinx]
+url = "https://github.com/sphinx-doc/sphinx"
+tag = "v9.1.1"
+sha = "479428338eb86b6fe2984ef22eee1f73269f9cb4"
+package = "sphinx"
+python = "3.12"

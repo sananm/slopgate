@@ -49,8 +49,8 @@ def test_walk_too_few_is_none():
 
 
 def test_walk_caps_at_hi():
-    p = run_walk([expand_forward(1)] * 10)
-    assert len(p.symbols) == HI
+    p = run_walk([{**expand_forward(1), "task_sketch": "S"}] * 10)
+    assert len(p.symbols) == HI and p.sketch == "S"
 
 
 def test_walk_bad_choice_is_none():
@@ -103,13 +103,13 @@ def test_prompt_files_have_placeholders(name):
 
 
 def ok(stdout, rc=0):
-    return lambda cmd: subprocess.CompletedProcess(cmd, rc, stdout, "")
+    return lambda cmd, stdin: subprocess.CompletedProcess(cmd, rc, stdout, "")
 
 
 def test_ask_json_structured_output():
     seen = []
 
-    def call(cmd):
+    def call(cmd, stdin):
         seen.append(cmd)
         return subprocess.CompletedProcess(cmd, 0, json.dumps({"structured_output": {"a": 1}}), "")
 
@@ -133,3 +133,16 @@ def test_ask_json_falls_back_to_result_text():
 ])
 def test_ask_json_failures_are_none(call):
     assert ask_json("p", {}, call=call) is None
+
+
+def test_ask_json_prompt_goes_on_stdin():
+    seen = []
+
+    def call(cmd, stdin):
+        seen.append((cmd, stdin))
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"structured_output": {}}), "")
+
+    big = "x" * (200 * 1024)
+    assert ask_json(big, {}, call=call) == {}
+    cmd, stdin = seen[0]
+    assert stdin == big and all(big not in a for a in cmd)

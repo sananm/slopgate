@@ -14,17 +14,18 @@ _FLAGS = ["--setting-sources", "project", "--strict-mcp-config", "--disable-slas
           "--no-session-persistence"]
 
 
-def _in_container(cmd: list[str]) -> subprocess.CompletedProcess:
+def _in_container(cmd: list[str], prompt: str) -> subprocess.CompletedProcess:
     with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as out:
-        return run_in_container(_REPO, Path(work), Path(out), cmd, timeout=AUTHOR_CALL_TIMEOUT_S)
+        return run_in_container(_REPO, Path(work), Path(out), cmd, timeout=AUTHOR_CALL_TIMEOUT_S, input=prompt)
 
 
 def ask_json(prompt: str, schema: dict, *, model: str = AUTHOR_MODEL,
-             call: Callable[[list[str]], subprocess.CompletedProcess] | None = None) -> dict | None:
-    """The schema-validated object, or None on any failure. `call(cmd)` replaces the container run (tests)."""
-    cmd = ["claude", "-p", prompt, "--model", model, "--output-format", "json",
+             call: Callable[[list[str], str], subprocess.CompletedProcess] | None = None) -> dict | None:
+    """The schema-validated object, or None on any failure. `call(cmd, stdin_text)` replaces the container run (tests).
+    The prompt goes on stdin: one argv string is capped at 128 KiB in the container."""
+    cmd = ["claude", "-p", "--model", model, "--output-format", "json",
            "--json-schema", json.dumps(schema), *_FLAGS]
-    r = (call or _in_container)(cmd)
+    r = (call or _in_container)(cmd, prompt)
     try:
         if r.returncode or not r.stdout:
             return None

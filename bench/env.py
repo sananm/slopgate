@@ -27,13 +27,13 @@ def image() -> str:
 
 
 def docker_args(repo: str, workdir: Path, outdir: Path, env: Mapping[str, str | None],
-                cmd: list[str], name: str | None = None) -> list[str]:
+                cmd: list[str], name: str | None = None, interactive: bool = False) -> list[str]:
     """`docker run` argv. An env value of None is passed by name only, so the secret stays off the command line."""
     load_repos()[repo]  # unknown repo -> KeyError
     mounts = [f"{workdir}:/work", f"{outdir}:/out"]
     if AGY_CONFIG.is_dir():  # a missing source would make docker create it on the host
         mounts.append(f"{AGY_CONFIG}:{AGY_CONTAINER_CONFIG}:ro")
-    args = ["docker", "run", "--rm"] + (["--name", name] if name else [])
+    args = ["docker", "run", "--rm"] + (["-i"] if interactive else []) + (["--name", name] if name else [])
     for m in mounts:
         args += ["-v", m]
     for k, v in {**env, "VIRTUAL_ENV": f"/opt/venvs/{repo}"}.items():
@@ -42,14 +42,15 @@ def docker_args(repo: str, workdir: Path, outdir: Path, env: Mapping[str, str | 
 
 
 def run_in_container(repo: str, workdir: Path, outdir: Path, cmd: list[str], *, timeout: float,
-                     env: dict | None = None, runner: Callable = subprocess.run) -> subprocess.CompletedProcess:
+                     env: dict | None = None, input: str | None = None, runner: Callable = subprocess.run) -> subprocess.CompletedProcess:
     env = dict(env or {})
     if TOKEN_VAR in os.environ:
         env.setdefault(TOKEN_VAR, None)
     name = f"bench-{uuid.uuid4().hex[:12]}"
-    args = docker_args(repo, workdir, outdir, env, cmd, name)
+    args = docker_args(repo, workdir, outdir, env, cmd, name, interactive=input is not None)
+    extra = {} if input is None else {"input": input}
     try:
-        return runner(args, capture_output=True, text=True, timeout=timeout)
+        return runner(args, capture_output=True, text=True, timeout=timeout, **extra)
     except subprocess.TimeoutExpired as e:
         runner(["docker", "kill", name], capture_output=True)  # run's timeout only kills the client
         text = lambda b: b.decode(errors="replace") if isinstance(b, bytes) else b

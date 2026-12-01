@@ -19,7 +19,7 @@ EVIDENCE_SCHEMA = {
         "reason": {"type": "string"},
         "task_sketch": {"type": "string"},
     },
-    "required": ["action", "reason"],
+    "required": ["action", "reason", "task_sketch"],
 }
 
 
@@ -55,7 +55,7 @@ def walk(graph: Graph, start: str, ask: Callable[[str, dict], dict | None], *, r
         if reply is None:
             return None
         action, choice = reply.get("action"), reply.get("choice")
-        sketch = reply.get("task_sketch") or ""
+        sketch = reply.get("task_sketch") or sketch  # keep the latest non-empty one
         if action == "stop":
             break
         if action != "expand" or type(choice) is not int or not 1 <= choice <= len(menu):

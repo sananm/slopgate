@@ -36,3 +36,16 @@ def test_timeout_returns_minus_nine(tmp_path):
     name = calls[0][calls[0].index("--name") + 1]
     assert r.returncode == -9
     assert calls[-1] == ["docker", "kill", name]
+
+
+def test_input_is_passed_with_dash_i(tmp_path):
+    seen = []
+
+    def runner(args, **kw):
+        seen.append((args, kw))
+        return subprocess.CompletedProcess(args, 0)
+
+    env.run_in_container("seaborn", tmp_path, tmp_path, ["cat"], timeout=1, input="hi", runner=runner)
+    env.run_in_container("seaborn", tmp_path, tmp_path, ["cat"], timeout=1, runner=runner)
+    assert "-i" in seen[0][0] and seen[0][1]["input"] == "hi"
+    assert "-i" not in seen[1][0] and "input" not in seen[1][1]

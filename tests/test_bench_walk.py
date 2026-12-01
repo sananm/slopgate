@@ -146,3 +146,11 @@ def test_ask_json_prompt_goes_on_stdin():
     assert ask_json(big, {}, call=call) == {}
     cmd, stdin = seen[0]
     assert stdin == big and all(big not in a for a in cmd)
+
+
+def test_ask_json_container_gets_token(monkeypatch):
+    import bench.llm as llm
+    seen = []
+    monkeypatch.setattr(llm, "run_in_container", lambda *a, **kw: seen.append(kw) or subprocess.CompletedProcess(a, 1, "", ""))
+    ask_json("p", {})
+    assert seen[0]["with_token"] is True

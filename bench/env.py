@@ -42,9 +42,11 @@ def docker_args(repo: str, workdir: Path, outdir: Path, env: Mapping[str, str | 
 
 
 def run_in_container(repo: str, workdir: Path, outdir: Path, cmd: list[str], *, timeout: float,
-                     env: dict | None = None, input: str | None = None, runner: Callable = subprocess.run) -> subprocess.CompletedProcess:
+                     env: dict | None = None, input: str | None = None, with_token: bool = False,
+                     runner: Callable = subprocess.run) -> subprocess.CompletedProcess:
+    """`with_token` passes the Claude auth token through: only for model calls, never for generated code."""
     env = dict(env or {})
-    if TOKEN_VAR in os.environ:
+    if with_token and TOKEN_VAR in os.environ:
         env.setdefault(TOKEN_VAR, None)
     name = f"bench-{uuid.uuid4().hex[:12]}"
     args = docker_args(repo, workdir, outdir, env, cmd, name, interactive=input is not None)

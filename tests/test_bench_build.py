@@ -139,3 +139,36 @@ def test_cli_saves_chain_and_logs(tree, tmp_path, monkeypatch):
     out = tmp_path / "data" / "pilot" / "fake"
     assert sorted(p.name for p in (out / "fake-7-0").iterdir())[:3] == ["chain.json", "turn1_reference.py", "turn1_test.py"]
     assert json.loads((out / "build_log.jsonl").read_text().splitlines()[-1]) == {"chain": "fake-7-0", "event": "pass"}
+
+
+def test_real_execute_bounds_each_call_and_gets_no_token(tmp_path, monkeypatch):
+    """The container is faked by running its command locally, with a stand-in for coreutils `timeout`."""
+    import subprocess
+    import bench.build as b
+    from bench.verify import run_calls
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "timeout").write_text(f"#!{sys.executable}\nimport subprocess, sys\ntry:\n"
+                                  "    sys.exit(subprocess.run(sys.argv[2:], timeout=float(sys.argv[1])).returncode)\n"
+                                  "except subprocess.TimeoutExpired:\n    sys.exit(124)\n")
+    (bin_ / "python").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')  # a symlink would lose the venv
+    for f in ("timeout", "python"):
+        (bin_ / f).chmod(0o755)
+    seen = []
+
+    def container(repo, workdir, outdir, cmd, *, timeout, **kw):
+        seen.append((cmd, timeout, kw))
+        cmd = [a.replace("/out/", f"{outdir}/") for a in cmd]
+        return subprocess.run(cmd, cwd=workdir, capture_output=True, text=True, timeout=timeout,
+                              env={"PATH": str(bin_), "PYTHONPATH": str(workdir)})
+
+    monkeypatch.setattr(b, "run_in_container", container)
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "mod.py").write_text("import time\n\ndef f():\n    return 1\n\ndef slow():\n    time.sleep(5)\n    return 2\n")
+    deps = b.real_deps(REPO, work)
+    assert run_calls(work, "mod", ["f()", "slow()"], deps.execute, timeout=1) == ["1", None]
+    (work / "t_test.py").write_text("def test_ok():\n    assert True\n")
+    assert deps.run_tests(work, [work / "t_test.py"])
+    assert seen[1][0][:2] == ["timeout", "1"] and seen[1][1] == 1 + b.START_S
+    assert all("with_token" not in kw for _, _, kw in seen)

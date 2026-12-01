@@ -26,7 +26,7 @@ from bench.walk import inject, start_symbol, walk
 
 TURNS = 5
 TARGET_CAP = 2  # chains of a repo a symbol may be a reuse target in
-START_S = 60  # container start + editable install, on top of each call's own timeout
+START_S = 60  # container start + editable install: on the outer docker limit only; `timeout` bounds the command
 
 
 @dataclass
@@ -182,7 +182,7 @@ def real_deps(repo: Repo, tree: Path) -> Deps:
     # measures the cost, switch to one long-lived container per chain if it dominates.
     def execute(workdir: Path, module: str, call: str, timeout: float) -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as out:
-            r = run_in_container(repo.name, workdir, Path(out), ["python", RUNNER, module, call],
+            r = run_in_container(repo.name, workdir, Path(out), ["timeout", str(timeout), "python", RUNNER, module, call],
                                  timeout=timeout + START_S)
         return r.returncode, r.stdout or ""
 
@@ -192,7 +192,8 @@ def real_deps(repo: Repo, tree: Path) -> Deps:
                 shutil.copy(p, Path(out) / p.name)
             # cwd is /work and the entrypoint sets PYTHONPATH=/work, so the tests import the workdir's modules
             r = run_in_container(repo.name, workdir, Path(out),
-                                 ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                                 ["timeout", str(HIDDEN_TEST_TIMEOUT_S), "python", "-m", "pytest", "-q", "-p",
+                                  "no:cacheprovider",
                                   *(f"/out/{p.name}" for p in test_paths)], timeout=HIDDEN_TEST_TIMEOUT_S + START_S)
         return r.returncode == 0
 

@@ -49,3 +49,17 @@ def test_input_is_passed_with_dash_i(tmp_path):
     env.run_in_container("seaborn", tmp_path, tmp_path, ["cat"], timeout=1, runner=runner)
     assert "-i" in seen[0][0] and seen[0][1]["input"] == "hi"
     assert "-i" not in seen[1][0] and "input" not in seen[1][1]
+
+
+def _env_names(args):
+    return [args[i + 1].split("=")[0] for i, a in enumerate(args) if a == "-e"]
+
+
+def test_token_only_when_asked(tmp_path, monkeypatch):
+    monkeypatch.setenv(env.TOKEN_VAR, "secret")
+    seen = []
+    runner = lambda args, **kw: seen.append(args) or subprocess.CompletedProcess(args, 0)
+    env.run_in_container("seaborn", tmp_path, tmp_path, ["true"], timeout=1, runner=runner)
+    env.run_in_container("seaborn", tmp_path, tmp_path, ["true"], timeout=1, with_token=True, runner=runner)
+    assert env.TOKEN_VAR not in _env_names(seen[0])
+    assert env.TOKEN_VAR in _env_names(seen[1]) and not any("secret" in a for a in seen[1])

@@ -16,7 +16,8 @@ _FLAGS = ["--setting-sources", "project", "--strict-mcp-config", "--disable-slas
 
 def _in_container(cmd: list[str], prompt: str) -> subprocess.CompletedProcess:
     with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as out:
-        return run_in_container(_REPO, Path(work), Path(out), cmd, timeout=AUTHOR_CALL_TIMEOUT_S, input=prompt)
+        return run_in_container(_REPO, Path(work), Path(out), cmd, timeout=AUTHOR_CALL_TIMEOUT_S, input=prompt,
+                                with_token=True)
 
 
 def ask_json(prompt: str, schema: dict, *, model: str = AUTHOR_MODEL,

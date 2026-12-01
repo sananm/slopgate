@@ -1,0 +1,45 @@
+import pytest
+
+from bench.analyze import bootstrap_ci, holm, mcnemar_exact, noninferior, paired_diff_ci, report
+
+
+def test_mcnemar_known_values():
+    assert mcnemar_exact(0, 6) == pytest.approx(0.03125)
+    assert mcnemar_exact(3, 3) == 1.0
+    assert mcnemar_exact(0, 0) == 1.0
+
+
+def test_bootstrap_constant():
+    assert bootstrap_ci({"a": 0.5, "b": 0.5, "c": 0.5}) == (0.5, 0.5)
+
+
+def test_bootstrap_deterministic():
+    d = {str(i): i / 7 for i in range(7)}
+    assert bootstrap_ci(d, seed=3) == bootstrap_ci(d, seed=3)
+
+
+def test_paired_diff_uses_shared_chains():
+    mean, lo, hi = paired_diff_ci({"a": 0, "b": 1, "x": 1}, {"a": 1, "b": 1, "y": 0})
+    assert mean == 0.5 and lo <= mean <= hi
+
+
+def test_holm():
+    assert holm({"p": 0.01, "s": 0.04}) == pytest.approx({"p": 0.02, "s": 0.04})
+
+
+def test_noninferior():
+    assert noninferior(-0.09) and not noninferior(-0.11)
+
+
+def _row(chain, setup, turn, dup=(), resolved=True, repo=1.0):
+    return {"chain_id": chain, "setup": setup, "turn": turn, "reuse_repo": repo, "reuse_self": None,
+            "reimplemented": list(dup), "resolved": resolved}
+
+
+def test_report_runs_and_flags_small_n():
+    scores = [_row(c, s, t, dup=["f"] if (s == "A" and t == 2) else ())
+              for c in "xyz" for s in "ABC" for t in range(1, 6)]
+    mech = [{"chain_id": "x", "turn": 1, "kind": "block", "check": "clone", "fixed": True, "justified": None},
+            {"chain_id": "x", "turn": 2, "kind": "missed", "target": "f"}]
+    md = report(scores, mech)
+    assert "fewer than 20" in md and "A vs C" in md and "Holm" in md and "clone" in md

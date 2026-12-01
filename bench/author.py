@@ -92,13 +92,13 @@ def write_turn(pack: Pack, sources: dict[str, str], layout: str, history: str,
     return _parse(reply, nfun) if isinstance(reply, dict) else None
 
 
-def place_module(package: str, module_name: str, near: str) -> tuple[str, str]:
-    """Put the module beside the module of `near` (a dotted symbol); (dotted module, repo-relative path)."""
-    pkg_dir = near.split(".")[:-2] or [package]  # drop the symbol and its module
-    path = "/".join([*pkg_dir, f"{module_name}.py"])
-    if Path(path).exists():
-        raise FileExistsError(path)
-    return ".".join([*pkg_dir, module_name]), path
+def place_module(package: str, module_name: str, near_path: str) -> tuple[str, str]:
+    """Put the module in the directory of `near_path` (repo-relative file); (dotted module, repo-relative path).
+
+    The caller must check that the returned path does not already exist in the tree.
+    """
+    pkg_dir = near_path.split("/")[:-1] or [package]
+    return ".".join([*pkg_dir, module_name]), "/".join([*pkg_dir, f"{module_name}.py"])
 
 
 def render_requirement(goal: str, module: str, path: str, functions: list[FunctionSpec]) -> str:

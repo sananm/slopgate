@@ -51,5 +51,8 @@ def test_write_turn_accepts_valid_and_rejects_malformed():
 
 
 def test_place_module_next_to_evidence():
-    assert place_module("seaborn", "color_mapping", "seaborn._core.rules.categorical_order") == (
+    assert place_module("seaborn", "color_mapping", "seaborn/_core/rules.py") == (
         "seaborn._core.color_mapping", "seaborn/_core/color_mapping.py")
+    assert place_module("seaborn", "m", "seaborn/utils.py") == ("seaborn.m", "seaborn/m.py")
+    assert place_module("seaborn", "m", "seaborn/_core/sub/__init__.py") == (
+        "seaborn._core.sub.m", "seaborn/_core/sub/m.py")

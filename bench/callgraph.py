@@ -20,8 +20,10 @@ missing one, so anything that cannot be resolved is dropped. Rules:
   ``m`` (``super`` skips the class itself). Only the first parameter of a
   non-static method counts as self/cls.
 - ``Class(...)`` resolves to the class's dotted name, not its ``__init__``.
-- Builtins called by bare name never appear. Re-exports are not followed:
-  ``from pkg import public`` resolves to ``pkg.public`` even if defined elsewhere.
+- Builtins called by bare name never appear. Re-exports are followed: ``X.name`` with
+  ``X`` a first-party module whose import table binds ``name`` to exactly one target
+  resolves to that target, repeatedly, with a cycle guard. Re-exports only registered
+  after a class's bases were resolved are not seen for those bases.
 """
 
 import ast
@@ -51,6 +53,8 @@ class Graph:
     classes: dict[str, tuple[list[str], set[str]]] = field(default_factory=dict)
     # module -> module-level def/class names (for `import *`)
     defs: dict[str, set[str]] = field(default_factory=dict)
+    # module -> its import table (name -> dotted targets), for following re-exports
+    imports: dict[str, dict[str, set[str]]] = field(default_factory=dict)
 
 
 _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -96,13 +100,24 @@ class _Resolver:
         parts = parts[: len(parts) - (n.level - 1)]
         return ".".join(parts + ([n.module] if n.module else []))
 
+    def follow(self, name: str) -> str:
+        seen: set[str] = set()
+        while name not in self.graph.nodes and name not in self.graph.classes and name not in seen:
+            seen.add(name)
+            mod, _, last = name.rpartition(".")
+            targets = self.graph.imports.get(mod, {}).get(last, ())
+            if last in self.graph.defs.get(mod, ()) or len(targets) != 1:
+                break
+            (name,) = targets
+        return name
+
     def bare(self, name: str) -> str | None:
         cands = set(self.imports.get(name, ()))
         if name in self.local:
             cands.add(f"{self.module}.{name}")
         if not cands:
             cands = {f"{m}.{name}" for m in self.stars if name in self.graph.defs.get(m, ())}
-        return cands.pop() if len(cands) == 1 else None
+        return self.follow(cands.pop()) if len(cands) == 1 else None
 
     def method(self, cls: str, name: str, skip_self: bool = False) -> str | None:
         seen: set[str] = set()
@@ -145,7 +160,7 @@ class _Resolver:
             return None
         if base in self.graph.classes:
             return self.method(base, chain[0]) if len(chain) == 1 else None
-        return base + "." + ".".join(chain)
+        return self.follow(base + "." + ".".join(chain))
 
 
 def _locals(fn: ast.AST) -> set[str]:
@@ -236,12 +251,14 @@ def _node(fn: ast.FunctionDef | ast.AsyncFunctionDef, name: str, path: str) -> N
 def _register(graph: Graph, tree: ast.Module, module: str, is_pkg: bool, path: str) -> _Resolver:
     r = _Resolver(graph, module, is_pkg, tree)
     graph.defs[module] = set(r.local)
+    graph.imports[module] = r.imports
 
     def walk(body: list[ast.stmt], prefix: str, cls: str | None) -> None:
         for s in body:
             if isinstance(s, _FUNCS):
                 q = f"{prefix}.{s.name}"
                 graph.nodes[q] = _node(s, q, path)
+                graph.edges.setdefault(q, set())
                 if cls:
                     graph.classes[cls][1].add(s.name)
             elif isinstance(s, ast.ClassDef):
@@ -257,12 +274,9 @@ def _register(graph: Graph, tree: ast.Module, module: str, is_pkg: bool, path: s
 def _edges(graph: Graph, tree: ast.Module, r: _Resolver) -> None:
     scan = _Scan(r)
     scan.visit(tree)
-    for q in graph.nodes:
-        if q in scan.by_unit:
-            graph.edges.setdefault(q, set()).update(scan.by_unit[q] - {q})
-    for q in scan.by_unit:
+    for q, calls in scan.by_unit.items():
         if q in graph.nodes:
-            graph.edges.setdefault(q, set())
+            graph.edges[q].update(calls - {q})
 
 
 def add_module(graph: Graph, source: str, module: str, path: str, is_pkg: bool = False) -> None:
@@ -284,14 +298,13 @@ def build_graph(root: Path, package: str) -> Graph:
         parsed.append((tree, _register(graph, tree, module, is_pkg, rel.as_posix())))
     for tree, r in parsed:
         _edges(graph, tree, r)
-    for q in graph.nodes:
-        graph.edges.setdefault(q, set())
     return graph
 
 
 def calls_in(source: str, module: str, is_pkg: bool = False, graph: Graph | None = None) -> set[str]:
     tree = ast.parse(source)
-    g = Graph(classes=dict(graph.classes), defs=dict(graph.defs), nodes=dict(graph.nodes)) if graph else Graph()
+    g = Graph(classes=dict(graph.classes), defs=dict(graph.defs),
+              imports=dict(graph.imports), nodes=dict(graph.nodes)) if graph else Graph()
     r = _register(g, tree, module, is_pkg, "")
     scan = _Scan(r)
     scan.visit(tree)
@@ -335,7 +348,7 @@ def candidates(graph: Graph, root: Path, package: str) -> list[str]:
         if _is_test(n.path) or (last.startswith("__") and last.endswith("__")) or n.n_stmts < 5:
             continue
         module = _module_name(Path(n.path))[0]
-        if any(s.startswith("_") for s in [*Path(n.path).with_suffix("").parts, last]) or module not in reexp:
+        if any(s.startswith("_") and not s.startswith("__") for s in [*Path(n.path).with_suffix("").parts, last]) or module not in reexp:
             out.append(name)
     return sorted(out)
 

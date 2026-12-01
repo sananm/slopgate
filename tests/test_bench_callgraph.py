@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from bench.callgraph import (
+    _module_name,
     Graph, Node, add_module, build_graph, calls_in, candidates, neighbors, non_builtin,
 )
 from bench.config import MENU_SIZE
@@ -43,7 +44,9 @@ def _helper():
 def root(tmp_path: Path) -> Path:
     pkg = tmp_path / "pkg"
     (pkg / "tests").mkdir(parents=True)
-    (pkg / "__init__.py").write_text("from .util import run as public\n__all__ = ['public']\n")
+    (pkg / "__init__.py").write_text(
+        "from .util import run as public\n__all__ = ['public', 'api']\n"
+        "def api():\n" + "    x = 1\n" * 6)
     (pkg / "_core.py").write_text(CORE)
     (pkg / "util.py").write_text(UTIL)
     (pkg / "tests" / "test_x.py").write_text("def test_a():\n" + "    x = 1\n" * 6)
@@ -53,7 +56,8 @@ def root(tmp_path: Path) -> Path:
 def graph_of(files: dict[str, str]) -> Graph:
     g = Graph()
     for p, src in files.items():
-        add_module(g, src, p[:-3].replace("/", "."), p)
+        module, is_pkg = _module_name(Path(p))
+        add_module(g, src, module, p, is_pkg)
     return g
 
 
@@ -85,6 +89,7 @@ def test_star_import_needs_first_party_definition():
 def test_candidates_internal_only(root):
     c = candidates(build_graph(root, "pkg"), root, "pkg")
     assert "pkg._core._helper" in c
+    assert "pkg.api" not in c
     assert "pkg.public" not in c and "pkg.util.run" not in c
     assert not any("tests" in n for n in c)
 
@@ -120,3 +125,24 @@ def test_syntax_error_file_skipped(root):
 
 def test_non_builtin():
     assert non_builtin({"len", "numpy.asarray"}) == {"numpy.asarray"}
+
+
+def test_reexport_followed_through_chain():
+    g = graph_of({
+        "pkg/sub/_impl.py": "def helper():\n    pass\n",
+        "pkg/sub/__init__.py": "from ._impl import helper\n",
+        "pkg/__init__.py": "from .sub import helper\n",
+    })
+    one = calls_in("from pkg.sub import helper\nhelper()\n", "pkg.x", graph=g)
+    two = calls_in("import pkg\npkg.helper()\n", "pkg.x", graph=g)
+    assert one == two == {"pkg.sub._impl.helper"}
+
+
+def test_reexport_cycle_terminates():
+    g = graph_of({"a.py": "from b import f\n", "b.py": "from a import f\n"})
+    assert calls_in("from a import f\nf()\n", "c", graph=g) == {"a.f"}
+
+
+def test_every_node_has_edges_entry():
+    g = graph_of({"m.py": "def f():\n    pass\n"})
+    assert g.edges["m.f"] == set()

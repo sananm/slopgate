@@ -167,3 +167,24 @@ def test_ask_json_logs_usage_and_waits_out_a_usage_limit():
     assert slept == [llm.LIMIT_PAUSE_S]
     assert [e["event"] for e in logged] == ["llm_call", "usage_limit_pause", "llm_call"]
     assert logged[2]["total_cost_usd"] == 0.5 and logged[2]["usage"] == {"output_tokens": 9}
+
+
+@pytest.mark.parametrize("text,limit", [
+    ("You've hit your session limit · resets 11am", True), ("You've hit your limit", True),
+    ("You've hit your Fable limit", True), ("Usage limit reached", True), ("You've hit your team's shared budget.", True),
+    ("Context limit reached", False), ("Failed to authenticate. API Error: 401", False)])
+def test_is_limit_on_real_claude_code_texts(text, limit):
+    import bench.llm as llm
+    assert llm.is_limit({"is_error": True, "result": text}) is limit
+    assert llm.is_limit({"is_error": False, "result": text}) is False
+
+
+def test_is_limit_on_http_429():
+    import bench.llm as llm
+    assert llm.is_limit({"is_error": True, "result": "API Error", "api_error_status": 429})
+
+
+def test_ask_json_logs_the_error_text():
+    logged = []
+    ask_json("p", {}, call=ok(json.dumps({"is_error": True, "result": "API Error: 500"}), rc=1), log=logged.append)
+    assert logged[0]["error"] == "API Error: 500"

@@ -20,7 +20,7 @@ from bench.build import NO_INSTALL, START_S, _base_tree
 from bench.chain import Chain, Turn, load_chain
 from bench.config import AGENT_MODEL, AGENT_WALL_CLOCK_S, DATA, HIDDEN_TEST_TIMEOUT_S, PROMPT_VERSION
 from bench.env import require_token, run_in_container, slopgate_sha
-from bench.llm import _FLAGS, LIMIT as _LIMIT, LIMIT_PAUSE_S as PAUSE_S
+from bench.llm import _FLAGS, LIMIT as _LIMIT, LIMIT_PAUSE_S as PAUSE_S, is_limit
 from bench.prepare import load_repos
 from bench.verify import test_file
 
@@ -141,7 +141,7 @@ def is_usage_limit(result: dict, transcript: list[dict]) -> bool:
     final = _final(transcript)
     if final is None:  # the session died before its result event: only stderr can say why
         return result["exit_code"] != 0 and bool(_LIMIT.search(result.get("stderr_tail", "")))
-    return bool(final.get("is_error")) and bool(_LIMIT.search(json.dumps([final.get("result"), final.get("errors")])))
+    return is_limit(final)
 
 
 def is_broken_session(result: dict, transcript: list[dict], submitted: bool) -> bool:

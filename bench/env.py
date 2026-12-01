@@ -41,6 +41,12 @@ def docker_args(repo: str, workdir: Path, outdir: Path, env: Mapping[str, str | 
     return args + ["-w", "/work", image(), *cmd]
 
 
+def require_token() -> None:
+    """CLI start: without the token every model call fails, and would be scored or logged as the model's failure."""
+    if not os.environ.get(TOKEN_VAR):
+        sys.exit(f"{TOKEN_VAR} is not set: create one with `claude setup-token` and export it")
+
+
 def run_in_container(repo: str, workdir: Path, outdir: Path, cmd: list[str], *, timeout: float,
                      env: dict | None = None, input: str | None = None, with_token: bool = False,
                      runner: Callable = subprocess.run) -> subprocess.CompletedProcess:

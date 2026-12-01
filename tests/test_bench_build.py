@@ -130,6 +130,7 @@ def test_audit_failure_drops(tree):
 
 def test_cli_saves_chain_and_logs(tree, tmp_path, monkeypatch):
     import bench.build as b
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "test")
     monkeypatch.setattr(b, "DATA", tmp_path / "data")
     monkeypatch.setattr(b, "load_repos", lambda: {"fake": REPO})
     monkeypatch.setattr(b, "_base_tree", lambda repo: tree)

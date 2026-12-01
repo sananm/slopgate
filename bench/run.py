@@ -19,7 +19,7 @@ from typing import Callable
 from bench.build import START_S, _base_tree
 from bench.chain import Chain, Turn, load_chain
 from bench.config import AGENT_MODEL, AGENT_WALL_CLOCK_S, DATA, HIDDEN_TEST_TIMEOUT_S, PROMPT_VERSION
-from bench.env import run_in_container, slopgate_sha
+from bench.env import require_token, run_in_container, slopgate_sha
 from bench.llm import _FLAGS
 from bench.prepare import load_repos
 from bench.verify import test_file
@@ -37,6 +37,7 @@ SLOPGATE_SETTINGS = json.dumps({"hooks": {
 # modified-files count. fnmatch and git pathspec (non-glob magic) both let `*` cross `/`.
 ARTIFACTS = ("*.egg-info/*", "*__pycache__/*", "*.pyc", "build/*", ".eggs/*")
 _LIMIT = re.compile(r"(usage|rate)[ _-]?limit|hit your limit|limit reached", re.I)
+_AUTH = re.compile(r"not logged in|/login|invalid api key|authentication|unauthori[sz]ed|oauth token|\b401\b", re.I)
 _GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # no host hooks/ignores/signing
 
 _COMMIT = ("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-q", "--allow-empty", "--no-verify")
@@ -145,6 +146,20 @@ def is_usage_limit(result: dict, transcript: list[dict]) -> bool:
     return bool(final.get("is_error")) and bool(_LIMIT.search(json.dumps([final.get("result"), final.get("errors")])))
 
 
+def is_broken_session(result: dict, transcript: list[dict], submitted: bool) -> bool:
+    """An auth/login failure, or an error result with no tool use and no submission: a harness problem, not a turn
+    the agent failed, so it must halt the run instead of being scored as a missing submission."""
+    final = _final(transcript)
+    if final is None:
+        return result["exit_code"] != 0 and bool(_AUTH.search(result.get("stderr_tail", "")))
+    if not final.get("is_error"):
+        return False
+    contents = [(e.get("message") or {}).get("content") for e in transcript if e.get("type") == "assistant"]
+    used_tools = any(isinstance(c, dict) and c.get("type") == "tool_use"
+                     for content in contents if isinstance(content, list) for c in content)
+    return bool(_AUTH.search(json.dumps([final.get("result"), final.get("errors")]))) or not (used_tools or submitted)
+
+
 def tool_versions(launch: Launch, repo: str) -> dict:
     """`claude --version` and `agy --version` from the image; one query per harness run."""
     out = {}
@@ -217,7 +232,8 @@ def _run_tests(chain: Chain, turn: Turn, work: Path, launch: Launch) -> dict:
 
 def run_turn(chain: Chain, k: int, setup: str, work: Path, out: Path, launch: Launch, tools: dict | None = None) -> dict:
     """One turn. Restores `work` from `pre_turn<k>.tar` if it exists, else takes it. On a usage limit returns the
-    result with `usage_limit` set and writes no records; otherwise writes them all, `done.json` last."""
+    result with `usage_limit` set and writes no records; on a broken session (is_broken_session) raises and writes
+    none; otherwise writes them all, `done.json` last."""
     turn = chain.turns[k - 1]
     tar = out.parent / f"pre_turn{k}.tar"
     if tar.exists():
@@ -246,6 +262,9 @@ def run_turn(chain: Chain, k: int, setup: str, work: Path, out: Path, launch: La
                            "prompt_version": PROMPT_VERSION, "chain_prompt_version": chain.prompt_version}}
     if is_usage_limit(result, transcript):
         return {**result, "usage_limit": True}
+    if is_broken_session(result, transcript, (work / turn.path).is_file()):
+        raise RuntimeError(f"agent session failed without working (auth?), turn {k} of {chain.chain_id}/{setup}: "
+                           f"{final.get('result')!r} {result['stderr_tail'][-500:]}")
     out.mkdir(parents=True)
     _write(out / "transcript.jsonl", stdout)
     submission = work / turn.path
@@ -292,6 +311,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--setups", default=",".join(SETUPS))
     ap.add_argument("--pilot", action="store_true")
     args = ap.parse_args(argv)
+    require_token()
     setups = args.setups.split(",")
     if not set(setups) <= set(SETUPS):
         ap.error(f"setups must be among {SETUPS}")

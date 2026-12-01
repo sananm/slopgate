@@ -211,6 +211,36 @@ def test_is_usage_limit():
     assert not run.is_usage_limit({"exit_code": -9, "stderr_tail": ""}, [])
 
 
+def test_is_broken_session():
+    res, err = {"exit_code": 1, "stderr_tail": ""}, {"type": "result", "is_error": True}
+    tool = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read", "input": {}}]}}
+    assert run.is_broken_session(res, [{**err, "result": "Invalid API key · Please run /login"}, ], True)
+    assert run.is_broken_session(res, [tool, {**err, "result": "OAuth token has expired"}], True)
+    assert run.is_broken_session(res, [{**err, "result": "API Error: 500"}], False)  # no tool use, no submission
+    assert not run.is_broken_session(res, [tool, {**err, "result": "API Error: 500"}], False)
+    assert not run.is_broken_session(res, [{**err, "result": "API Error: 500"}], True)
+    assert not run.is_broken_session(res, [json.loads(OK)], False)  # a clean session that submitted nothing is scored
+    assert run.is_broken_session({"exit_code": 1, "stderr_tail": "Not logged in"}, [], False)
+    assert not run.is_broken_session({"exit_code": 124, "stderr_tail": ""}, [], False)
+
+
+def test_broken_session_halts_without_records(tree, tmp_path):
+    root = tmp_path / "runs"
+    auth = json.dumps({"type": "result", "is_error": True, "result": "Invalid API key · Please run /login"})
+    with pytest.raises(RuntimeError, match="auth"):
+        run.run_chain(_chain(), "A", root, Fake([lambda w, k: auth + "\n"]), {})
+    assert not (root / "A" / "c1" / "turn1").exists() and (root / "A" / "c1" / "pre_turn1.tar").exists()
+
+
+def test_cli_needs_token(monkeypatch, tmp_path):
+    import bench.build as b
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    for main, argv in ((run.main, ["--chains", str(tmp_path)]),
+                       (b.main, ["--repo", "seaborn", "--chains", "1", "--seed", "1"])):
+        with pytest.raises(SystemExit, match="CLAUDE_CODE_OAUTH_TOKEN is not set"):
+            main(argv)
+
+
 def test_slopgate_capture(tmp_path):
     (tmp_path / ".git" / "slopgate").mkdir(parents=True)
     (tmp_path / ".git" / "slopgate" / "rounds.json").write_text('{"t": {"round": 1}}')

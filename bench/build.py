@@ -18,7 +18,7 @@ from bench.callgraph import Graph, add_module, build_graph, calls_in, candidates
 from bench.chain import Chain, Turn, save_chain
 from bench.config import (AUTHOR_ATTEMPTS, AUTHOR_MODEL, DATA, HIDDEN_TEST_TIMEOUT_S, PROMPT_VERSION,
                           TURN_FUNCTIONS, WALK_TRIES)
-from bench.env import run_in_container
+from bench.env import require_token, run_in_container
 from bench.llm import ask_json
 from bench.prepare import Repo, load_repos
 from bench.verify import RUNNER, audit, check_turn, ground_truth, run_calls, stub, targets_for, test_file
@@ -207,6 +207,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--pilot", action="store_true")
     args = ap.parse_args(argv)
+    require_token()
     repo = load_repos()[args.repo]
     root = DATA / ("pilot" if args.pilot else "chains") / repo.name
     root.mkdir(parents=True, exist_ok=True)

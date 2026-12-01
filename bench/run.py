@@ -36,8 +36,10 @@ SLOPGATE_SETTINGS = json.dumps({"hooks": {
 # Written by the container entrypoint's `pip install -e /work`, not by the agent: kept out of diff.patch and the
 # modified-files count. fnmatch and git pathspec (non-glob magic) both let `*` cross `/`.
 ARTIFACTS = ("*.egg-info/*", "*__pycache__/*", "*.pyc", "build/*", ".eggs/*")
-_LIMIT = re.compile(r"(usage|rate)[ _-]?limit|hit your limit", re.I)
+_LIMIT = re.compile(r"(usage|rate)[ _-]?limit|hit your limit|limit reached", re.I)
 _GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # no host hooks/ignores/signing
+
+_COMMIT = ("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-q", "--allow-empty", "--no-verify")
 
 Launch = Callable[..., subprocess.CompletedProcess]  # bench.env.run_in_container's signature
 
@@ -73,6 +75,8 @@ def setup_workspace(chain: Chain, setup: str, work: Path) -> None:
         shutil.copytree(DATA / "cache" / chain.repo, work / ".git" / "slopgate", dirs_exist_ok=True)
         (work / ".claude").mkdir()
         (work / ".claude" / "settings.json").write_text(SLOPGATE_SETTINGS, encoding="utf-8")
+        _git(work, "add", "--", ".claude/settings.json")
+        _git(work, *_COMMIT, "-m", "add hooks")  # harness-written: keep it out of the turns' diffs
 
 
 def _write(path: Path, text: str) -> None:
@@ -113,8 +117,7 @@ def _commit(work: Path, k: int) -> tuple[str, dict]:
     changes = [line.split("\t", 1) for line in _git(work, "diff", "--cached", "--name-status", "--no-renames",
                                                     "HEAD").splitlines()]
     patch = _git(work, "diff", "--cached", "--binary", "--no-renames", "HEAD")
-    _git(work, "-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-q", "--allow-empty",
-         "--no-verify", "-m", f"turn {k}")
+    _git(work, *_COMMIT, "-m", f"turn {k}")
     return patch, {"modified_existing": sorted(p for s, p in changes if s != "A"),
                    "new_files": sorted(p for s, p in changes if s == "A"), "excluded_paths": excluded}
 

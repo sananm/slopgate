@@ -31,10 +31,11 @@ def tree(tmp_path, monkeypatch):
     (base / "pkg").mkdir(parents=True)
     (base / "pkg" / "__init__.py").write_text("")
     (base / "pkg" / "core.py").write_text("X = 1\n")
+    (base / ".gitignore").write_text("pkg/_version.py\n")
     _git(base, "init", "-q")
     _git(base, "add", "-A")
     _git(base, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
-    (base / "pkg" / "_version.py").write_text("v = 1\n")  # untracked generated file
+    (base / "pkg" / "_version.py").write_text("v = 1\n")  # gitignored generated file
     cache = tmp_path / "data" / "cache" / "seaborn"
     cache.mkdir(parents=True)
     (cache / "embeddings.json").write_text("{}")
@@ -124,6 +125,9 @@ def test_full_chain_records(tree, tmp_path):
     assert result["versions"]["agy_version"] == "2" and result["versions"]["slopgate_sha"]
     assert result["new_files"] == ["pkg/m2.py"] and result["modified_existing"] == []
     assert result["excluded_paths"] == ["pkg.egg-info/PKG-INFO"]
+    turn1 = root / "C" / "c1" / "turn1"
+    assert json.loads((turn1 / "result.json").read_text())["new_files"] == ["pkg/m1.py"]
+    assert ".claude" not in (turn1 / "diff.patch").read_text()
     assert "pkg/m2.py" in (out / "diff.patch").read_text() and "egg-info" not in (out / "diff.patch").read_text()
     assert [c["status"] for c in json.loads((out / "tests.json").read_text())["calls"]] == ["pass", "pass"]
     assert (out / "submission.py").read_text() == "GOOD = 1\n"
@@ -201,6 +205,9 @@ def test_is_usage_limit():
     assert not run.is_usage_limit(res, [json.loads(OK)])
     assert not run.is_usage_limit(res, [{"type": "result", "is_error": False, "result": "added a rate limit"}])
     assert run.is_usage_limit({"exit_code": 1, "stderr_tail": "API Error: rate_limit_error"}, [])
+    for text in ("5-hour limit reached ∙ resets 3pm", "Weekly limit reached ∙ resets Mon", "Opus weekly limit reached",
+                 "You've hit your limit · resets 3pm"):
+        assert run.is_usage_limit(res, [{"type": "result", "is_error": True, "result": text}]), text
     assert not run.is_usage_limit({"exit_code": -9, "stderr_tail": ""}, [])
 
 

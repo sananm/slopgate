@@ -20,13 +20,12 @@ from bench.build import NO_INSTALL, START_S, _base_tree
 from bench.chain import Chain, Turn, load_chain
 from bench.config import AGENT_MODEL, AGENT_WALL_CLOCK_S, DATA, HIDDEN_TEST_TIMEOUT_S, PROMPT_VERSION
 from bench.env import require_token, run_in_container, slopgate_sha
-from bench.llm import _FLAGS
+from bench.llm import _FLAGS, LIMIT as _LIMIT, LIMIT_PAUSE_S as PAUSE_S
 from bench.prepare import load_repos
 from bench.verify import test_file
 
 SETUPS = ("A", "B", "C")
 WORKDIR = "/work"  # the workspace's path inside the container
-PAUSE_S = 30 * 60  # usage-limit wait before retrying the same turn
 _PROMPTS = Path(__file__).parent / "prompts"
 # Written by `slopgate install` (src/slopgate/cli.py `install`, HOOKS) on a repo without settings; bench never imports
 # slopgate, tests/test_bench_run.py checks this matches.
@@ -36,7 +35,6 @@ SLOPGATE_SETTINGS = json.dumps({"hooks": {
 # Written by the container entrypoint's `pip install -e /work`, not by the agent: kept out of diff.patch and the
 # modified-files count. fnmatch and git pathspec (non-glob magic) both let `*` cross `/`.
 ARTIFACTS = ("*.egg-info/*", "*__pycache__/*", "*.pyc", "build/*", ".eggs/*")
-_LIMIT = re.compile(r"(usage|rate)[ _-]?limit|hit your limit|limit reached", re.I)
 _AUTH = re.compile(r"not logged in|/login|invalid api key|authentication|unauthori[sz]ed|oauth token|\b401\b", re.I)
 _GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # no host hooks/ignores/signing
 

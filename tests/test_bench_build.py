@@ -135,7 +135,7 @@ def test_cli_saves_chain_and_logs(tree, tmp_path, monkeypatch):
     monkeypatch.setattr(b, "load_repos", lambda: {"fake": REPO})
     monkeypatch.setattr(b, "_base_tree", lambda repo: tree)
     monkeypatch.setattr(b, "candidates", lambda graph, root, package: CANDS)  # fixture functions are too short
-    monkeypatch.setattr(b, "real_deps", lambda repo, t: Deps(Author(), execute, lambda w, ps: True, t))
+    monkeypatch.setattr(b, "real_deps", lambda repo, t, log: Deps(Author(), execute, lambda w, ps: True, t))
     b.main(["--repo", "fake", "--chains", "1", "--seed", "7", "--pilot"])
     out = tmp_path / "data" / "pilot" / "fake"
     assert sorted(p.name for p in (out / "fake-7-0").iterdir())[:3] == ["chain.json", "turn1_reference.py", "turn1_test.py"]

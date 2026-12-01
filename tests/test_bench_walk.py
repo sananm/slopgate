@@ -154,3 +154,16 @@ def test_ask_json_container_gets_token(monkeypatch):
     monkeypatch.setattr(llm, "run_in_container", lambda *a, **kw: seen.append(kw) or subprocess.CompletedProcess(a, 1, "", ""))
     ask_json("p", {})
     assert seen[0]["with_token"] is True
+
+
+def test_ask_json_logs_usage_and_waits_out_a_usage_limit():
+    limit = json.dumps({"is_error": True, "result": "You've hit your limit · resets 3am"})
+    good = json.dumps({"structured_output": {"a": 1}, "total_cost_usd": 0.5, "usage": {"output_tokens": 9}})
+    replies, logged, slept = iter([limit, good]), [], []
+    got = ask_json("p", {}, call=lambda cmd, stdin: subprocess.CompletedProcess(cmd, 1, next(replies), ""),
+                   log=logged.append, sleep=slept.append)
+    assert got is None  # rc 1 on the retried call still fails; the point is the retry and the log
+    import bench.llm as llm
+    assert slept == [llm.LIMIT_PAUSE_S]
+    assert [e["event"] for e in logged] == ["llm_call", "usage_limit_pause", "llm_call"]
+    assert logged[2]["total_cost_usd"] == 0.5 and logged[2]["usage"] == {"output_tokens": 9}

@@ -178,7 +178,7 @@ def _base_tree(repo: Repo) -> Path:
     return dest
 
 
-def real_deps(repo: Repo, tree: Path) -> Deps:
+def real_deps(repo: Repo, tree: Path, log: Callable[[dict], None] = lambda e: None) -> Deps:
     # shortcut: one container start per call and per test run; the pilot
     # measures the cost, switch to one long-lived container per chain if it dominates.
     def execute(workdir: Path, module: str, call: str, timeout: float) -> tuple[int, str]:
@@ -199,7 +199,7 @@ def real_deps(repo: Repo, tree: Path) -> Deps:
                                  env=NO_INSTALL)
         return r.returncode == 0
 
-    return Deps(lambda p, s: ask_json(p, s), execute, run_tests, tree)
+    return Deps(lambda p, s: ask_json(p, s, log=log), execute, run_tests, tree)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -216,11 +216,12 @@ def main(argv: list[str] | None = None) -> None:
     tree = _base_tree(repo)
     graph = build_graph(tree, repo.package)
     cands = candidates(graph, tree, repo.package)
-    deps = real_deps(repo, tree)
 
     def log(entry: dict) -> None:
         with (root / "build_log.jsonl").open("a") as f:
             f.write(json.dumps(entry) + "\n")
+
+    deps = real_deps(repo, tree, log)
 
     # shortcut: starts and target counts are not restored from chains already on disk; rebuild a repo from scratch.
     taken, counts, passed = set(), Counter(), 0

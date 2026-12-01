@@ -10,7 +10,6 @@ import sys
 CAP = 10_000  # keep in sync with verify.REPR_CAP
 
 module, call = sys.argv[1], sys.argv[2]
-ns = dict(vars(importlib.import_module(module)))
-with contextlib.redirect_stdout(io.StringIO()):  # the call's own prints must not pollute the result
-    out = repr(eval(call, ns))
+with contextlib.redirect_stdout(io.StringIO()):  # import-time and call prints must not pollute the result
+    out = repr(eval(call, dict(vars(importlib.import_module(module)))))
 sys.stdout.write(out[:CAP])

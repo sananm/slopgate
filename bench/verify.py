@@ -27,7 +27,7 @@ def run_calls(workdir: Path, module: str, calls: list[str], execute: Callable[[P
         out = []
         for call in calls:
             rc, stdout = execute(workdir, module, call, timeout)
-            out.append(stdout or "" if rc == 0 else None)
+            out.append(stdout if rc == 0 and stdout else None)  # a repr is never empty: "" means the call exited early
         return out
     finally:
         runner.unlink(missing_ok=True)
@@ -57,7 +57,7 @@ def _calls_function(code: str, name: str) -> bool:
 
 
 def _failed(results: list[str | None], kept: list[TestCall]) -> int:
-    return sum(r is None or r != c.expected for r, c in zip(results, kept))
+    return sum(r is None or r != c.expected for r, c in zip(results, kept, strict=True))
 
 
 def check_turn(draft: Draft, kept: list[TestCall], stub_results: dict[str, list[str | None]], reference_calls: set[str],
@@ -77,8 +77,7 @@ def check_turn(draft: Draft, kept: list[TestCall], stub_results: dict[str, list[
         why.append("no_repo_reuse")
     if earlier and not set(earlier) & reference_calls:
         why.append("no_self_reuse")
-    paths = leak_paths + [""] * (len(leak_targets) - len(leak_paths))
-    if leaks(requirement, leak_targets, paths):
+    if leaks(requirement, leak_targets, leak_paths):
         why.append("leak")
     return why
 

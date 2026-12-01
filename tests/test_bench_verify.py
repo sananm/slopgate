@@ -4,8 +4,10 @@ import time
 
 from bench.author import Draft
 from bench.callgraph import Graph, Node, add_module
-from bench.chain import FunctionSpec, TestCall
-from bench.verify import check_turn, ground_truth, run_calls, stub, targets_for, test_file
+import pytest
+
+from bench.chain import Chain, FunctionSpec, Turn, TestCall
+from bench.verify import audit, check_turn, ground_truth, run_calls, stub, targets_for, test_file
 
 
 def local(workdir, module, call, timeout):
@@ -89,7 +91,7 @@ def test_check_turn_self_reuse_from_turn2():
 
 def test_check_turn_leak_and_no_repo_reuse():
     r = check_turn(_draft(), _kept(), {"raise": [None] * 9, "none": [None] * 9}, set(), ["pkg.x"], [],
-                   "use helper", ["pkg.m.helper"], [])
+                   "use helper", ["pkg.m.helper"], ["pkg/m.py"])
     assert r == ["no_repo_reuse", "leak"]
 
 
@@ -131,3 +133,35 @@ def test_test_file_runs(tmp_path):
         (d / "t_mod.py").write_text(test_file("mod", calls))
     assert _pytest(good) == 0
     assert _pytest(bad) != 0
+
+
+def test_import_prints_and_clean_exit_are_not_results(tmp_path):
+    src = "print('loading')\nimport sys\n\ndef f(x):\n    return x + 1\n\ndef bye():\n    sys.exit(0)\n"
+    assert run_calls(_mod(tmp_path, src), "mod", ["f(1)", "bye()"], local) == ["2", None]
+
+
+def test_check_turn_rejects_misaligned_stub_results():
+    with pytest.raises(ValueError):
+        _check(_kept(), none=[None] * 8)
+
+
+def _audit_chain(expected="3"):
+    def turn(i, module, ref, call, exp):
+        return Turn(i, module, module.replace(".", "/") + ".py", "g", [], "r", [], [], [TestCall(call, exp)], [], ref)
+    return Chain("c", "r", "sha", 0, "m", 1, [
+        turn(1, "pkg.t1", "from pkg.core import one\n\ndef a(x):\n    return x + one()\n", "a(1)", "2"),
+        turn(2, "pkg.t2", "from pkg.t1 import a\n\ndef b(x):\n    return a(x) + 1\n", "b(1)", expected)])
+
+
+def _local_tests(workdir, paths):
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *map(str, paths)],
+                          cwd=workdir, env={"PYTHONPATH": str(workdir)}, capture_output=True).returncode == 0
+
+
+def test_audit_installs_references_in_a_fresh_copy(tmp_path):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text("")
+    (tmp_path / "pkg" / "core.py").write_text("def one():\n    return 1\n")
+    assert audit(_audit_chain(), tmp_path, _local_tests)
+    assert not audit(_audit_chain(expected="4"), tmp_path, _local_tests)
+    assert sorted(p.name for p in (tmp_path / "pkg").iterdir()) == ["__init__.py", "core.py"]

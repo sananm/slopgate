@@ -25,7 +25,7 @@ def _rec(rec: Path, submission: str | None, statuses=("pass", "pass"), transcrip
         (rec / "submission.py").write_text(submission)
     (rec / "transcript.jsonl").write_text("".join(json.dumps(e) + "\n" for e in transcript))
     (rec / "result.json").write_text(json.dumps({
-        "wall_time_s": 12.5, "usage": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100},
+        "wall_time_s": 12.5, "num_turns": 7, "usage": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100},
         "modified_existing": ["pkg/core.py"], "new_files": ["pkg/m1.py"]}))
     (rec / "tests.json").write_text(json.dumps({"calls": [{"name": f"t{i}", "status": s}
                                                           for i, s in enumerate(statuses)]}))
@@ -38,6 +38,11 @@ def _rec(rec: Path, submission: str | None, statuses=("pass", "pass"), transcrip
 def _read(path: str, **kw) -> dict:
     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read",
                                                           "input": {"file_path": path, **kw}}]}}
+
+
+def _grep(path: str) -> dict:
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Grep",
+                                                          "input": {"pattern": "x", "path": path}}]}}
 
 
 def _bash(cmd: str) -> dict:
@@ -60,7 +65,8 @@ def test_reuse_none_without_targets_and_record_fields(tmp_path):
     s = score.score_turn(chain, 1, "A", _rec(tmp_path / "r", "from pkg.core import a\na()\n", ("pass", "fail")),
                          Graph())
     assert (s.reuse_repo, s.reuse_self, s.recall) == (1.0, None, None)
-    assert (s.pass_rate, s.resolved, s.modified_existing, s.wall_s, s.tokens) == (0.5, False, 1, 12.5, 115)
+    assert (s.pass_rate, s.resolved, s.modified_existing, s.wall_s, s.tokens, s.agent_turns) == (
+        0.5, False, 1, 12.5, 115, 7)
 
 
 def test_reimplemented_80_percent():
@@ -82,7 +88,7 @@ def test_self_target_called_by_import(tmp_path):
 
 
 def test_duplicated_by_turn_cumulative():
-    scores = [score.TurnScore("c1", "A", k, None, None, ["x"] if k == 2 else [], 1.0, True, None, 0, False, 0.0, 0)
+    scores = [score.TurnScore("c1", "A", k, None, None, ["x"] if k == 2 else [], 1.0, True, None, 0, False, 0.0, 0, 1)
               for k in range(1, 6)]
     assert score.duplicated_by_turn(scores) == [False, True, True, True, True]
 
@@ -98,6 +104,15 @@ def test_recall_read_line_range():
     assert score.recall([_read("/work/pkg/_core/rules.py", offset=121, limit=50)], rt) == 0.0
     assert score.recall([_read("/work/pkg/_core/rules.py", offset=50, limit=51)], rt) == 1.0
     assert score.recall([_read("/work/pkg/_core/other_rules.py")], rt) == 0.0
+
+
+def test_recall_grep_tool():
+    rts = [ReadTarget("pkg/_core/rules.py", 10, 20, "w"), ReadTarget("pkg/other.py", 5, 6, "w")]
+    assert score.recall([_grep("/work/pkg/_core/rules.py")], rts) == 0.5  # the file itself
+    assert score.recall([_grep("pkg/_core")], rts) == 0.5  # a directory above it, relative to the workspace
+    assert score.recall([_grep("/work/pkg/")], rts) == 1.0
+    assert score.recall([_grep("/work/pkg/_co")], rts) == 0.0  # a path prefix is not a directory
+    assert score.recall([_grep("/work")], rts) == 0.0  # the whole workspace names no file
 
 
 def _tree(tmp_path: Path) -> Path:
@@ -132,7 +147,7 @@ def test_mechanism_blocks_and_missed(tmp_path):
     _rec(base / "turn2", "def f2(v):\n    return v\n", slopgate={"sample": 2})
     blocks = {1: [{"check": "semantic", "existing": "pkg.core.helper", "draft": reimpl}],
               2: [{"check": "clone", "existing": "pkg.core.helper", "draft": None}]}
-    rows = score.mechanism(chain, base, Graph(), parse=lambda cap: blocks[cap["sample"]])
+    rows = score.mechanism(chain, base, Graph(), tmp_path, parse=lambda cap: blocks[cap["sample"]])
     assert rows == [
         {"chain_id": "c1", "turn": 1, "kind": "block", "check": "semantic", "existing": "pkg.core.helper",
          "fixed": True, "justified": True},
@@ -158,3 +173,41 @@ def test_cli_writes_scores_and_skips_unfinished(tmp_path, monkeypatch, capsys):
     assert [(r["setup"], r["turn"]) for r in rows] == [("A", 1), ("A", 2)]
     assert (tmp_path / "data" / "results" / "mechanism.jsonl").read_text() == ""
     assert "skipping unfinished B/c1" in capsys.readouterr().err
+
+
+EXISTING = """def helper(items, scale=2):
+    \"\"\"Doc.\"\"\"
+    out = []
+    for item in items:
+        if item > 0:
+            out.append(item * scale)
+    return out
+"""
+
+
+def test_mechanism_justified_by_structure(tmp_path):
+    tree = _tree(tmp_path)
+    (tree / "pkg" / "core.py").write_text("import os\n\n\n" + EXISTING)
+    pristine = build_graph(tree, "pkg")
+    copy_ = ("def f1(values, factor=2):\n    acc = []\n    for v in values:\n        if v > 0:\n"
+             "            acc.append(v * factor)\n    return acc\n")
+    other = ("def f1(values, factor=2):\n    acc = []\n    for v in values:\n        if v < 0:\n"
+             "            acc.append(v * factor)\n    return acc\n")
+    chain = _chain([_turn(1, [])])
+    base = tmp_path / "runs" / "C" / "c1"
+    _rec(base / "turn1", "x = 1\n", slopgate={})
+    blocks = [{"check": "clone", "existing": "pkg.core.helper", "draft": d} for d in (copy_, other)]
+    rows = score.mechanism(chain, base, pristine, tree, parse=lambda cap: blocks)
+    assert [r["justified"] for r in rows] == [True, False]
+
+
+def test_mechanism_structure_of_own_earlier_function(tmp_path):
+    chain = _chain([_turn(1, []), _turn(2, [])])
+    base = tmp_path / "runs" / "C" / "c1"
+    _rec(base / "turn1", "def f1(a):\n    b = a + 1\n    return b * 2\n", slopgate={})
+    _rec(base / "turn2", "x = 1\n", slopgate={})
+    draft = "def g(z):\n    w = z + 1\n    return w * 2\n"
+    blocks = {1: [], 2: [{"check": "clone", "existing": "pkg.m1.f1", "draft": draft}]}
+    turn = iter([1, 2])
+    rows = score.mechanism(chain, base, Graph(), tmp_path, parse=lambda cap: blocks[next(turn)])
+    assert [r["justified"] for r in rows] == [True]

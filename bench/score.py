@@ -7,6 +7,7 @@ submissions of the same chain and setup (never reference solutions), so re-expor
 CLI: python -m bench.score --chains <dir> --runs <dir>
 """
 import argparse
+import ast
 import copy
 import json
 import re
@@ -16,11 +17,11 @@ from functools import cache
 from pathlib import Path
 from typing import Callable, Iterator
 
-from bench.callgraph import Graph, add_module, build_graph, calls_in, non_builtin
+from bench.callgraph import Graph, _locals, add_module, build_graph, calls_in, non_builtin
 from bench.chain import Chain, ReadTarget, Target, Turn, load_chain
 from bench.config import DATA, MIN_CALLEE_RATIO, MIN_CALLEES
 from bench.prepare import load_repos
-from bench.run import SETUPS, _events, base_tree, parse_slopgate_blocks
+from bench.run import SETUPS, WORKDIR, _events, base_tree, parse_slopgate_blocks
 
 READ_DEFAULT_LINES = 2000  # Claude Code's Read returns this many lines when no limit is given
 _SHELL_READ = re.compile(r"\b(cat|sed|grep|head)\b")
@@ -41,6 +42,7 @@ class TurnScore:
     missing: bool
     wall_s: float
     tokens: int
+    agent_turns: int | None  # result event's num_turns; None if the session left none
 
 
 def _is_pkg(turn: Turn) -> bool:
@@ -77,22 +79,35 @@ def _tool_uses(transcript: list[dict]) -> Iterator[tuple[str, dict]]:
                 yield c.get("name"), c["input"]
 
 
+def _repo_rel(path: str) -> str:
+    """A tool path made relative to the workspace root ("" for the root itself)."""
+    p = path.rstrip("/")
+    if p == WORKDIR or p.startswith(WORKDIR + "/"):
+        p = p[len(WORKDIR):]
+    return p.removeprefix("./").lstrip("/") if p not in (".", "") else ""
+
+
 def recall(transcript: list[dict], read_targets: list[ReadTarget]) -> float:
     """Share of read targets opened: a Read whose line window overlaps the target's lines, or (file-level
-    fallback, since shell output ranges are not tracked) a cat/sed/grep/head Bash command naming the file.
-    shortcut: a path only reachable via `cd` or a directory argument is not credited, nor the Grep tool."""
-    reads, commands = [], []
+    fallback, since shell output ranges are not tracked) a cat/sed/grep/head Bash command naming the file, or a
+    Grep tool call whose `path` is the file or a directory above it.
+    shortcut: not credited are a Bash path only reachable via `cd` or a directory argument, and a Grep over the
+    whole workspace (no `path`, or the root): it names no file."""
+    reads, commands, greps = [], [], []
     for name, inp in _tool_uses(transcript):
         if name == "Read" and isinstance(inp.get("file_path"), str):
             start = max(int(inp.get("offset") or 1), 1)
             reads.append((inp["file_path"], start, start + int(inp.get("limit") or READ_DEFAULT_LINES) - 1))
         elif name == "Bash" and isinstance(inp.get("command"), str) and _SHELL_READ.search(inp["command"]):
             commands.append(inp["command"])
+        elif name == "Grep" and isinstance(inp.get("path"), str):
+            greps.append(_repo_rel(inp["path"]))
 
     def opened(rt: ReadTarget) -> bool:
         return (any((p == rt.path or p.endswith("/" + rt.path)) and s <= rt.end and rt.start <= e
                     for p, s, e in reads)
-                or any(rt.path in c for c in commands))
+                or any(rt.path in c for c in commands)
+                or any(g == rt.path or (g and rt.path.startswith(g + "/")) for g in greps))
 
     return sum(map(opened, read_targets)) / len(read_targets)
 
@@ -129,7 +144,8 @@ def score_turn(chain: Chain, k: int, setup: str, rec: Path, graph: Graph) -> Tur
         modified_existing=len(result.get("modified_existing") or []),
         missing=submission is None,
         wall_s=float(result.get("wall_time_s") or 0.0),
-        tokens=_tokens(result.get("usage")))
+        tokens=_tokens(result.get("usage")),
+        agent_turns=result.get("num_turns"))
 
 
 def _turn_graphs(chain: Chain, base: Path, pristine: Graph) -> Iterator[tuple[Turn, Path, str | None, Graph]]:
@@ -162,7 +178,44 @@ def duplicated_by_turn(scores: list[TurnScore]) -> list[bool]:
     return out
 
 
-def mechanism(chain: Chain, base: Path, pristine: Graph,
+_FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def _shape(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    """ast.dump without name, decorators and docstring, parameters and locals renamed in order of first use
+    (ast.walk order: same for two trees that differ only in names), so a renamed copy compares equal."""
+    fn = copy.deepcopy(fn)
+    fn.name, fn.decorator_list = "", []
+    if ast.get_docstring(fn) is not None:
+        fn.body = fn.body[1:]
+    local, names = _locals(fn), {}
+    for n in ast.walk(fn):
+        for attr in ("arg", "id", "name"):
+            v = getattr(n, attr, None)
+            if isinstance(v, str) and v in local and (attr != "name" or isinstance(n, (*_FUNCS, ast.ClassDef))):
+                setattr(n, attr, names.setdefault(v, f"_v{len(names)}"))
+    return ast.dump(fn)
+
+
+def _functions(source: str) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
+    try:
+        return [n for n in ast.walk(ast.parse(source)) if isinstance(n, _FUNCS)]
+    except (SyntaxError, ValueError):
+        return []
+
+
+def _same_structure(draft: str, existing: str, graph: Graph, sources: dict[str, str], tree: Path) -> bool:
+    """Some function in the draft equals `existing` structurally. `existing`'s source is the agent's earlier
+    submission at its path if there is one, else the prepared tree."""
+    node = graph.nodes.get(existing)
+    if node is None:
+        return False
+    src = sources.get(node.path) or _read(tree / node.path) or ""
+    ref = [f for f in _functions(src) if f.lineno == node.start and f.name == existing.rpartition(".")[2]]
+    return bool(ref) and _shape(ref[0]) in {_shape(f) for f in _functions(draft)}
+
+
+def mechanism(chain: Chain, base: Path, pristine: Graph, tree: Path,
               parse: Callable[[dict], list[dict]] = parse_slopgate_blocks) -> list[dict]:
     """Setup C rows (spec §8.3); `base` is runs/C/<chain_id>.
 
@@ -170,12 +223,14 @@ def mechanism(chain: Chain, base: Path, pristine: Graph,
       - "check": str, slopgate's check kind
       - "existing": str, the existing function slopgate named, as a dotted full name (like Target.name)
       - "draft": str | None, the submission file's text when the block fired (None if unknown)
+    `tree` is the prepared tree `pristine` was built from.
     A "block" row: fixed = the turn's final submission calls `existing`; justified = `existing` is one of the
-    turn's targets and the draft re-implemented it (None when the draft is unknown). The structural-equality
-    clause of §8.3 and "moved into a shared place" fixes are not checked here.
+    turn's targets and the draft re-implemented it, or a draft function equals `existing` structurally
+    (None when the draft is unknown). shortcut: a fix that moves the logic into a shared helper the submission
+    calls is not credited as fixed; the write-up checks those by hand.
     A "missed" row: a target the final submission re-implemented that no block of that turn named.
     """
-    rows = []
+    rows, sources = [], {}
     for turn, rec, submission, graph in _turn_graphs(chain, base, pristine):
         raw = _read(rec / "slopgate.json")
         blocks = parse(json.loads(raw)) if raw is not None else []
@@ -185,12 +240,15 @@ def mechanism(chain: Chain, base: Path, pristine: Graph,
             t = targets.get(b["existing"])
             draft = b.get("draft")
             justified = None if draft is None else (
-                t is not None and reimplemented(t, called(draft, turn.module, graph, _is_pkg(turn))))
+                (t is not None and reimplemented(t, called(draft, turn.module, graph, _is_pkg(turn))))
+                or _same_structure(draft, b["existing"], graph, sources, tree))
             rows.append({"chain_id": chain.chain_id, "turn": turn.index, "kind": "block", "check": b["check"],
                          "existing": b["existing"], "fixed": b["existing"] in final, "justified": justified})
         named = {b["existing"] for b in blocks}
         rows += [{"chain_id": chain.chain_id, "turn": turn.index, "kind": "missed", "target": t.name}
                  for t in turn.targets if t.name not in named and reimplemented(t, final)]
+        if submission is not None:
+            sources[turn.path] = submission
     return rows
 
 
@@ -223,8 +281,9 @@ def main(argv: list[str] | None = None) -> None:
                 complete_c.append((chain, base))
     results = DATA / "results"
     _write_jsonl(results / "scores.jsonl", [asdict(s) for s in scores])  # before mechanism: Task 12 owns its parser
-    _write_jsonl(results / "mechanism.jsonl",
-                 [r for chain, base in complete_c for r in mechanism(chain, base, pristine_graph(chain.repo))])
+    _write_jsonl(results / "mechanism.jsonl", [r for chain, base in complete_c
+                                               for r in mechanism(chain, base, pristine_graph(chain.repo),
+                                                                  base_tree(chain.repo))])
 
 
 if __name__ == "__main__":

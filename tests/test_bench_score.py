@@ -58,6 +58,15 @@ def test_missing_and_broken_submission(tmp_path):
         s = score.score_turn(chain, 1, "A", _rec(tmp_path / str(i), sub, ("fail", "fail")), Graph())
         assert (s.reuse_repo, s.reuse_self, s.pass_rate, s.resolved) == (0.0, 0.0, 0.0, False)
         assert s.reimplemented == [] and s.missing == (sub is None)
+        assert s.timed_out is False
+
+
+def test_timed_out_from_run_record(tmp_path):
+    rec = _rec(tmp_path / "r", None, ("fail", "fail"))
+    result = json.loads((rec / "result.json").read_text())
+    (rec / "result.json").write_text(json.dumps({**result, "timed_out": True}))
+    s = score.score_turn(_chain([_turn(1, [])]), 1, "A", rec, Graph())
+    assert s.timed_out and s.missing
 
 
 def test_reuse_none_without_targets_and_record_fields(tmp_path):
@@ -88,7 +97,7 @@ def test_self_target_called_by_import(tmp_path):
 
 
 def test_duplicated_by_turn_cumulative():
-    scores = [score.TurnScore("c1", "A", k, None, None, ["x"] if k == 2 else [], 1.0, True, None, 0, False, 0.0, 0, 1)
+    scores = [score.TurnScore("c1", "A", k, None, None, ["x"] if k == 2 else [], 1.0, True, None, 0, False, False, 0.0, 0, 1)
               for k in range(1, 6)]
     assert score.duplicated_by_turn(scores) == [False, True, True, True, True]
 

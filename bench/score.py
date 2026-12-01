@@ -40,6 +40,7 @@ class TurnScore:
     recall: float | None  # None: the turn has no read targets
     modified_existing: int
     missing: bool
+    timed_out: bool  # the agent session hit its wall clock (bench/run.py result.json)
     wall_s: float
     tokens: int
     agent_turns: int | None  # result event's num_turns; None if the session left none
@@ -143,6 +144,7 @@ def score_turn(chain: Chain, k: int, setup: str, rec: Path, graph: Graph) -> Tur
         recall=recall(transcript, turn.read_targets) if turn.read_targets else None,
         modified_existing=len(result.get("modified_existing") or []),
         missing=submission is None,
+        timed_out=bool(result.get("timed_out")),
         wall_s=float(result.get("wall_time_s") or 0.0),
         tokens=_tokens(result.get("usage")),
         agent_turns=result.get("num_turns"))

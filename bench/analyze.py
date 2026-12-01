@@ -77,6 +77,10 @@ def _compare(by: dict, x: str, y: str) -> list[str]:
     lines = [f"- Shared chains: {len(shared)}.{note}"]
     if not shared:
         return lines
+    rows = {s: [r for k in shared for r in by[s][k]] for s in (x, y)}
+    lines.append("- Missing submissions / timed-out turns (a missing submission counts as not duplicated): "
+                 + ", ".join(f"{s} {sum(r['missing'] for r in rs)}/{len(rs)} missing, "
+                             f"{sum(r['timed_out'] for r in rs)}/{len(rs)} timed out" for s, rs in rows.items()))
     m, lo, hi = paired_diff_ci({k: float(v) for k, v in a.items()}, {k: float(v) for k, v in c.items()})
     lines += [f"- Duplicated by turn 5: {x} {sum(a[k] for k in shared)}/{len(shared)}, {y} {sum(c[k] for k in shared)}/{len(shared)}",
               f"- Discordant: {x}-only b={b_}, {y}-only c={c_}; exact McNemar p = {mcnemar_exact(b_, c_):.4f}",
@@ -108,7 +112,17 @@ def report(scores: list[dict], mech: list[dict]) -> str:
         p[name] = mcnemar_exact(sum(a[k] and not c[k] for k in sh), sum(c[k] and not a[k] for k in sh))
     L += ["", "Holm-adjusted p: " + ", ".join(f"{k} {v:.4f}" for k, v in holm(p).items()), ""]
 
-    L += ["## Reuse (mean per-turn reuse per chain; 95% bootstrap CI over chains)", "",
+    L += ["## Behavior and cost per setup (all scored turns)", "",
+          "| setup | turns | missing | timed out | mean wall s | mean tokens | mean agent turns | modified existing |",
+          "|---|---|---|---|---|---|---|---|"]
+    for s in setups:
+        rs = [r for rows in by[s].values() for r in rows]
+        agent = [r["agent_turns"] for r in rs if r["agent_turns"] is not None]
+        L.append(f"| {s} | {len(rs)} | {sum(r['missing'] for r in rs)} | {sum(r['timed_out'] for r in rs)} | "
+                 f"{statistics.mean(r['wall_s'] for r in rs):.1f} | {statistics.mean(r['tokens'] for r in rs):.0f} | "
+                 + (f"{statistics.mean(agent):.1f}" if agent else "-") + f" | {sum(r['modified_existing'] for r in rs)} |")
+
+    L += ["", "## Reuse (mean per-turn reuse per chain; 95% bootstrap CI over chains)", "",
           "| setup | kind | chains | mean [95% CI] |", "|---|---|---|---|"]
     for s in setups:
         for kind in ("reuse_repo", "reuse_self"):

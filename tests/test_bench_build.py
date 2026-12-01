@@ -36,8 +36,8 @@ class Author:
     """Walk: expand the highest-numbered core symbol (else an `a`) until 3 are collected. Author: a module whose
     `a` calls every evidence symbol; `b` and `c` call `a`."""
 
-    def __init__(self, leak=False, capped=None):
-        self.n, self.leak, self.capped = 0, leak, capped
+    def __init__(self, leak=False, capped=None, reuse=True):
+        self.n, self.leak, self.capped, self.reuse = 0, leak, capped, reuse
 
     def __call__(self, prompt, schema):
         if schema is EVIDENCE_SCHEMA:
@@ -54,7 +54,7 @@ class Author:
         if self.capped:  # odd attempts reach for the capped symbol, even ones avoid it
             ev = [e for e in ev if e != self.capped] + ([self.capped] if k % 2 else [])
         imports = "".join(f"from {e.rpartition('.')[0]} import {e.rpartition('.')[2]} as _e{i}\n" for i, e in enumerate(ev))
-        body = " + ".join(f"_e{i}(x)" for i in range(len(ev)))
+        body = " + ".join(f"_e{i}(x)" for i in range(len(ev))) if self.reuse else "x"
         sol = (f"{imports}\n\ndef a{k}(x):\n    return {body} + 1\n\n\ndef b{k}(x):\n    return a{k}(x) * 2\n\n\n"
                f"def c{k}(x):\n    return a{k}(x) - x\n")
         goal = "Use " + ", ".join(e.rpartition(".")[2] for e in ev) if self.leak else "Combine the helpers."
@@ -112,6 +112,14 @@ def test_regenerates_then_drops(tree):
     assert [(e["turn"], e["walk"], e["attempt"]) for e in regen] == [(1, w, a) for w in (1, 2, 3) for a in (1, 2, 3)]
     assert all(e["reason"] == "leak" for e in regen)
     assert log[-1] == {"chain": "fake-0-0", "event": "drop", "turn": 1, "reason": "retries"}
+
+
+def test_verify_failure_logs_what_the_reference_calls(tree):
+    chain, log = _build(tree, Author(reuse=False))
+    assert chain is None
+    e = next(e for e in log if e.get("reason") == "no_repo_reuse")
+    assert e["evidence"] and all(s.startswith("fpkg.core.") for s in e["evidence"])
+    assert e["calls"] == [] and e["module"].startswith("fpkg.m") and "def a" in e["solution"]
 
 
 def test_target_cap(tree):

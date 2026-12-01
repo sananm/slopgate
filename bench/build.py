@@ -138,8 +138,11 @@ def build_chain(repo: Repo, chain_id: str, seed: int, graph: Graph, cands: list[
                     chain_targets = {x.name for t in turns for x in t.targets}
                     got, why = _verify(draft, module, path, work, graph, deps, turns, pack.symbols, target_counts,
                                        chain_targets, repo.package)
-                    if why:
-                        log({**entry, "attempt": a, "event": "regenerate", "reason": ",".join(why)})
+                    if why:  # with what the reference calls in the package, to tell pipeline gaps from authoring
+                        log({**entry, "attempt": a, "event": "regenerate", "reason": ",".join(why), "module": module,
+                             "evidence": list(pack.symbols), "solution": draft.solution,
+                             "calls": sorted(c for c in calls_in(draft.solution, module, graph=graph)
+                                             if c.split(".")[0] == repo.package and not c.startswith(module + "."))})
                         continue
                     requirement, targets, kept = got
                     add_module(graph, draft.solution, module, path)

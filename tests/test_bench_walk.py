@@ -1,0 +1,135 @@
+import json
+import random
+import string
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from bench.callgraph import Graph, Node
+from bench.config import HI
+from bench.llm import ask_json
+from bench.walk import Pack, inject, start_symbol, walk
+
+PROMPTS = Path(__file__).parent.parent / "bench" / "prompts"
+
+
+def chain_graph(n=8) -> Graph:
+    """m.f0 calls f1, f1 calls f2, ... one file each, so no sibling neighbors."""
+    g = Graph()
+    for i in range(n):
+        g.nodes[f"m.f{i}"] = Node(f"m.f{i}", f"m{i}.py", i, i, f"def f{i}()", f"doc{i}", 5)
+        g.edges[f"m.f{i}"] = {f"m.f{i + 1}"} if i + 1 < n else set()
+    return g
+
+
+def run_walk(replies, graph=None, prompts=None):
+    it = iter(replies)
+
+    def ask(prompt, schema):
+        if prompts is not None:
+            prompts.append(prompt)
+        return next(it)
+
+    return walk(graph or chain_graph(), "m.f0", ask, repo="r", round_ctx="Round 1 of 5",
+                rng=random.Random(0), source_of=lambda n: f"src of {n}")
+
+
+def expand_forward(menu_choice):  # menu is shuffled; tests use a one-symbol menu where possible
+    return {"action": "expand", "choice": menu_choice, "reason": "x"}
+
+
+def test_walk_collects_until_stop():
+    p = run_walk([expand_forward(1), expand_forward(1), {"action": "stop", "reason": "x", "task_sketch": "S"}])
+    assert p.symbols[0] == "m.f0" and len(p.symbols) == 3 and p.sketch == "S"
+
+
+def test_walk_too_few_is_none():
+    assert run_walk([{"action": "stop", "reason": "x"}]) is None
+
+
+def test_walk_caps_at_hi():
+    p = run_walk([expand_forward(1)] * 10)
+    assert len(p.symbols) == HI
+
+
+def test_walk_bad_choice_is_none():
+    assert run_walk([expand_forward(2)]) is None
+    assert run_walk([expand_forward(0)]) is None
+
+
+def test_walk_none_reply_is_none():
+    assert run_walk([expand_forward(1), None]) is None
+
+
+def test_menu_excludes_collected():
+    prompts = []
+    run_walk([expand_forward(1), {"action": "stop", "reason": "x"}], prompts=prompts)
+    menu = prompts[1].split("## Menu")[1].split("## Your goal")[0]
+    assert "m.f1" not in menu and "m.f0" not in menu  # f1 collected, f0 is its caller and collected
+    assert "m.f2" in menu
+    assert "src of m.f1" in prompts[1] and "Round 1 of 5" in prompts[1]
+
+
+def test_inject_skips_used():
+    g = chain_graph(4)
+    pack = Pack(["m.f1"], "")
+    assert inject(g, pack, {"m.f0", "m.f2"}, random.Random(0)) is None
+    assert inject(g, pack, {"m.f0"}, random.Random(0)) == "m.f2"
+
+
+def test_start_symbol_avoids_taken():
+    assert start_symbol(chain_graph(), ["m.f0", "m.f1"], {"m.f0"}, random.Random(0)) == "m.f1"
+    with pytest.raises(ValueError):
+        start_symbol(chain_graph(), ["m.f0"], {"m.f0"}, random.Random(0))
+
+
+FIELDS = {
+    "evidence": ["repo_name", "round_ctx", "collected", "current_block", "menu", "lo", "hi"],
+    "author": ["nfun"],
+    "delivery": ["workdir", "requirement", "submit_to", "module"],
+    "interface_note": ["rounds"],
+}
+
+
+@pytest.mark.parametrize("name", FIELDS)
+def test_prompt_files_have_placeholders(name):
+    text = (PROMPTS / f"{name}.txt").read_text()
+    found = [f for _, f, _, _ in string.Formatter().parse(text) if f]
+    assert set(found) == set(FIELDS[name])
+    out = text.format(**{f: "X" for f in FIELDS[name]})
+    # only the evidence prompt's JSON example keeps braces, as one pair
+    assert (out.count("{"), out.count("}")) == ((1, 1) if name == "evidence" else (0, 0))
+
+
+def ok(stdout, rc=0):
+    return lambda cmd: subprocess.CompletedProcess(cmd, rc, stdout, "")
+
+
+def test_ask_json_structured_output():
+    seen = []
+
+    def call(cmd):
+        seen.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"structured_output": {"a": 1}}), "")
+
+    assert ask_json("p", {"type": "object"}, call=call) == {"a": 1}
+    for flag in ["--output-format", "--json-schema", "--setting-sources", "--strict-mcp-config",
+                 "--disable-slash-commands", "--no-session-persistence"]:
+        assert flag in seen[0]
+    assert "--bare" not in seen[0]
+
+
+def test_ask_json_falls_back_to_result_text():
+    assert ask_json("p", {}, call=ok(json.dumps({"result": '{"a": 2}'}))) == {"a": 2}
+
+
+@pytest.mark.parametrize("call", [
+    ok(json.dumps({"is_error": True, "structured_output": {"a": 1}})),
+    ok("not json"),
+    ok(json.dumps({"result": "prose"})),
+    ok(json.dumps({"structured_output": {"a": 1}}), rc=1),
+    ok(None, rc=-9),
+])
+def test_ask_json_failures_are_none(call):
+    assert ask_json("p", {}, call=call) is None

@@ -8,20 +8,39 @@ def _mounts(args):
     return [args[i + 1] for i, a in enumerate(args) if a == "-v"]
 
 
-def test_docker_args_mounts_only_work_and_out(tmp_path, monkeypatch):
+def test_docker_args_mounts_only_work_and_out(tmp_path):
     agy = tmp_path / "agy-config"
-    agy.mkdir()
-    monkeypatch.setattr(env, "AGY_CONFIG", agy)
     work, out = tmp_path / "w", tmp_path / "o"
     assert _mounts(env.docker_args("seaborn", work, out, {}, ["true"])) == [f"{work}:/work", f"{out}:/out"]
-    args = env.docker_args("seaborn", work, out, {"A": "1"}, ["true"], with_agy=True)
-    assert _mounts(args) == [
-        f"{work}:/work", f"{out}:/out", f"{agy}:{env.AGY_CONTAINER_CONFIG}:ro"]
+    args = env.docker_args("seaborn", work, out, {"A": "1"}, ["true"], agy=agy)
+    assert _mounts(args) == [f"{work}:/work", f"{out}:/out", f"{agy}:{env.AGY_CONTAINER_CONFIG}"]
     assert "VIRTUAL_ENV=/opt/venvs/seaborn" in args
     assert args[args.index("-w") + 1] == "/work"
     assert any(a.startswith("slopgate-bench:") for a in args)
     home = str(Path.home())
     assert [a for a in args if home in a and str(agy) not in a and str(tmp_path) not in a] == []
+
+
+def test_agy_login_is_mounted_as_a_writable_copy_deleted_after(tmp_path, monkeypatch):
+    login = tmp_path / "login"
+    login.mkdir()
+    (login / "token").write_text("t")
+    monkeypatch.setattr(env, "AGY_CONFIG", login)
+    seen = []
+
+    def runner(args, **kw):
+        src = Path(_mounts(args)[2].split(":")[0])
+        (src / "written").write_text("x")  # agy writes into its config dir
+        seen.append((src, (src / "token").read_text()))
+        return subprocess.CompletedProcess(args, 0)
+
+    env.run_in_container("seaborn", tmp_path, tmp_path, ["agy"], timeout=1, with_agy=True, runner=runner)
+    (copy, token), = seen
+    assert token == "t" and copy != login and not copy.exists()
+    assert sorted(p.name for p in login.iterdir()) == ["token"]  # the login itself is untouched
+    env.run_in_container("seaborn", tmp_path, tmp_path, ["true"], timeout=1,
+                         runner=lambda args, **kw: seen.append(_mounts(args)) or subprocess.CompletedProcess(args, 0))
+    assert len(seen[1]) == 2
 
 
 def test_timeout_returns_minus_nine(tmp_path):

@@ -1,0 +1,845 @@
+{
+  "chain_id": "seaborn-1-1",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 1,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 1,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn.point_styles",
+      "path": "seaborn/point_styles.py",
+      "goal": "For a custom pointplot-style figure, we need the per-hue styling decisions that seaborn.pointplot makes, exposed as plain values so they can be tested without drawing. Given the hue levels, work out which marker and linestyle each level gets, the dodge offset along the categorical axis for each level, and the automatic gray used for error bars, all matching seaborn's own pointplot behaviour, including its fallbacks and deprecated spellings.",
+      "functions": [
+        {
+          "name": "map_hue_styles",
+          "signature": "map_hue_styles(levels, markers=default, linestyles=default, plot_kws=None)",
+          "returns": "list of 3-tuples (level, marker, linestyle), one per hue level in the order given; when levels is None, a single tuple with level None",
+          "behavior": "Works out the marker and linestyle for each hue level the way pointplot does. A list value is paired with levels positionally, and any level left over after the list runs out gets None. Any non-list value, tuples included, is given unchanged to every level. When markers/linestyles is the `default` sentinel, the value comes from plot_kws['marker'] / plot_kws['linestyle'] if present, otherwise 'o' / '-'. The caller's plot_kws is never changed."
+        },
+        {
+          "name": "dodge_offsets",
+          "signature": "dodge_offsets(levels, positions=None, dodge=True)",
+          "returns": "list of floats (rounded to 4 decimals), one offset per hue level in level order",
+          "behavior": "Computes the shift along the categorical axis that pointplot applies to each hue level. dodge=True means a total spread of 0.025 per hue level. The spread is divided evenly from -dodge/2 to +dodge/2 across the levels, then multiplied by the native width of the orient axis. That width is 1 for categorical data (positions None); for numeric positions it is the smallest gap between sorted unique values, or 1 if there is only one unique value. A falsy dodge, or fewer than two levels, gives all zeros."
+        },
+        {
+          "name": "complement_gray",
+          "signature": "complement_gray(colors=None, base_color=None, color='auto')",
+          "returns": "a 3-tuple of floats rounded to 4 decimals (gray RGB), or None, or the explicit color value unchanged",
+          "behavior": "Picks the automatic error-bar/line color the way seaborn's categorical plotter does. If color is None, 'auto', or the legacy value 'gray' (which seaborn treats as 'auto'; its FutureWarning is suppressed), the gray comes from the darkest HLS lightness among the unique hue colors in `colors`, scaled by 0.6. If no colors are given (None or empty), base_color is used instead. If neither is given, the result is None. Hue colors win over base_color. Any other color value is returned unchanged."
+        }
+      ],
+      "requirement": "For a custom pointplot-style figure, we need the per-hue styling decisions that seaborn.pointplot makes, exposed as plain values so they can be tested without drawing. Given the hue levels, work out which marker and linestyle each level gets, the dodge offset along the categorical axis for each level, and the automatic gray used for error bars, all matching seaborn's own pointplot behaviour, including its fallbacks and deprecated spellings.\n\nCreate the file `seaborn/point_styles.py`, importable as `seaborn.point_styles`, with these functions:\n\n- `map_hue_styles(levels, markers=default, linestyles=default, plot_kws=None)`\n  Behavior: Works out the marker and linestyle for each hue level the way pointplot does. A list value is paired with levels positionally, and any level left over after the list runs out gets None. Any non-list value, tuples included, is given unchanged to every level. When markers/linestyles is the `default` sentinel, the value comes from plot_kws['marker'] / plot_kws['linestyle'] if present, otherwise 'o' / '-'. The caller's plot_kws is never changed.\n  Returns: list of 3-tuples (level, marker, linestyle), one per hue level in the order given; when levels is None, a single tuple with level None\n\n- `dodge_offsets(levels, positions=None, dodge=True)`\n  Behavior: Computes the shift along the categorical axis that pointplot applies to each hue level. dodge=True means a total spread of 0.025 per hue level. The spread is divided evenly from -dodge/2 to +dodge/2 across the levels, then multiplied by the native width of the orient axis. That width is 1 for categorical data (positions None); for numeric positions it is the smallest gap between sorted unique values, or 1 if there is only one unique value. A falsy dodge, or fewer than two levels, gives all zeros.\n  Returns: list of floats (rounded to 4 decimals), one offset per hue level in level order\n\n- `complement_gray(colors=None, base_color=None, color='auto')`\n  Behavior: Picks the automatic error-bar/line color the way seaborn's categorical plotter does. If color is None, 'auto', or the legacy value 'gray' (which seaborn treats as 'auto'; its FutureWarning is suppressed), the gray comes from the darkest HLS lightness among the unique hue colors in `colors`, scaled by 0.6. If no colors are given (None or empty), base_color is used instead. If neither is given, the result is None. Hue colors win over base_color. Any other color value is returned unchanged.\n  Returns: a 3-tuple of floats rounded to 4 decimals (gray RGB), or None, or the explicit color value unchanged",
+      "targets": [
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._complement_color",
+          "kind": "repo",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "numpy.unique",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/categorical.py",
+          "start": 340,
+          "end": 380,
+          "why": "_complement_color: 'gray' and None/default both mean 'auto'; the hue lookup_table beats base_color; the result is min HLS lightness over unique RGB times 0.6; with no basis it returns None"
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 360,
+          "end": 400,
+          "why": "_map_prop_with_hue: the default sentinel pops from plot_kws with a fallback; only a list is zipped (so a short list truncates and tuples broadcast); with no hue the mapping is keyed by None"
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 1150,
+          "end": 1240,
+          "why": "plot_points: dodge=True means 0.025*n_hue_levels; offset is -dodge/2 + step*hue_idx with step=dodge/(n-1); it is scaled by _native_width; marker/linestyle fallbacks are 'o' and '-'"
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 260,
+          "end": 300,
+          "why": "_native_width: 1 for a categorical orient axis, otherwise nanmin of diffs between unique values, or 1 if there is only one unique value"
+        },
+        {
+          "path": "seaborn/_core/typing.py",
+          "start": 30,
+          "end": 50,
+          "why": "the `default` sentinel object, checked with an identity test (`is default`) inside _map_prop_with_hue and _complement_color"
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 100,
+          "end": 175,
+          "why": "_hue_backcompat / _palette_without_hue_backcompat: how the hue variable gets filled in from the orient axis, which decides whether 'hue' is in variables and so which mapping branch is taken"
+        }
+      ],
+      "calls": [
+        {
+          "code": "map_hue_styles(['a', 'b', 'c'], markers=['o', 's'])  # [('a', 'o', '-'), ('b', 's', '-'), ('c', None, '-')]",
+          "expected": "[('a', 'o', '-'), ('b', 's', '-'), ('c', None, '-')]"
+        },
+        {
+          "code": "map_hue_styles(None, plot_kws={'marker': 'D'})  # [(None, 'D', '-')]",
+          "expected": "[(None, 'D', '-')]"
+        },
+        {
+          "code": "map_hue_styles(['x', 'y'], markers=('o', '^'))  # [('x', ('o', '^'), '-'), ('y', ('o', '^'), '-')]",
+          "expected": "[('x', ('o', '^'), '-'), ('y', ('o', '^'), '-')]"
+        },
+        {
+          "code": "map_hue_styles(['x'], linestyles='--', plot_kws={'linestyle': ':'})  # [('x', 'o', '--')]",
+          "expected": "[('x', 'o', '--')]"
+        },
+        {
+          "code": "dodge_offsets(['a', 'b', 'c'])  # [-0.0375, 0.0, 0.0375]",
+          "expected": "[-0.0375, 0.0, 0.0375]"
+        },
+        {
+          "code": "dodge_offsets(['a', 'b', 'c', 'd'])  # [-0.05, -0.0167, 0.0167, 0.05]",
+          "expected": "[-0.05, -0.0167, 0.0167, 0.05]"
+        },
+        {
+          "code": "dodge_offsets(['a', 'b'], positions=[10, 20, 40], dodge=0.4)  # [-2.0, 2.0]",
+          "expected": "[-2.0, 2.0]"
+        },
+        {
+          "code": "dodge_offsets(['a'])  # [0.0]",
+          "expected": "[0.0]"
+        },
+        {
+          "code": "dodge_offsets(['a', 'b'], dodge=False)  # [0.0, 0.0]",
+          "expected": "[0.0, 0.0]"
+        },
+        {
+          "code": "complement_gray(['white', '#808080'])  # (0.3012, 0.3012, 0.3012)",
+          "expected": "(0.3012, 0.3012, 0.3012)"
+        },
+        {
+          "code": "complement_gray(base_color='white')  # (0.6, 0.6, 0.6)",
+          "expected": "(0.6, 0.6, 0.6)"
+        },
+        {
+          "code": "complement_gray()  # None",
+          "expected": "None"
+        },
+        {
+          "code": "complement_gray(['red'], base_color='black', color='gray')  # (0.3, 0.3, 0.3)",
+          "expected": "(0.3, 0.3, 0.3)"
+        },
+        {
+          "code": "complement_gray(['red'], color='k')  # 'k'",
+          "expected": "'k'"
+        }
+      ],
+      "evidence": [
+        "seaborn.categorical._CategoricalPlotter._complement_color",
+        "seaborn.categorical._CategoricalPlotter._hue_backcompat",
+        "seaborn.categorical._CategoricalPlotter._palette_without_hue_backcompat",
+        "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
+        "seaborn.categorical._CategoricalPlotter.plot_points"
+      ],
+      "reference": "import warnings\nfrom types import SimpleNamespace\n\nimport numpy as np\n\nfrom seaborn._core.typing import default\nfrom seaborn.categorical import _CategoricalPlotter\n\n\ndef map_hue_styles(levels, markers=default, linestyles=default, plot_kws=None):\n    plot_kws = {} if plot_kws is None else dict(plot_kws)\n    if levels is None:\n        keys = [None]\n        fake = SimpleNamespace(variables={}, _hue_map=SimpleNamespace(levels=None))\n    else:\n        keys = list(levels)\n        fake = SimpleNamespace(variables={\"hue\": \"hue\"}, _hue_map=SimpleNamespace(levels=keys))\n    marker_map = _CategoricalPlotter._map_prop_with_hue(fake, \"marker\", markers, \"o\", plot_kws)\n    style_map = _CategoricalPlotter._map_prop_with_hue(fake, \"linestyle\", linestyles, \"-\", plot_kws)\n    return [(k, marker_map.get(k), style_map.get(k)) for k in keys]\n\n\ndef dodge_offsets(levels, positions=None, dodge=True):\n    n = len(levels)\n    if dodge is True:\n        dodge = .025 * n\n    if not dodge or n < 2:\n        return [0.0] * n\n    if positions is None:\n        native_width = 1.0\n    else:\n        uniq = np.unique(np.asarray(positions, dtype=float))\n        native_width = float(np.nanmin(np.diff(uniq))) if len(uniq) > 1 else 1.0\n    step = dodge / (n - 1)\n    return [round(float((-dodge / 2 + step * i) * native_width), 4) for i in range(n)]\n\n\ndef complement_gray(colors=None, base_color=None, color=\"auto\"):\n    if colors is None or len(colors) == 0:\n        lookup = None\n    else:\n        lookup = {i: c for i, c in enumerate(colors)}\n    hue_map = SimpleNamespace(lookup_table=lookup)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", FutureWarning)\n        out = _CategoricalPlotter._complement_color(None, color, base_color, hue_map)\n    if out is None:\n        return None\n    if isinstance(out, tuple) and all(isinstance(v, (int, float, np.floating)) for v in out):\n        return tuple(round(float(v), 4) for v in out)\n    return out\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn.pointplot_layout",
+      "path": "seaborn/pointplot_layout.py",
+      "goal": "We render pointplot-like figures ourselves and need seaborn's pointplot styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `scale=` and `join=` spellings and matplotlib aliases such as `lw` or `ls`, work out the Line2D keyword arguments all hue lines share and the marker and linestyle each hue level ends up with. Also compute where each hue level's points land on the categorical axis after dodging, both for linear and for log-scaled positions. Everything must match what seaborn.pointplot actually does, including its defaults and the order in which it applies them.",
+      "functions": [
+        {
+          "name": "resolved_line_kws",
+          "signature": "resolved_line_kws(scale=deprecated, join=deprecated, plot_kws=None)",
+          "returns": "list of (str, value) 2-tuples sorted by key name; numeric values (not bools) are floats rounded to 4 decimals, other values are unchanged",
+          "behavior": "Returns the Line2D keyword arguments that every pointplot hue line shares. The deprecated scale/join arguments are translated the way pointplot does: scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice it, and join=False sets an empty linestyle. Their warnings are suppressed. Matplotlib aliases are normalized to canonical names. Missing linewidth, markeredgewidth and markersize are then filled with pointplot's defaults (markersize defaults to linewidth*sqrt(2*pi)). Marker and linestyle are taken out because they are mapped per hue level. The caller's plot_kws is never changed."
+        },
+        {
+          "name": "hue_line_styles",
+          "signature": "hue_line_styles(levels, markers=default, linestyles=default, join=deprecated, plot_kws=None)",
+          "returns": "list of 3-tuples (level, marker, linestyle), one per hue level in the given order; a single (None, marker, linestyle) tuple when levels is None",
+          "behavior": "Works out the marker and linestyle each hue level gets in pointplot, after the deprecated join translation and alias normalization have been applied to plot_kws. A default markers/linestyles value falls back to plot_kws (so join=False or plot_kws={'ls': ':'} affects every level) and then to 'o' / '-'. An explicit value wins over plot_kws. List values are paired with levels positionally, and levels left over get None. Other values are given unchanged to every level. Must not raise on join together with explicit linestyles."
+        },
+        {
+          "name": "dodged_positions",
+          "signature": "dodged_positions(levels, positions, dodge=True, log_scale=None)",
+          "returns": "list of (level, tuple of floats rounded to 4 decimals) 2-tuples, one per hue level in level order; each tuple has the dodged data coordinates in the order of `positions`",
+          "behavior": "Shifts the given orient-axis positions for each hue level the way pointplot dodges them. dodge=True means 0.025 per hue level. The spread runs evenly from -dodge/2 to +dodge/2 and is scaled by the native width (smallest gap between unique positions). With log_scale (True meaning base 10, or a numeric base), the offsets and the native width are computed in log space, and the results are mapped back to data coordinates. A falsy dodge or a single level leaves positions unchanged."
+        }
+      ],
+      "requirement": "We render pointplot-like figures ourselves and need seaborn's pointplot styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `scale=` and `join=` spellings and matplotlib aliases such as `lw` or `ls`, work out the Line2D keyword arguments all hue lines share and the marker and linestyle each hue level ends up with. Also compute where each hue level's points land on the categorical axis after dodging, both for linear and for log-scaled positions. Everything must match what seaborn.pointplot actually does, including its defaults and the order in which it applies them.\n\nCreate the file `seaborn/pointplot_layout.py`, importable as `seaborn.pointplot_layout`, with these functions:\n\n- `resolved_line_kws(scale=deprecated, join=deprecated, plot_kws=None)`\n  Behavior: Returns the Line2D keyword arguments that every pointplot hue line shares. The deprecated scale/join arguments are translated the way pointplot does: scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice it, and join=False sets an empty linestyle. Their warnings are suppressed. Matplotlib aliases are normalized to canonical names. Missing linewidth, markeredgewidth and markersize are then filled with pointplot's defaults (markersize defaults to linewidth*sqrt(2*pi)). Marker and linestyle are taken out because they are mapped per hue level. The caller's plot_kws is never changed.\n  Returns: list of (str, value) 2-tuples sorted by key name; numeric values (not bools) are floats rounded to 4 decimals, other values are unchanged\n\n- `hue_line_styles(levels, markers=default, linestyles=default, join=deprecated, plot_kws=None)`\n  Behavior: Works out the marker and linestyle each hue level gets in pointplot, after the deprecated join translation and alias normalization have been applied to plot_kws. A default markers/linestyles value falls back to plot_kws (so join=False or plot_kws={'ls': ':'} affects every level) and then to 'o' / '-'. An explicit value wins over plot_kws. List values are paired with levels positionally, and levels left over get None. Other values are given unchanged to every level. Must not raise on join together with explicit linestyles.\n  Returns: list of 3-tuples (level, marker, linestyle), one per hue level in the given order; a single (None, marker, linestyle) tuple when levels is None\n\n- `dodged_positions(levels, positions, dodge=True, log_scale=None)`\n  Behavior: Shifts the given orient-axis positions for each hue level the way pointplot dodges them. dodge=True means 0.025 per hue level. The spread runs evenly from -dodge/2 to +dodge/2 and is scaled by the native width (smallest gap between unique positions). With log_scale (True meaning base 10, or a numeric base), the offsets and the native width are computed in log space, and the results are mapped back to data coordinates. A falsy dodge or a single level leaves positions unchanged.\n  Returns: list of (level, tuple of floats rounded to 4 decimals) 2-tuples, one per hue level in level order; each tuple has the dodged data coordinates in the order of `positions`",
+      "targets": [
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+          "kind": "repo",
+          "callees": [
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.point_styles.dodge_offsets",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "numpy.diff",
+            "numpy.nanmin",
+            "numpy.unique"
+          ]
+        },
+        {
+          "name": "seaborn.point_styles.map_hue_styles",
+          "kind": "self",
+          "callees": [
+            "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
+            "types.SimpleNamespace"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/point_styles.py",
+          "start": 1,
+          "end": 50,
+          "why": "Existing helpers: map_hue_styles copies plot_kws and pairs list values positionally with None filling the leftovers. dodge_offsets turns dodge=True into 0.025 per level, gets the native width as the smallest gap of whatever positions it is given (so passing log-transformed positions gives a log-space width), and rounds the offsets."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 1860,
+          "end": 1900,
+          "why": "_point_kwargs_backcompat: scale sets lw=rc*1.8*scale, mew=.75*lw and ms=2*lw (not sqrt(2*pi)*lw). join=False writes linestyle='' into kwargs. It runs before normalization and never reads self."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 1170,
+          "end": 1250,
+          "why": "plot_points order of operations: normalize_kwargs first, then setdefault linewidth/mew/markersize (markersize=lw*sqrt(2*pi)), then _map_prop_with_hue pops marker/linestyle. Dodge offsets are added in transformed axis space, scaled by _native_width, then inverted with _invert_scale."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 395,
+          "end": 415,
+          "why": "_map_prop_with_hue pops from plot_kws only when the value is the default sentinel, so an explicit linestyles value leaves a join='' entry in place. Only list values are paired with levels positionally; tuples are broadcast to every level. Without hue the key is None."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1240,
+          "end": 1300,
+          "why": "_native_width is computed from comp_data (the log-transformed values when the axis is log-scaled), and _invert_scale maps the dodged coordinates back through the axis inverse transform."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 860,
+          "end": 880,
+          "why": "_get_transform_functions: pointplot positions are pushed through the axis forward transform (log_base for log scales) before dodging, which fixes the domain the offsets are applied in."
+        }
+      ],
+      "calls": [
+        {
+          "code": "resolved_line_kws()  # -> [('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]",
+          "expected": "[('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]"
+        },
+        {
+          "code": "resolved_line_kws(scale=2)  # -> [('linewidth', 5.4), ('markeredgewidth', 4.05), ('markersize', 10.8)]",
+          "expected": "[('linewidth', 5.4), ('markeredgewidth', 4.05), ('markersize', 10.8)]"
+        },
+        {
+          "code": "resolved_line_kws(join=False, plot_kws={'lw': 1})  # -> [('linewidth', 1.0), ('markeredgewidth', 0.75), ('markersize', 2.5066)]",
+          "expected": "[('linewidth', 1.0), ('markeredgewidth', 0.75), ('markersize', 2.5066)]"
+        },
+        {
+          "code": "resolved_line_kws(plot_kws={'c': 'red', 'alpha': 0.5, 'marker': 's'})  # -> [('alpha', 0.5), ('color', 'red'), ('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]",
+          "expected": "[('alpha', 0.5), ('color', 'red'), ('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]"
+        },
+        {
+          "code": "hue_line_styles(['a', 'b'], join=False)  # -> [('a', 'o', ''), ('b', 'o', '')]",
+          "expected": "[('a', 'o', ''), ('b', 'o', '')]"
+        },
+        {
+          "code": "hue_line_styles(['a', 'b', 'c'], markers=['^', 's'], plot_kws={'ls': ':'})  # -> [('a', '^', ':'), ('b', 's', ':'), ('c', None, ':')]",
+          "expected": "[('a', '^', ':'), ('b', 's', ':'), ('c', None, ':')]"
+        },
+        {
+          "code": "hue_line_styles(None, linestyles='--', join=False)  # -> [(None, 'o', '--')]",
+          "expected": "[(None, 'o', '--')]"
+        },
+        {
+          "code": "hue_line_styles(['x', 'y'], linestyles=['-', '--'], plot_kws={'marker': 'D'})  # -> [('x', 'D', '-'), ('y', 'D', '--')]",
+          "expected": "[('x', 'D', '-'), ('y', 'D', '--')]"
+        },
+        {
+          "code": "dodged_positions(['a', 'b'], [0, 1, 2])  # -> [('a', (-0.025, 0.975, 1.975)), ('b', (0.025, 1.025, 2.025))]",
+          "expected": "[('a', (-0.025, 0.975, 1.975)), ('b', (0.025, 1.025, 2.025))]"
+        },
+        {
+          "code": "dodged_positions(['a', 'b', 'c'], [0, 2, 4], dodge=0.4)  # -> [('a', (-0.4, 1.6, 3.6)), ('b', (0.0, 2.0, 4.0)), ('c', (0.4, 2.4, 4.4))]",
+          "expected": "[('a', (-0.4, 1.6, 3.6)), ('b', (0.0, 2.0, 4.0)), ('c', (0.4, 2.4, 4.4))]"
+        },
+        {
+          "code": "dodged_positions(['a', 'b'], [1, 10, 100], dodge=0.5, log_scale=True)  # -> [('a', (0.5623, 5.6234, 56.2341)), ('b', (1.7783, 17.7828, 177.8279))]",
+          "expected": "[('a', (0.5623, 5.6234, 56.2341)), ('b', (1.7783, 17.7828, 177.8279))]"
+        },
+        {
+          "code": "dodged_positions(['x', 'y'], [2, 8], dodge=1, log_scale=2)  # -> [('x', (1.0, 4.0)), ('y', (4.0, 16.0))]",
+          "expected": "[('x', (1.0, 4.0)), ('y', (4.0, 16.0))]"
+        },
+        {
+          "code": "dodged_positions(['only'], [0, 1])  # -> [('only', (0.0, 1.0))]",
+          "expected": "[('only', (0.0, 1.0))]"
+        },
+        {
+          "code": "dodged_positions(['a', 'b'], [5], dodge=False)  # -> [('a', (5.0,)), ('b', (5.0,))]",
+          "expected": "[('a', (5.0,)), ('b', (5.0,))]"
+        }
+      ],
+      "evidence": [
+        "seaborn.point_styles.complement_gray",
+        "seaborn.categorical._CategoricalPlotter._complement_color",
+        "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
+        "seaborn.categorical._CategoricalPlotter.plot_points",
+        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+        "seaborn._base.VectorPlotter._get_axes"
+      ],
+      "reference": "import warnings\n\nimport numpy as np\nimport matplotlib as mpl\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter, normalize_kwargs\nfrom seaborn.point_styles import map_hue_styles, dodge_offsets\n\n\ndef resolved_line_kws(scale=deprecated, join=deprecated, plot_kws=None):\n    kws = {} if plot_kws is None else dict(plot_kws)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, kws)\n    kws = normalize_kwargs(kws, mpl.lines.Line2D)\n    kws.setdefault(\"linewidth\", mpl.rcParams[\"lines.linewidth\"] * 1.8)\n    kws.setdefault(\"markeredgewidth\", kws[\"linewidth\"] * 0.75)\n    kws.setdefault(\"markersize\", kws[\"linewidth\"] * np.sqrt(2 * np.pi))\n    kws.pop(\"marker\", None)\n    kws.pop(\"linestyle\", None)\n    out = []\n    for key in sorted(kws):\n        val = kws[key]\n        if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n            val = round(float(val), 4)\n        out.append((key, val))\n    return out\n\n\ndef hue_line_styles(levels, markers=default, linestyles=default, join=deprecated, plot_kws=None):\n    kws = {} if plot_kws is None else dict(plot_kws)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, deprecated, join, kws)\n    kws = normalize_kwargs(kws, mpl.lines.Line2D)\n    if levels is not None:\n        levels = list(levels)\n    return map_hue_styles(levels, markers, linestyles, kws)\n\n\ndef dodged_positions(levels, positions, dodge=True, log_scale=None):\n    levels = list(levels)\n    base = np.asarray(positions, dtype=float)\n    if log_scale is None or log_scale is False:\n        trans = base\n        b = None\n    else:\n        b = 10.0 if log_scale is True else float(log_scale)\n        if b == 10:\n            trans = np.log10(base)\n        elif b == 2:\n            trans = np.log2(base)\n        else:\n            trans = np.log(base) / np.log(b)\n    offsets = dodge_offsets(levels, list(trans), dodge)\n    out = []\n    for level, off in zip(levels, offsets):\n        shifted = trans + off\n        vals = shifted if b is None else np.power(b, shifted)\n        out.append((level, tuple(round(float(v), 4) for v in vals)))\n    return out\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn.pointplot_errbars",
+      "path": "seaborn/pointplot_errbars.py",
+      "goal": "We draw pointplot-style error bars ourselves and need seaborn's error-bar styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `errcolor=`, `errwidth=`, `capsize=None` and `scale=` spellings and matplotlib aliases such as `lw` or `c`, work out the final error-bar Line2D kwargs and capsize, and the error-bar color each hue level gets (its own line color, or seaborn's automatic gray). We also need a report of which deprecated arguments seaborn would warn about, with the warning class, in the order seaborn emits them. All results must match seaborn's own categorical code, including its defaults, fallbacks, and the order it applies overrides in.",
+      "functions": [
+        {
+          "name": "errorbar_kws",
+          "signature": "errorbar_kws(err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)",
+          "returns": "2-tuple (kws, capsize): kws is a list of (str, value) 2-tuples sorted by key name, where numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged; capsize is a float rounded to 4 decimals",
+          "behavior": "Resolves the error-bar Line2D kwargs. First, matplotlib aliases in a copy of err_kws are normalized to canonical names. Then the deprecated errcolor/errwidth are translated the way seaborn's categorical plotter does: they go into 'color'/'linewidth' and override anything given in err_kws. An errcolor of None is ignored, and capsize=None becomes 0. All deprecation warnings are suppressed. If linewidth is still missing, it defaults to the resolved pointplot line linewidth, which takes the deprecated scale and plot_kws aliases into account. The caller's dicts are never changed."
+        },
+        {
+          "name": "errbar_colors",
+          "signature": "errbar_colors(levels=None, palette=None, color=None, errcolor=default)",
+          "returns": "list of (level, color) 2-tuples, one per hue level in the given order (a single (None, color) tuple when levels is None); color is an RGB 3-tuple of floats rounded to 4 decimals, None, or an explicit errcolor value unchanged",
+          "behavior": "Works out each hue level's error-bar color. palette maps levels to colors, either as a dict or as a list paired positionally with levels. color is the base color used when there are no hue colors. If errcolor is the `default` sentinel, each level gets its own hue color, or the base color, as RGB (None if there is none). If errcolor is None, 'auto', or the legacy 'gray', every level gets seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors. When there are no hue colors the base color is used instead, and hue colors win over the base color. The result is None if neither exists. The 'gray' FutureWarning is suppressed. Any other errcolor is given to every level unchanged."
+        },
+        {
+          "name": "deprecation_report",
+          "signature": "deprecation_report(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)",
+          "returns": "list of (parameter_name: str, warning_class_name: str) 2-tuples in the order seaborn emits the warnings; empty list when nothing is deprecated",
+          "behavior": "Runs seaborn's pointplot backcompat translation, line arguments (scale, join) first and then error-bar arguments (errcolor, errwidth, capsize), while recording every warning. Each warning is reported as the deprecated parameter it names plus the name of its warning class. Only arguments seaborn actually warns about are reported, using seaborn's own rules for which values trigger a warning (for example, any explicit join, even True, warns; errcolor=None does not; capsize warns only when it is None). Nothing is filtered, and the caller's warning filters are restored afterwards."
+        }
+      ],
+      "requirement": "We draw pointplot-style error bars ourselves and need seaborn's error-bar styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `errcolor=`, `errwidth=`, `capsize=None` and `scale=` spellings and matplotlib aliases such as `lw` or `c`, work out the final error-bar Line2D kwargs and capsize, and the error-bar color each hue level gets (its own line color, or seaborn's automatic gray). We also need a report of which deprecated arguments seaborn would warn about, with the warning class, in the order seaborn emits them. All results must match seaborn's own categorical code, including its defaults, fallbacks, and the order it applies overrides in.\n\nCreate the file `seaborn/pointplot_errbars.py`, importable as `seaborn.pointplot_errbars`, with these functions:\n\n- `errorbar_kws(err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)`\n  Behavior: Resolves the error-bar Line2D kwargs. First, matplotlib aliases in a copy of err_kws are normalized to canonical names. Then the deprecated errcolor/errwidth are translated the way seaborn's categorical plotter does: they go into 'color'/'linewidth' and override anything given in err_kws. An errcolor of None is ignored, and capsize=None becomes 0. All deprecation warnings are suppressed. If linewidth is still missing, it defaults to the resolved pointplot line linewidth, which takes the deprecated scale and plot_kws aliases into account. The caller's dicts are never changed.\n  Returns: 2-tuple (kws, capsize): kws is a list of (str, value) 2-tuples sorted by key name, where numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged; capsize is a float rounded to 4 decimals\n\n- `errbar_colors(levels=None, palette=None, color=None, errcolor=default)`\n  Behavior: Works out each hue level's error-bar color. palette maps levels to colors, either as a dict or as a list paired positionally with levels. color is the base color used when there are no hue colors. If errcolor is the `default` sentinel, each level gets its own hue color, or the base color, as RGB (None if there is none). If errcolor is None, 'auto', or the legacy 'gray', every level gets seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors. When there are no hue colors the base color is used instead, and hue colors win over the base color. The result is None if neither exists. The 'gray' FutureWarning is suppressed. Any other errcolor is given to every level unchanged.\n  Returns: list of (level, color) 2-tuples, one per hue level in the given order (a single (None, color) tuple when levels is None); color is an RGB 3-tuple of floats rounded to 4 decimals, None, or an explicit errcolor value unchanged\n\n- `deprecation_report(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)`\n  Behavior: Runs seaborn's pointplot backcompat translation, line arguments (scale, join) first and then error-bar arguments (errcolor, errwidth, capsize), while recording every warning. Each warning is reported as the deprecated parameter it names plus the name of its warning class. Only arguments seaborn actually warns about are reported, using seaborn's own rules for which values trigger a warning (for example, any explicit join, even True, warns; errcolor=None does not; capsize warns only when it is None). Nothing is filtered, and the caller's warning filters are restored afterwards.\n  Returns: list of (parameter_name: str, warning_class_name: str) 2-tuples in the order seaborn emits the warnings; empty list when nothing is deprecated",
+      "targets": [
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._complement_color",
+          "kind": "repo",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "numpy.unique",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
+          "kind": "repo",
+          "callees": [
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+          "kind": "repo",
+          "callees": [
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.pointplot_layout.resolved_line_kws",
+          "kind": "self",
+          "callees": [
+            "matplotlib.cbook.normalize_kwargs",
+            "numpy.sqrt",
+            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/categorical.py",
+          "start": 380,
+          "end": 440,
+          "why": "_err_kws_backcompat changes err_kws in place without normalizing aliases. The deprecated errcolor/errwidth overwrite the canonical 'color'/'linewidth' keys. errcolor=None is skipped while errwidth uses the `deprecated` sentinel. capsize=None is turned into 0. Every warning here is a FutureWarning, emitted in the order errcolor, errwidth, capsize."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 340,
+          "end": 380,
+          "why": "_point_kwargs_backcompat warns with no category (so UserWarning). Any explicit join warns, even True, and only join=False sets linestyle=''. scale sets markersize to lw*2 instead of the sqrt(2*pi) default."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 300,
+          "end": 340,
+          "why": "_complement_color maps the legacy 'gray', None and `default` to 'auto' (with a FutureWarning for 'gray'). Hue lookup_table colors take priority over base_color. Colors are de-duplicated with np.unique. The gray is 0.6 times the minimum HLS lightness. It returns None when there is no basis, and any explicit color is returned unchanged."
+        },
+        {
+          "path": "seaborn/pointplot_layout.py",
+          "start": 1,
+          "end": 30,
+          "why": "resolved_line_kws is where the line linewidth comes from (rcParams lines.linewidth*1.8 unless scale/aliases override it). It also defines the sorted (key, rounded value) output convention reused here."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 1180,
+          "end": 1260,
+          "why": "plot_points normalizes err_kws aliases before applying defaults and defaults the error-bar linewidth to the line's linewidth. This is the order of application the resolver has to copy."
+        },
+        {
+          "path": "seaborn/_compat.py",
+          "start": 1,
+          "end": 60,
+          "why": "normalize_kwargs wraps mpl.cbook.normalize_kwargs. It returns a new dict with canonical Line2D names and raises if an alias and its canonical name are both present, which is why aliases must be normalized before the deprecated overrides are applied."
+        },
+        {
+          "path": "seaborn/_core/typing.py",
+          "start": 1,
+          "end": 50,
+          "why": "Defines the `default` and `deprecated` sentinel singletons. The backcompat helpers compare against them with `is`, so a missing argument is not the same as None."
+        }
+      ],
+      "calls": [
+        {
+          "code": "errorbar_kws() == ([('linewidth', 2.7)], 0.0)",
+          "expected": "True"
+        },
+        {
+          "code": "errorbar_kws(err_kws={'lw': 3}, errwidth=1) == ([('linewidth', 1.0)], 0.0)",
+          "expected": "True"
+        },
+        {
+          "code": "errorbar_kws(err_kws={'c': 'k'}, errcolor='red', capsize=None) == ([('color', 'red'), ('linewidth', 2.7)], 0.0)",
+          "expected": "True"
+        },
+        {
+          "code": "errorbar_kws(capsize=0.2, scale=2) == ([('linewidth', 5.4)], 0.2)",
+          "expected": "True"
+        },
+        {
+          "code": "errorbar_kws(err_kws={'alpha': 0.5}, plot_kws={'lw': 2}) == ([('alpha', 0.5), ('linewidth', 2.0)], 0.0)",
+          "expected": "True"
+        },
+        {
+          "code": "errbar_colors(['a', 'b'], ['red', 'C0']) == [('a', (1.0, 0.0, 0.0)), ('b', (0.1216, 0.4667, 0.7059))]",
+          "expected": "True"
+        },
+        {
+          "code": "errbar_colors(['a', 'b'], ['red', 'C0'], errcolor='auto') == [('a', (0.2482, 0.2482, 0.2482)), ('b', (0.2482, 0.2482, 0.2482))]",
+          "expected": "True"
+        },
+        {
+          "code": "errbar_colors(None, color='white', errcolor=None) == [(None, (0.6, 0.6, 0.6))]",
+          "expected": "True"
+        },
+        {
+          "code": "errbar_colors(['x'], ['yellow'], color='black', errcolor='gray') == [('x', (0.3, 0.3, 0.3))]",
+          "expected": "True"
+        },
+        {
+          "code": "errbar_colors(['a', 'b'], {'a': 'red', 'b': 'blue'}, errcolor='k') == [('a', 'k'), ('b', 'k')]",
+          "expected": "True"
+        },
+        {
+          "code": "errbar_colors(None, errcolor='auto') == [(None, None)]",
+          "expected": "True"
+        },
+        {
+          "code": "deprecation_report() == []",
+          "expected": "True"
+        },
+        {
+          "code": "deprecation_report(scale=1, join=True, errwidth=2, capsize=None) == [('scale', 'UserWarning'), ('join', 'UserWarning'), ('errwidth', 'FutureWarning'), ('capsize', 'FutureWarning')]",
+          "expected": "True"
+        },
+        {
+          "code": "deprecation_report(join=False, errcolor='gray') == [('join', 'UserWarning'), ('errcolor', 'FutureWarning')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn.pointplot_layout.resolved_line_kws",
+        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+        "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
+        "seaborn.categorical._CategoricalPlotter._complement_color",
+        "seaborn.categorical._CategoricalPlotter._dodge"
+      ],
+      "reference": "import re\nimport warnings\nfrom types import SimpleNamespace\n\nimport numpy as np\nimport matplotlib as mpl\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter, normalize_kwargs\nfrom seaborn.pointplot_layout import resolved_line_kws\n\n\ndef errorbar_kws(err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None):\n    kws = {} if err_kws is None else normalize_kwargs(dict(err_kws), mpl.lines.Line2D)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        kws, capsize = _CategoricalPlotter._err_kws_backcompat(None, kws, errcolor, errwidth, capsize)\n    line = dict(resolved_line_kws(scale=scale, plot_kws=plot_kws))\n    kws.setdefault(\"linewidth\", line[\"linewidth\"])\n    out = []\n    for key in sorted(kws):\n        val = kws[key]\n        if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n            val = round(float(val), 4)\n        out.append((key, val))\n    return out, round(float(capsize), 4)\n\n\ndef errbar_colors(levels=None, palette=None, color=None, errcolor=default):\n    if levels is None or palette is None:\n        keys = [None] if levels is None else list(levels)\n        lookup = None\n    else:\n        keys = list(levels)\n        if isinstance(palette, dict):\n            lookup = {k: palette[k] for k in keys}\n        else:\n            lookup = dict(zip(keys, palette))\n    if errcolor is default:\n        out = []\n        for k in keys:\n            c = lookup[k] if lookup else color\n            rgb = None if c is None else tuple(round(float(v), 4) for v in mpl.colors.to_rgb(c))\n            out.append((k, rgb))\n        return out\n    is_auto = errcolor is None or (isinstance(errcolor, str) and errcolor in (\"auto\", \"gray\"))\n    hue_map = SimpleNamespace(lookup_table=lookup or None)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", FutureWarning)\n        resolved = _CategoricalPlotter._complement_color(None, errcolor, color, hue_map)\n    if is_auto and resolved is not None:\n        resolved = tuple(round(float(v), 4) for v in resolved)\n    return [(k, resolved) for k in keys]\n\n\ndef deprecation_report(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0):\n    with warnings.catch_warnings(record=True) as caught:\n        warnings.simplefilter(\"always\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, {})\n        _CategoricalPlotter._err_kws_backcompat(None, {}, errcolor, errwidth, capsize)\n    out = []\n    for w in caught:\n        match = re.search(r\"`(\\w+)\", str(w.message))\n        name = match.group(1) if match else None\n        out.append((name, w.category.__name__))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn.pointplot_spec",
+      "path": "seaborn/pointplot_spec.py",
+      "goal": "We draw pointplot-style figures in our own renderer, so we need seaborn.pointplot's complete per-hue style spec as plain values, with nothing drawn. For each hue level, work out the final Line2D kwargs for the point line: the shared sizes, the level's marker and linestyle, and its color. Also work out the final error-bar kwargs for each level, which inherit the line's color and linewidth unless overridden, plus the capsize. Separately, we want a migration helper that turns the deprecated `scale=`, `join=`, `errcolor=`, `errwidth=` and `capsize=None` spellings into the modern plot_kws/err_kws/capsize that seaborn itself would substitute. All results must match seaborn's own translation rules and defaults.",
+      "functions": [
+        {
+          "name": "hue_point_specs",
+          "signature": "hue_point_specs(levels, palette=None, color=None, markers=default, linestyles=default, scale=deprecated, join=deprecated, plot_kws=None)",
+          "returns": "list of 2-tuples (level, props), one per hue level in the given order (a single (None, props) entry when levels is None). props is a tuple of (str, value) 2-tuples sorted by key name. Numeric values (not bools) are floats rounded to 4 decimals. 'color', when present, is an RGB 3-tuple of floats rounded to 4 decimals.",
+          "behavior": "Builds the full Line2D kwargs for each hue level's point line, the way pointplot does. The shared sizes (linewidth, markeredgewidth, markersize) come from seaborn's pointplot defaults after the deprecated scale/join translation and matplotlib alias normalization. Each level then gets its own marker and linestyle: an explicit list is paired positionally and leftover levels get None, a scalar goes to every level, and the default sentinel falls back to plot_kws and then to 'o' / '-'. join=False gives every default linestyle ''. The color is the level's palette color (palette is a dict or a list paired positionally), or the base color when there is no palette. 'color' is left out when neither exists. Deprecation warnings are suppressed, and the caller's plot_kws is never changed."
+        },
+        {
+          "name": "errbar_specs",
+          "signature": "errbar_specs(levels, palette=None, color=None, err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)",
+          "returns": "2-tuple (capsize, specs). capsize is a float rounded to 4 decimals. specs is a list of (level, props) 2-tuples, one per hue level in the given order (a single (None, props) when levels is None). props is a tuple of (str, value) 2-tuples sorted by key; numeric values are floats rounded to 4 decimals, RGB colors are 3-tuples of floats rounded to 4 decimals, and explicit color strings are kept unchanged.",
+          "behavior": "Resolves the final error-bar kwargs for each hue level. err_kws aliases are normalized. A deprecated errwidth or explicit errcolor overrides err_kws, as in seaborn's backcompat. capsize=None becomes 0. A missing linewidth inherits the resolved point-line linewidth, which respects scale and plot_kws aliases. A missing color inherits the level's line color, or, when errcolor is 'auto' or the legacy 'gray', seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors, or of the base color when there is no palette. An explicit color in err_kws still wins over the automatic gray. When no color can be derived, 'color' is left out. Warnings are suppressed, and input dicts are never changed."
+        },
+        {
+          "name": "modern_kwargs",
+          "signature": "modern_kwargs(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)",
+          "returns": "dict with keys in order 'plot_kws', 'err_kws', 'capsize'. 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order; numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged. 'capsize' is a float rounded to 4 decimals.",
+          "behavior": "Reports exactly which modern keyword arguments seaborn substitutes for the deprecated spellings, and nothing else (no defaults are filled in). scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice that, which differs from the non-deprecated sqrt(2*pi) default. join=False sets linestyle to '', and join=True adds nothing. errcolor (unless None) maps to err_kws 'color' and errwidth to err_kws 'linewidth'. capsize=None becomes 0. All deprecation warnings are suppressed."
+        }
+      ],
+      "requirement": "We draw pointplot-style figures in our own renderer, so we need seaborn.pointplot's complete per-hue style spec as plain values, with nothing drawn. For each hue level, work out the final Line2D kwargs for the point line: the shared sizes, the level's marker and linestyle, and its color. Also work out the final error-bar kwargs for each level, which inherit the line's color and linewidth unless overridden, plus the capsize. Separately, we want a migration helper that turns the deprecated `scale=`, `join=`, `errcolor=`, `errwidth=` and `capsize=None` spellings into the modern plot_kws/err_kws/capsize that seaborn itself would substitute. All results must match seaborn's own translation rules and defaults.\n\nCreate the file `seaborn/pointplot_spec.py`, importable as `seaborn.pointplot_spec`, with these functions:\n\n- `hue_point_specs(levels, palette=None, color=None, markers=default, linestyles=default, scale=deprecated, join=deprecated, plot_kws=None)`\n  Behavior: Builds the full Line2D kwargs for each hue level's point line, the way pointplot does. The shared sizes (linewidth, markeredgewidth, markersize) come from seaborn's pointplot defaults after the deprecated scale/join translation and matplotlib alias normalization. Each level then gets its own marker and linestyle: an explicit list is paired positionally and leftover levels get None, a scalar goes to every level, and the default sentinel falls back to plot_kws and then to 'o' / '-'. join=False gives every default linestyle ''. The color is the level's palette color (palette is a dict or a list paired positionally), or the base color when there is no palette. 'color' is left out when neither exists. Deprecation warnings are suppressed, and the caller's plot_kws is never changed.\n  Returns: list of 2-tuples (level, props), one per hue level in the given order (a single (None, props) entry when levels is None). props is a tuple of (str, value) 2-tuples sorted by key name. Numeric values (not bools) are floats rounded to 4 decimals. 'color', when present, is an RGB 3-tuple of floats rounded to 4 decimals.\n\n- `errbar_specs(levels, palette=None, color=None, err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)`\n  Behavior: Resolves the final error-bar kwargs for each hue level. err_kws aliases are normalized. A deprecated errwidth or explicit errcolor overrides err_kws, as in seaborn's backcompat. capsize=None becomes 0. A missing linewidth inherits the resolved point-line linewidth, which respects scale and plot_kws aliases. A missing color inherits the level's line color, or, when errcolor is 'auto' or the legacy 'gray', seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors, or of the base color when there is no palette. An explicit color in err_kws still wins over the automatic gray. When no color can be derived, 'color' is left out. Warnings are suppressed, and input dicts are never changed.\n  Returns: 2-tuple (capsize, specs). capsize is a float rounded to 4 decimals. specs is a list of (level, props) 2-tuples, one per hue level in the given order (a single (None, props) when levels is None). props is a tuple of (str, value) 2-tuples sorted by key; numeric values are floats rounded to 4 decimals, RGB colors are 3-tuples of floats rounded to 4 decimals, and explicit color strings are kept unchanged.\n\n- `modern_kwargs(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)`\n  Behavior: Reports exactly which modern keyword arguments seaborn substitutes for the deprecated spellings, and nothing else (no defaults are filled in). scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice that, which differs from the non-deprecated sqrt(2*pi) default. join=False sets linestyle to '', and join=True adds nothing. errcolor (unless None) maps to err_kws 'color' and errwidth to err_kws 'linewidth'. capsize=None becomes 0. All deprecation warnings are suppressed.\n  Returns: dict with keys in order 'plot_kws', 'err_kws', 'capsize'. 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order; numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged. 'capsize' is a float rounded to 4 decimals.",
+      "targets": [
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
+          "kind": "repo",
+          "callees": [
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+          "kind": "repo",
+          "callees": [
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.pointplot_errbars.errbar_colors",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_rgb",
+            "seaborn.categorical._CategoricalPlotter._complement_color",
+            "types.SimpleNamespace",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.pointplot_errbars.errorbar_kws",
+          "kind": "self",
+          "callees": [
+            "matplotlib.cbook.normalize_kwargs",
+            "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
+            "seaborn.pointplot_layout.resolved_line_kws",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.pointplot_layout.hue_line_styles",
+          "kind": "self",
+          "callees": [
+            "matplotlib.cbook.normalize_kwargs",
+            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+            "seaborn.point_styles.map_hue_styles",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.pointplot_layout.resolved_line_kws",
+          "kind": "self",
+          "callees": [
+            "matplotlib.cbook.normalize_kwargs",
+            "numpy.sqrt",
+            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/pointplot_layout.py",
+          "start": 1,
+          "end": 45,
+          "why": "resolved_line_kws: the backcompat update runs before alias normalization (so 'lw' plus scale conflicts), defaults are filled with setdefault, marker/linestyle are popped, and the output is a sorted pair-list with numbers rounded to 4 decimals. hue_line_styles: join is applied only through the plot_kws fallback."
+        },
+        {
+          "path": "seaborn/pointplot_errbars.py",
+          "start": 1,
+          "end": 60,
+          "why": "errorbar_kws: err_kws aliases are normalized before the deprecated errcolor/errwidth override them, errcolor=None is skipped, and the linewidth fallback comes from the resolved line kws. errbar_colors: the `default` sentinel returns each level's RGB, while None/'auto'/'gray' collapse to one gray, and an empty lookup is treated as 'no hue'."
+        },
+        {
+          "path": "seaborn/point_styles.py",
+          "start": 1,
+          "end": 30,
+          "why": "map_hue_styles: a list is zipped positionally with leftovers mapped to None (via .get), any non-list (even a tuple) is broadcast, and the default sentinel pops from plot_kws before the 'o'/'-' fallback."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 270,
+          "end": 340,
+          "why": "_point_kwargs_backcompat sets markersize = 2*lw (not lw*sqrt(2*pi)) and join=False writes linestyle=''; join=True adds nothing. _err_kws_backcompat maps errcolor->'color' (skipped when None) and errwidth->'linewidth', overrides existing keys, and turns capsize=None into 0."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 400,
+          "end": 470,
+          "why": "_complement_color: 'gray' is rewritten to 'auto' with a FutureWarning, None/default mean auto, a missing lookup_table falls back to base_color or None, and the gray is min HLS lightness over np.unique'd hue RGBs times 0.6. _map_prop_with_hue: how markers/linestyles are keyed by hue level, or by None without hue."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 1150,
+          "end": 1260,
+          "why": "plot_points: the order in which line defaults are filled, the per-level override of marker/linestyle/color, and error-bar kwargs taking color and linewidth from the drawn line only via setdefault, so explicit err_kws win."
+        }
+      ],
+      "calls": [
+        {
+          "code": "modern_kwargs()  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modern_kwargs(scale=2, join=False)  # {'plot_kws': {'linestyle': '', 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {'linestyle': '', 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modern_kwargs(join=True, errcolor='k', errwidth=1, capsize=None)  # {'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 1.0}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 1.0}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modern_kwargs(errcolor=None, capsize=0.25)  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.25}",
+          "expected": "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.25}"
+        },
+        {
+          "code": "hue_point_specs(None)  # [(None, (('linestyle', '-'), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]",
+          "expected": "[(None, (('linestyle', '-'), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]"
+        },
+        {
+          "code": "hue_point_specs(['a', 'b'], palette=['red', 'blue'], markers=['o', 's'], join=False)  # [('a', (('color', (1.0, 0.0, 0.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679))), ('b', (('color', (0.0, 0.0, 1.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 's'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]",
+          "expected": "[('a', (('color', (1.0, 0.0, 0.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679))), ('b', (('color', (0.0, 0.0, 1.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 's'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]"
+        },
+        {
+          "code": "hue_point_specs(['x', 'y', 'z'], color='#1f77b4', linestyles=['--'], plot_kws={'lw': 1, 'marker': 'D'})  # [('x', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', '--'), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('y', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('z', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066)))]",
+          "expected": "[('x', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', '--'), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('y', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('z', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066)))]"
+        },
+        {
+          "code": "hue_point_specs(['a', 'b'], palette={'a': 'k', 'b': 'w'}, markers='^', scale=1)  # [('a', (('color', (0.0, 0.0, 0.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4))), ('b', (('color', (1.0, 1.0, 1.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4)))]",
+          "expected": "[('a', (('color', (0.0, 0.0, 0.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4))), ('b', (('color', (1.0, 1.0, 1.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4)))]"
+        },
+        {
+          "code": "errbar_specs(['a', 'b'], palette=['red', 'blue'])  # (0.0, [('a', (('color', (1.0, 0.0, 0.0)), ('linewidth', 2.7))), ('b', (('color', (0.0, 0.0, 1.0)), ('linewidth', 2.7)))])",
+          "expected": "(0.0, [('a', (('color', (1.0, 0.0, 0.0)), ('linewidth', 2.7))), ('b', (('color', (0.0, 0.0, 1.0)), ('linewidth', 2.7)))])"
+        },
+        {
+          "code": "errbar_specs(['a', 'b'], palette=['red', 'blue'], errcolor='auto', capsize=None)  # (0.0, [('a', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7))), ('b', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7)))])",
+          "expected": "(0.0, [('a', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7))), ('b', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7)))])"
+        },
+        {
+          "code": "errbar_specs(None, color='#1f77b4', err_kws={'c': 'k', 'lw': 1}, errwidth=3, capsize=0.1)  # (0.1, [(None, (('color', 'k'), ('linewidth', 3.0)))])",
+          "expected": "(0.1, [(None, (('color', 'k'), ('linewidth', 3.0)))])"
+        },
+        {
+          "code": "errbar_specs(['a'], scale=2, plot_kws={'ls': ':'})  # (0.0, [('a', (('linewidth', 5.4),))])",
+          "expected": "(0.0, [('a', (('linewidth', 5.4),))])"
+        },
+        {
+          "code": "errbar_specs(['a', 'b'], palette={'a': '#ffffff', 'b': '#808080'}, errcolor='gray')  # (0.0, [('a', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7))), ('b', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7)))])",
+          "expected": "(0.0, [('a', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7))), ('b', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7)))])"
+        }
+      ],
+      "evidence": [
+        "seaborn.pointplot_errbars.errbar_colors",
+        "seaborn.pointplot_errbars.errorbar_kws",
+        "seaborn.pointplot_layout.resolved_line_kws",
+        "seaborn.pointplot_layout.hue_line_styles",
+        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+        "seaborn.categorical._CategoricalPlotter._violin_bw_backcompat"
+      ],
+      "reference": "import warnings\n\nimport numpy as np\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.pointplot_layout import resolved_line_kws, hue_line_styles\nfrom seaborn.pointplot_errbars import errorbar_kws, errbar_colors\n\n\ndef hue_point_specs(levels, palette=None, color=None, markers=default, linestyles=default,\n                    scale=deprecated, join=deprecated, plot_kws=None):\n    shared = resolved_line_kws(scale=scale, join=join, plot_kws=plot_kws)\n    styles = hue_line_styles(levels, markers, linestyles, join=join, plot_kws=plot_kws)\n    colors = dict(errbar_colors(levels=levels, palette=palette, color=color))\n    out = []\n    for level, marker, linestyle in styles:\n        props = dict(shared)\n        props[\"marker\"] = marker\n        props[\"linestyle\"] = linestyle\n        rgb = colors.get(level)\n        if rgb is not None:\n            props[\"color\"] = rgb\n        out.append((level, tuple(sorted(props.items()))))\n    return out\n\n\ndef errbar_specs(levels, palette=None, color=None, err_kws=None, errcolor=None,\n                 errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None):\n    auto = isinstance(errcolor, str) and errcolor in (\"auto\", \"gray\")\n    kws, cap = errorbar_kws(\n        err_kws=err_kws, errcolor=None if auto else errcolor, errwidth=errwidth,\n        capsize=capsize, scale=scale, plot_kws=plot_kws,\n    )\n    base = dict(kws)\n    fills = errbar_colors(levels=levels, palette=palette, color=color,\n                          errcolor=\"auto\" if auto else default)\n    specs = []\n    for level, rgb in fills:\n        props = dict(base)\n        if rgb is not None:\n            props.setdefault(\"color\", rgb)\n        specs.append((level, tuple(sorted(props.items()))))\n    return cap, specs\n\n\ndef modern_kwargs(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0):\n    line = {}\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, line)\n        err, cap = _CategoricalPlotter._err_kws_backcompat(None, {}, errcolor, errwidth, capsize)\n    result = {}\n    for name, src in ((\"plot_kws\", line), (\"err_kws\", err)):\n        clean = {}\n        for key in sorted(src):\n            val = src[key]\n            if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n                val = round(float(val), 4)\n            clean[key] = val\n        result[name] = clean\n    result[\"capsize\"] = round(float(cap), 4)\n    return result\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn.pointplot_legacy",
+      "path": "seaborn/pointplot_legacy.py",
+      "goal": "Users moving old pointplot and violinplot code to the current API need to know what seaborn actually does with their legacy arguments. Given the deprecated pointplot arguments (scale=, join=, errcolor=, errwidth=, capsize=None) and the user's existing plot_kws/err_kws, produce the plot_kws/err_kws/capsize seaborn ends up with once it merges them, using seaborn's own rule for which one wins on a conflict. Do the same for violinplot's deprecated scale=/scale_hue=: return the density_norm/common_norm seaborn really uses (which may not be what its warning text suggests) and which deprecated arguments it warned about. Also report, for each hue level, the marker, linestyle and error-bar color that pointplot assigns, including the automatic gray and the legacy 'gray' spelling.",
+      "functions": [
+        {
+          "name": "modernize_pointplot",
+          "signature": "modernize_pointplot(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0, plot_kws=None, err_kws=None)",
+          "returns": "dict with keys in order 'plot_kws', 'err_kws', 'capsize'; 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order, numeric values (not bools) as floats rounded to 4 decimals and other values unchanged; 'capsize' is a float rounded to 4 decimals",
+          "behavior": "Merges the substitutions seaborn makes for the deprecated pointplot arguments into copies of the user's plot_kws and err_kws, with the same precedence as seaborn's backcompat. A deprecated scale sets linewidth, markeredgewidth and markersize, and these override any of those keys the user gave. join=False forces linestyle '' and overrides a user linestyle. join=True changes nothing. errwidth overrides err_kws 'linewidth'. An errcolor other than None overrides err_kws 'color'. errcolor=None leaves err_kws untouched. capsize=None becomes 0. No defaults are filled in. Warnings are suppressed and the input dicts are never changed."
+        },
+        {
+          "name": "violin_norm_args",
+          "signature": "violin_norm_args(scale=deprecated, scale_hue=deprecated, density_norm='area', common_norm=False)",
+          "returns": "3-tuple (density_norm, common_norm, replaced) where replaced is a tuple of str naming the deprecated parameters seaborn warned about, in the order it emitted the warnings (empty tuple if none)",
+          "behavior": "Resolves violinplot's deprecated normalization arguments exactly the way seaborn's categorical plotter does. A non-deprecated scale replaces density_norm, and a non-deprecated scale_hue replaces common_norm, both taking priority over the modern arguments. The returned values must be the ones seaborn actually goes on to use, even where its warning message suggests something else. The deprecated parameter names are taken from the warnings seaborn emits while it translates the arguments. The caller's warning filters are restored afterwards."
+        },
+        {
+          "name": "hue_error_styles",
+          "signature": "hue_error_styles(levels, palette=None, color=None, markers=default, linestyles=default, errcolor='auto', plot_kws=None)",
+          "returns": "list of 4-tuples (level, marker, linestyle, errcolor), one per hue level in the given order (a single tuple with level None when levels is None); an automatic errcolor is an RGB 3-tuple of floats rounded to 4 decimals or None, and an explicit errcolor is returned unchanged",
+          "behavior": "Works out the marker, linestyle and error-bar color for each hue level, the way pointplot does. A list of markers or linestyles is paired with levels by position, and levels left over get None. Any other value, tuples included, is given to every level. The default sentinel falls back to plot_kws['marker'] / plot_kws['linestyle'] and then to 'o' / '-'. palette is a dict or a list paired with levels by position. errcolor None, 'auto' or the legacy 'gray' (its FutureWarning is suppressed) produces seaborn's automatic gray, based on the unique hue colors, or on the base color when there is no palette, or None when neither exists. Any other errcolor is returned unchanged. The caller's plot_kws is never changed."
+        }
+      ],
+      "requirement": "Users moving old pointplot and violinplot code to the current API need to know what seaborn actually does with their legacy arguments. Given the deprecated pointplot arguments (scale=, join=, errcolor=, errwidth=, capsize=None) and the user's existing plot_kws/err_kws, produce the plot_kws/err_kws/capsize seaborn ends up with once it merges them, using seaborn's own rule for which one wins on a conflict. Do the same for violinplot's deprecated scale=/scale_hue=: return the density_norm/common_norm seaborn really uses (which may not be what its warning text suggests) and which deprecated arguments it warned about. Also report, for each hue level, the marker, linestyle and error-bar color that pointplot assigns, including the automatic gray and the legacy 'gray' spelling.\n\nCreate the file `seaborn/pointplot_legacy.py`, importable as `seaborn.pointplot_legacy`, with these functions:\n\n- `modernize_pointplot(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0, plot_kws=None, err_kws=None)`\n  Behavior: Merges the substitutions seaborn makes for the deprecated pointplot arguments into copies of the user's plot_kws and err_kws, with the same precedence as seaborn's backcompat. A deprecated scale sets linewidth, markeredgewidth and markersize, and these override any of those keys the user gave. join=False forces linestyle '' and overrides a user linestyle. join=True changes nothing. errwidth overrides err_kws 'linewidth'. An errcolor other than None overrides err_kws 'color'. errcolor=None leaves err_kws untouched. capsize=None becomes 0. No defaults are filled in. Warnings are suppressed and the input dicts are never changed.\n  Returns: dict with keys in order 'plot_kws', 'err_kws', 'capsize'; 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order, numeric values (not bools) as floats rounded to 4 decimals and other values unchanged; 'capsize' is a float rounded to 4 decimals\n\n- `violin_norm_args(scale=deprecated, scale_hue=deprecated, density_norm='area', common_norm=False)`\n  Behavior: Resolves violinplot's deprecated normalization arguments exactly the way seaborn's categorical plotter does. A non-deprecated scale replaces density_norm, and a non-deprecated scale_hue replaces common_norm, both taking priority over the modern arguments. The returned values must be the ones seaborn actually goes on to use, even where its warning message suggests something else. The deprecated parameter names are taken from the warnings seaborn emits while it translates the arguments. The caller's warning filters are restored afterwards.\n  Returns: 3-tuple (density_norm, common_norm, replaced) where replaced is a tuple of str naming the deprecated parameters seaborn warned about, in the order it emitted the warnings (empty tuple if none)\n\n- `hue_error_styles(levels, palette=None, color=None, markers=default, linestyles=default, errcolor='auto', plot_kws=None)`\n  Behavior: Works out the marker, linestyle and error-bar color for each hue level, the way pointplot does. A list of markers or linestyles is paired with levels by position, and levels left over get None. Any other value, tuples included, is given to every level. The default sentinel falls back to plot_kws['marker'] / plot_kws['linestyle'] and then to 'o' / '-'. palette is a dict or a list paired with levels by position. errcolor None, 'auto' or the legacy 'gray' (its FutureWarning is suppressed) produces seaborn's automatic gray, based on the unique hue colors, or on the base color when there is no palette, or None when neither exists. Any other errcolor is returned unchanged. The caller's plot_kws is never changed.\n  Returns: list of 4-tuples (level, marker, linestyle, errcolor), one per hue level in the given order (a single tuple with level None when levels is None); an automatic errcolor is an RGB 3-tuple of floats rounded to 4 decimals or None, and an explicit errcolor is returned unchanged",
+      "targets": [
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._complement_color",
+          "kind": "repo",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "numpy.unique",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._violin_scale_backcompat",
+          "kind": "repo",
+          "callees": [
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.pointplot_spec.modern_kwargs",
+          "kind": "self",
+          "callees": [
+            "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
+            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/pointplot_spec.py",
+          "start": 50,
+          "end": 75,
+          "why": "modern_kwargs returns only the substitutions, not merged kwargs. Numerics are already rounded to 4 decimals and keys are inserted in sorted order, and capsize=None has already become 0.0, so its output can be update()-merged and passed through without converting again."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 470,
+          "end": 500,
+          "why": "_point_kwargs_backcompat applies scale/join with kwargs.update, so deprecated values override the user's linewidth/markeredgewidth/markersize/linestyle. scale gives markersize = 2*lw, not sqrt(2*pi)*lw. join=True adds nothing, but still warns."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 500,
+          "end": 530,
+          "why": "_err_kws_backcompat writes err_kws[key]=val, so errwidth/errcolor override err_kws, while errcolor=None is skipped before the deprecated check. capsize=None becomes 0."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 440,
+          "end": 470,
+          "why": "_violin_scale_backcompat sets common_norm = scale_hue literally, even though its warning text recommends common_norm={not scale_hue}. Each warning message starts with the backticked parameter name, which is what the regex extracts."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 280,
+          "end": 325,
+          "why": "_complement_color maps 'gray' (with a FutureWarning), None and the default sentinel to 'auto'. It reads hue_map.lookup_table (None means use base_color), takes np.unique over the RGB rows, and returns 0.6 times the minimum HLS lightness as a gray triple. Any other value comes back unchanged and self is never used. _map_prop_with_hue pops the value from plot_kws when it is default, decides hue vs no-hue from 'hue' in self.variables, pairs lists with zip (so short lists leave missing keys), broadcasts non-lists, and returns {None: value} without hue."
+        },
+        {
+          "path": "seaborn/_core/typing.py",
+          "start": 30,
+          "end": 50,
+          "why": "default and deprecated are identity-compared sentinel singletons, so they must be imported from here and passed through rather than replaced with None."
+        }
+      ],
+      "calls": [
+        {
+          "code": "modernize_pointplot()  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modernize_pointplot(scale=2, plot_kws={'linewidth': 1, 'alpha': 0.5})  # {'plot_kws': {'alpha': 0.5, 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {'alpha': 0.5, 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modernize_pointplot(join=False, plot_kws={'linestyle': '--', 'marker': 's'})  # {'plot_kws': {'linestyle': '', 'marker': 's'}, 'err_kws': {}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {'linestyle': '', 'marker': 's'}, 'err_kws': {}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modernize_pointplot(join=True, plot_kws={'linestyle': '--'})  # {'plot_kws': {'linestyle': '--'}, 'err_kws': {}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {'linestyle': '--'}, 'err_kws': {}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modernize_pointplot(errcolor=None, errwidth=3, capsize=None, err_kws={'color': 'k', 'linewidth': 1})  # {'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 3.0}, 'capsize': 0.0}",
+          "expected": "{'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 3.0}, 'capsize': 0.0}"
+        },
+        {
+          "code": "modernize_pointplot(errcolor='red', capsize=0.2, err_kws={'color': 'k'})  # {'plot_kws': {}, 'err_kws': {'color': 'red'}, 'capsize': 0.2}",
+          "expected": "{'plot_kws': {}, 'err_kws': {'color': 'red'}, 'capsize': 0.2}"
+        },
+        {
+          "code": "violin_norm_args()  # ('area', False, ())",
+          "expected": "('area', False, ())"
+        },
+        {
+          "code": "violin_norm_args(scale='count', scale_hue=True)  # ('count', True, ('scale', 'scale_hue'))",
+          "expected": "('count', True, ('scale', 'scale_hue'))"
+        },
+        {
+          "code": "violin_norm_args(scale_hue=False, common_norm=True)  # ('area', False, ('scale_hue',))",
+          "expected": "('area', False, ('scale_hue',))"
+        },
+        {
+          "code": "hue_error_styles(['a', 'b', 'c'], palette=['red', 'blue', 'red'], markers=['o', 's'])  # [('a', 'o', '-', (0.3, 0.3, 0.3)), ('b', 's', '-', (0.3, 0.3, 0.3)), ('c', None, '-', (0.3, 0.3, 0.3))]",
+          "expected": "[('a', 'o', '-', (0.3, 0.3, 0.3)), ('b', 's', '-', (0.3, 0.3, 0.3)), ('c', None, '-', (0.3, 0.3, 0.3))]"
+        },
+        {
+          "code": "hue_error_styles(None, color='black', plot_kws={'marker': '^', 'linestyle': ':'})  # [(None, '^', ':', (0.0, 0.0, 0.0))]",
+          "expected": "[(None, '^', ':', (0.0, 0.0, 0.0))]"
+        },
+        {
+          "code": "hue_error_styles(['x', 'y'], palette={'x': 'white', 'y': 'navy'}, linestyles=('--', ':'), errcolor='gray')  # [('x', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506)), ('y', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506))]",
+          "expected": "[('x', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506)), ('y', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506))]"
+        },
+        {
+          "code": "hue_error_styles(['x'], palette=['blue'], errcolor='C1')  # [('x', 'o', '-', 'C1')]",
+          "expected": "[('x', 'o', '-', 'C1')]"
+        },
+        {
+          "code": "hue_error_styles(['x', 'y'], errcolor=None)  # [('x', 'o', '-', None), ('y', 'o', '-', None)]",
+          "expected": "[('x', 'o', '-', None), ('y', 'o', '-', None)]"
+        }
+      ],
+      "evidence": [
+        "seaborn.pointplot_spec.modern_kwargs",
+        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+        "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
+        "seaborn.categorical._CategoricalPlotter._complement_color",
+        "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
+        "seaborn.categorical._CategoricalPlotter._violin_scale_backcompat"
+      ],
+      "reference": "import re\nimport warnings\nfrom types import SimpleNamespace\n\nimport numpy as np\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.pointplot_spec import modern_kwargs\n\n\ndef modernize_pointplot(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated,\n                        capsize=0, plot_kws=None, err_kws=None):\n    subs = modern_kwargs(scale=scale, join=join, errcolor=errcolor, errwidth=errwidth, capsize=capsize)\n    plot = {} if plot_kws is None else dict(plot_kws)\n    err = {} if err_kws is None else dict(err_kws)\n    plot.update(subs[\"plot_kws\"])\n    err.update(subs[\"err_kws\"])\n    result = {}\n    for name, src in ((\"plot_kws\", plot), (\"err_kws\", err)):\n        clean = {}\n        for key in sorted(src):\n            val = src[key]\n            if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n                val = round(float(val), 4)\n            clean[key] = val\n        result[name] = clean\n    result[\"capsize\"] = subs[\"capsize\"]\n    return result\n\n\ndef violin_norm_args(scale=deprecated, scale_hue=deprecated, density_norm=\"area\", common_norm=False):\n    with warnings.catch_warnings(record=True) as caught:\n        warnings.simplefilter(\"always\")\n        dn, cn = _CategoricalPlotter._violin_scale_backcompat(\n            None, scale, scale_hue, density_norm, common_norm\n        )\n    replaced = []\n    for w in caught:\n        match = re.search(r\"`(\\w+)`\", str(w.message))\n        if match:\n            replaced.append(match.group(1))\n    return (dn, cn, tuple(replaced))\n\n\ndef hue_error_styles(levels, palette=None, color=None, markers=default, linestyles=default,\n                     errcolor=\"auto\", plot_kws=None):\n    kws = {} if plot_kws is None else dict(plot_kws)\n    if levels is None:\n        keys = [None]\n        hue_map = SimpleNamespace(levels=None, lookup_table=None)\n        fake = SimpleNamespace(variables={}, _hue_map=hue_map)\n    else:\n        keys = list(levels)\n        if palette is None:\n            lookup = None\n        elif isinstance(palette, dict):\n            lookup = {k: palette[k] for k in keys}\n        else:\n            lookup = dict(zip(keys, palette))\n        hue_map = SimpleNamespace(levels=keys, lookup_table=lookup or None)\n        fake = SimpleNamespace(variables={\"hue\": \"hue\"}, _hue_map=hue_map)\n    marker_map = _CategoricalPlotter._map_prop_with_hue(fake, \"marker\", markers, \"o\", kws)\n    style_map = _CategoricalPlotter._map_prop_with_hue(fake, \"linestyle\", linestyles, \"-\", kws)\n    is_auto = errcolor is None or errcolor is default or (\n        isinstance(errcolor, str) and errcolor in (\"auto\", \"gray\")\n    )\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", FutureWarning)\n        resolved = _CategoricalPlotter._complement_color(fake, errcolor, color, hue_map)\n    if is_auto and resolved is not None:\n        resolved = tuple(round(float(v), 4) for v in resolved)\n    return [(k, marker_map.get(k), style_map.get(k), resolved) for k in keys]\n"
+    }
+  ]
+}

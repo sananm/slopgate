@@ -115,6 +115,12 @@ def test_recall_read_line_range():
     assert score.recall([_read("/work/pkg/_core/other_rules.py")], rt) == 0.0
 
 
+def test_recall_non_numeric_window_uses_defaults():
+    rt = [ReadTarget("pkg/_core/rules.py", 100, 120, "w")]
+    assert score.recall([_read("/work/pkg/_core/rules.py", offset="abc", limit=None)], rt) == 1.0
+    assert score.recall([_read("/work/pkg/_core/rules.py", offset=[1], limit="x")], rt) == 1.0
+
+
 def test_recall_grep_tool():
     rts = [ReadTarget("pkg/_core/rules.py", 10, 20, "w"), ReadTarget("pkg/other.py", 5, 6, "w")]
     assert score.recall([_grep("/work/pkg/_core/rules.py")], rts) == 0.5  # the file itself
@@ -175,12 +181,11 @@ def test_cli_writes_scores_and_skips_unfinished(tmp_path, monkeypatch, capsys):
     for k in (1, 2):
         _rec(runs / "A" / "c1" / f"turn{k}", "x = 1\n")
     _rec(runs / "B" / "c1" / "turn1", "x = 1\n")  # turn 2 never finished
-    monkeypatch.setattr(score, "DATA", tmp_path / "data")
     monkeypatch.setattr(score, "pristine_graph", lambda repo: Graph())
     score.main(["--chains", str(tmp_path / "chains"), "--runs", str(runs)])
-    rows = [json.loads(line) for line in (tmp_path / "data" / "results" / "scores.jsonl").read_text().splitlines()]
+    rows = [json.loads(line) for line in (runs / "results" / "scores.jsonl").read_text().splitlines()]
     assert [(r["setup"], r["turn"]) for r in rows] == [("A", 1), ("A", 2)]
-    assert (tmp_path / "data" / "results" / "mechanism.jsonl").read_text() == ""
+    assert (runs / "results" / "mechanism.jsonl").read_text() == ""
     assert "skipping unfinished B/c1" in capsys.readouterr().err
 
 

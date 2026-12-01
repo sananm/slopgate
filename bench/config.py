@@ -26,6 +26,9 @@ AUTHOR_ATTEMPTS = 3
 AGENT_WALL_CLOCK_S = 20 * 60
 HIDDEN_TEST_TIMEOUT_S = 600
 
+# Analysis: chains planned per comparison (spec §10.5 allows 16); fewer shared chains is flagged
+PLANNED_CHAINS = 20
+
 # Re-implementation
 MIN_CALLEES = 3
 MIN_CALLEE_RATIO = 0.8

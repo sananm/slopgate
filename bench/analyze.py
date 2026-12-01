@@ -1,8 +1,9 @@
 """Analysis (spec §9): scores.jsonl + mechanism.jsonl -> results.md.
 
-CLI: python -m bench.analyze
+CLI: python -m bench.analyze --runs <dir>  (reads and writes <runs>/results/, as written by bench.score)
 Stdlib only. Chains, not turns or targets, are the resampling unit.
 """
+import argparse
 import json
 import math
 import random
@@ -11,9 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Callable
 
-from bench.config import DATA
-
-MIN_CHAINS = 20
+from bench.config import PLANNED_CHAINS
 
 
 def mcnemar_exact(b: int, c: int) -> float:
@@ -73,7 +72,7 @@ def _compare(by: dict, x: str, y: str) -> list[str]:
     a, c = _dup5(by, x), _dup5(by, y)
     shared = a.keys() & c.keys()
     b_, c_ = (sum(a[k] and not c[k] for k in shared), sum(c[k] and not a[k] for k in shared))
-    note = f" **Only {len(shared)} shared chains (fewer than {MIN_CHAINS}): underpowered.**" if len(shared) < MIN_CHAINS else ""
+    note = f" **Only {len(shared)} shared chains (fewer than the {PLANNED_CHAINS} planned): underpowered.**" if len(shared) < PLANNED_CHAINS else ""
     lines = [f"- Shared chains: {len(shared)}.{note}"]
     if not shared:
         return lines
@@ -98,8 +97,8 @@ def report(scores: list[dict], mech: list[dict]) -> str:
     setups = sorted(by)
     L = ["# Reuse benchmark results", "", "## Chains per setup", ""]
     L += [f"- {s}: {len(by[s])}" for s in setups]
-    L += ["", "Comparisons use only chains scored under both setups; a comparison with fewer than "
-          f"{MIN_CHAINS} shared chains is underpowered and is flagged below.", ""]
+    L += ["", "Comparisons use only chains scored under both setups; a comparison with fewer than the "
+          f"{PLANNED_CHAINS} planned shared chains is underpowered and is flagged below.", ""]
 
     L += ["## Primary: A vs C, chains with a duplicated function by turn 5 (exact McNemar, two-sided, alpha 0.05)", ""]
     L += _compare(by, "A", "C")
@@ -133,7 +132,7 @@ def report(scores: list[dict], mech: list[dict]) -> str:
     L += ["", "## Non-inferiority: turn resolve rate, C - A (margin -10 points)", ""]
     rate = {s: {c: statistics.mean(r["resolved"] for r in rows) for c, rows in by[s].items()} for s in ("A", "C")}
     sh = rate["A"].keys() & rate["C"].keys()
-    L.append(f"- Shared chains: {len(sh)}" + (f" (fewer than {MIN_CHAINS}: underpowered)" if len(sh) < MIN_CHAINS else ""))
+    L.append(f"- Shared chains: {len(sh)}" + (f" (fewer than the {PLANNED_CHAINS} planned: underpowered)" if len(sh) < PLANNED_CHAINS else ""))
     if sh:
         m, lo, hi = paired_diff_ci(rate["A"], rate["C"])
         verdict = "no correctness cost shown" if noninferior(lo) else "non-inferiority NOT shown; report the cost as measured"
@@ -175,8 +174,10 @@ def _load(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-def main() -> None:
-    res = DATA / "results"
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m bench.analyze")
+    ap.add_argument("--runs", type=Path, required=True, help="the harness root given to bench.score --runs")
+    res = ap.parse_args(argv).runs / "results"
     (res / "results.md").write_text(report(_load(res / "scores.jsonl"), _load(res / "mechanism.jsonl")), encoding="utf-8")
 
 

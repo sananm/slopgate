@@ -1,5 +1,8 @@
 import pytest
 
+import json
+
+from bench import analyze
 from bench.analyze import bootstrap_ci, holm, mcnemar_exact, noninferior, paired_diff_ci, report
 
 
@@ -43,7 +46,7 @@ def test_report_runs_and_flags_small_n():
     mech = [{"chain_id": "x", "turn": 1, "kind": "block", "check": "clone", "fixed": True, "justified": None},
             {"chain_id": "x", "turn": 2, "kind": "missed", "target": "f"}]
     md = report(scores, mech)
-    assert "fewer than 20" in md and "A vs C" in md and "Holm" in md and "clone" in md
+    assert "fewer than the 20 planned" in md and "A vs C" in md and "Holm" in md and "clone" in md
 
 
 def test_report_counts_missing_and_timeouts():
@@ -53,3 +56,18 @@ def test_report_counts_missing_and_timeouts():
     primary = md.split("## Secondary")[0]
     assert "A 0/10 missing, 0/10 timed out, C 2/10 missing, 2/10 timed out" in primary
     assert "| C | 10 | 2 | 2 | 10.0 | 100 | 4.0 | 10 |" in md
+
+
+def test_planned_chains_from_config_and_cli_uses_runs_dir(tmp_path, monkeypatch):
+    scores = [_row(c, s, t) for c in "xyz" for s in "AC" for t in range(1, 6)]
+    monkeypatch.setattr(analyze, "PLANNED_CHAINS", 3)
+    md = report(scores, [])
+    primary = md.split("## Secondary")[0]
+    assert "fewer than the 3 planned shared chains" in md and "underpowered" not in primary.split("## Primary")[1]
+    assert "planned: underpowered" not in md  # non-inferiority: 3 shared chains
+    res = tmp_path / "runs" / "results"
+    res.mkdir(parents=True)
+    (res / "scores.jsonl").write_text("".join(json.dumps(r) + "\n" for r in scores))
+    (res / "mechanism.jsonl").write_text("")
+    analyze.main(["--runs", str(tmp_path / "runs")])
+    assert "A vs C" in (res / "results.md").read_text()

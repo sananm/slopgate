@@ -4,7 +4,7 @@ Calls are resolved against the scoring graph: the pristine prepared tree's graph
 submissions of the same chain and setup (never reference solutions), so re-exports, star imports and inherited
 `self.m` resolve.
 
-CLI: python -m bench.score --chains <dir> --runs <dir>
+CLI: python -m bench.score --chains <dir> --runs <dir>  (writes <runs>/results/)
 """
 import argparse
 import ast
@@ -19,7 +19,7 @@ from typing import Callable, Iterator
 
 from bench.callgraph import Graph, _locals, add_module, build_graph, calls_in, non_builtin
 from bench.chain import Chain, ReadTarget, Target, Turn, load_chain
-from bench.config import DATA, MIN_CALLEE_RATIO, MIN_CALLEES
+from bench.config import MIN_CALLEE_RATIO, MIN_CALLEES
 from bench.prepare import load_repos
 from bench.run import SETUPS, WORKDIR, _events, base_tree, parse_slopgate_blocks
 
@@ -88,6 +88,14 @@ def _repo_rel(path: str) -> str:
     return p.removeprefix("./").lstrip("/") if p not in (".", "") else ""
 
 
+def _int(v, default: int) -> int:
+    """A tool-call number as the model wrote it: missing, zero or non-numeric means the default."""
+    try:
+        return int(v) or default
+    except (TypeError, ValueError):
+        return default
+
+
 def recall(transcript: list[dict], read_targets: list[ReadTarget]) -> float:
     """Share of read targets opened: a Read whose line window overlaps the target's lines, or (file-level
     fallback, since shell output ranges are not tracked) a cat/sed/grep/head Bash command naming the file, or a
@@ -97,8 +105,8 @@ def recall(transcript: list[dict], read_targets: list[ReadTarget]) -> float:
     reads, commands, greps = [], [], []
     for name, inp in _tool_uses(transcript):
         if name == "Read" and isinstance(inp.get("file_path"), str):
-            start = max(int(inp.get("offset") or 1), 1)
-            reads.append((inp["file_path"], start, start + int(inp.get("limit") or READ_DEFAULT_LINES) - 1))
+            start = max(_int(inp.get("offset"), 1), 1)
+            reads.append((inp["file_path"], start, start + _int(inp.get("limit"), READ_DEFAULT_LINES) - 1))
         elif name == "Bash" and isinstance(inp.get("command"), str) and _SHELL_READ.search(inp["command"]):
             commands.append(inp["command"])
         elif name == "Grep" and isinstance(inp.get("path"), str):
@@ -281,7 +289,7 @@ def main(argv: list[str] | None = None) -> None:
             scores += score_chain(chain, setup, base, pristine_graph(chain.repo))
             if setup == "C":
                 complete_c.append((chain, base))
-    results = DATA / "results"
+    results = args.runs / "results"  # per runs dir, so scoring a run never overwrites another's (e.g. the pilot's)
     _write_jsonl(results / "scores.jsonl", [asdict(s) for s in scores])  # before mechanism: Task 12 owns its parser
     _write_jsonl(results / "mechanism.jsonl", [r for chain, base in complete_c
                                                for r in mechanism(chain, base, pristine_graph(chain.repo),

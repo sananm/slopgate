@@ -257,3 +257,65 @@ def test_slopgate_capture(tmp_path):
 
 def test_tool_versions_mount_agy_only_for_agy():
     assert run.tool_versions(Fake([]), "seaborn") == {"claude_version": "claude 1.0", "agy_version": "agy 1.0"}
+
+
+_SAMPLE = Path(__file__).parent / "fixtures" / "slopgate_block"  # a real setup C session: Write, Edit, block, fix
+
+
+def _sample_capture(tmp_path):
+    state = tmp_path / ".git" / "slopgate"
+    state.mkdir(parents=True)
+    for f in ("stats.jsonl", "rounds.json"):
+        (state / f).write_text((_SAMPLE / f).read_text())
+    return run.slopgate_capture(tmp_path, run._events((_SAMPLE / "transcript.jsonl").read_text()))
+
+
+def test_capture_keeps_files_as_written_at_each_block(tmp_path):
+    cap = _sample_capture(tmp_path)
+    (event, files), = cap["drafts"].items()  # one block in the sample
+    text = files["seaborn/lumi.py"]  # Write of the imports, then the Edit that added the copy
+    assert text.startswith("import numpy as np\nimport matplotlib as mpl\n\n\ndef relative_luminance(color):")
+    assert text.rstrip().endswith("return lum")
+
+
+def test_parse_slopgate_blocks_on_real_sample(tmp_path):
+    blocks = run.parse_slopgate_blocks(_sample_capture(tmp_path))
+    assert len(blocks) == 1
+    b = blocks[0]
+    assert {k: b[k] for k in ("round", "check", "new", "existing", "duration_s", "unsandboxed")} == {
+        "round": 1, "check": "copy", "new": "seaborn.lumi.relative_luminance",
+        "existing": "seaborn.utils.relative_luminance", "duration_s": 1.46, "unsandboxed": True}
+    assert "def relative_luminance(color):" in b["draft"]
+
+
+def test_parse_slopgate_blocks_all_kinds():
+    reason = ("Stop hook feedback:\n"
+              "pkg/a.py:3 A.f is a copy of\n  pkg/b.py:9 B.f.\n  Move it to a shared helper and call that from both.\n\n"
+              "pkg/a.py:7 g is pkg/__init__.py:2\n  h with different constants (1 vs 2). Add a parameter to\n"
+              "  h instead of copying it.\n\n"
+              "pkg/a.py:12 k reimplements pkg/c.py:4 m\n  (identical on 50 generated inputs). Delete k (3 lines)\n"
+              "  and call m.\n\n"
+              "question: pkg/a.py:20 q\n  looks like pkg/d.py:1 r (and 2 copies of it).\n"
+              "  Reuse it or share a helper with it, or reply with why the new one is different.\n\n"
+              "note: pkg/a.py:30 w only forwards to x and has at most one call site found by name.")
+    cap = {"stats": ['{"round": 2, "seconds": 3.5}'],
+           "drafts": {"1": {"pkg/b.py": "other"}},
+           "hook_outputs": [{"event": 1, "type": "user", "subtype": None, "text": reason},
+                            {"event": 2, "type": "system", "subtype": "informational",
+                             "text": "Stop says: slopgate: 1 copies"}]}
+    blocks = run.parse_slopgate_blocks(cap)
+    assert [(b["check"], b["new"], b["existing"]) for b in blocks] == [
+        ("copy", "pkg.a.A.f", "pkg.b.B.f"), ("near", "pkg.a.g", "pkg.h"),
+        ("reinvention", "pkg.a.k", "pkg.c.m"), ("question", "pkg.a.q", "pkg.d.r")]
+    assert all(b["round"] == 2 and b["duration_s"] == 3.5 and b["unsandboxed"] is False and b["draft"] is None
+               for b in blocks)
+
+
+def test_parse_slopgate_blocks_no_block_and_unknown_text():
+    allowed = {"stats": ['{"round": 1, "seconds": 1}'], "drafts": {}, "hook_outputs": [
+        {"event": 3, "type": "system", "subtype": "informational", "text": "Stop says: slopgate: 0 copies"}]}
+    assert run.parse_slopgate_blocks(allowed) == []
+    odd = {"stats": [], "drafts": {}, "hook_outputs": [
+        {"event": 1, "type": "user", "subtype": None, "text": "Stop hook feedback:\nsomething new"}]}
+    with pytest.raises(ValueError, match="something new"):
+        run.parse_slopgate_blocks(odd)

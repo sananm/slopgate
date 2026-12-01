@@ -181,23 +181,86 @@ def _strings(x):
             yield from _strings(v)
 
 
+_FEEDBACK = "Stop hook feedback:\n"  # Claude Code's prefix on a Stop hook's block reason (a synthetic user message)
+_SUMMARY = "Stop says: slopgate: "  # Claude Code's prefix on the hook's systemMessage
+
+
+def _drafts(transcript: list[dict]) -> dict[str, dict[str, str]]:
+    """Per Stop-hook feedback event (index as str), each file's text as the agent's Write/Edit results left it.
+    shortcut: a file changed by Bash after its last Write/Edit shows its stale text (an Edit result carries the file as
+    read before the edit, so the next Edit corrects it); good enough unless agents edit with sed."""
+    files, out = {}, {}
+    for i, e in enumerate(transcript):
+        r = e.get("tool_use_result")
+        if e.get("type") == "user" and isinstance(r, dict) and isinstance(r.get("filePath"), str):
+            path = r["filePath"].removeprefix(WORKDIR + "/")
+            if r.get("type") in ("create", "update") and isinstance(r.get("content"), str):
+                files[path] = r["content"]
+            elif all(isinstance(r.get(k), str) for k in ("originalFile", "oldString", "newString")):
+                files[path] = r["originalFile"].replace(r["oldString"], r["newString"], -1 if r.get("replaceAll") else 1)
+        if any(s.startswith(_FEEDBACK) for s in _strings(e.get("message"))) and e.get("type") == "user":
+            out[str(i)] = dict(files)
+    return out
+
+
 def slopgate_capture(work: Path, transcript: list[dict]) -> dict:
-    """Raw record of what slopgate left: its state files and every transcript string that looks like its hook output
-    (Stop-hook block reasons and systemMessages). shortcut: raw capture, parsed by parse_slopgate_blocks in Task 12."""
+    """Raw record of what slopgate left: its state files, every transcript string that looks like its hook output
+    (Stop-hook block reasons and systemMessages), and the files as written at each block (parse_slopgate_blocks)."""
     state = work / ".git" / "slopgate"
     rounds, stats = state / "rounds.json", state / "stats.jsonl"
     hits = [{"event": i, "type": e.get("type"), "subtype": e.get("subtype"), "text": s}
             for i, e in enumerate(transcript) for s in _strings(e) if "slopgate" in s or "Stop hook" in s]
     return {"rounds": json.loads(rounds.read_text(encoding="utf-8")) if rounds.exists() else None,
             "stats": stats.read_text(encoding="utf-8").splitlines() if stats.exists() else [],
-            "hook_outputs": hits,
+            "hook_outputs": hits, "drafts": _drafts(transcript),
             "unsandboxed": any("running unsandboxed" in h["text"] for h in hits)}
 
 
+# slopgate's block texts (src/slopgate: clones._clone_text, reinvention.format_finding, semantic.format_question)
+_LOC = r"(\S+\.py):\d+ (\S+)"
+_ITEMS = (("copy", re.compile(rf"{_LOC} is a copy of\n  {_LOC}\.\n")),
+          ("near", re.compile(rf"{_LOC} is (\S+\.py):\d+\n  (\S+) with different constants")),
+          ("reinvention", re.compile(rf"{_LOC} reimplements {_LOC}\n")),
+          ("question", re.compile(rf"question: {_LOC}\n  looks like {_LOC}(?: \(and \d+ copies of it\))?\.\n")))
+
+
+def _dotted(path: str, qualname: str) -> str:
+    """Canonical definition name, as bench.callgraph names nodes: module of the defining file + qualname."""
+    mod = path.removesuffix(".py").replace("/", ".").removesuffix(".__init__")
+    return f"{mod}.{qualname}"
+
+
 def parse_slopgate_blocks(capture: dict) -> list[dict]:
-    """Per block: round, check kind, new function, existing function named, hook duration, unsandboxed (spec §7.3).
-    Written after inspecting a real setup C transcript (Task 12)."""
-    raise NotImplementedError
+    """Per block item: round, check kind, new and existing function (dotted), draft (the new function's file text when
+    the block fired, None if unknown), hook duration, unsandboxed (spec §7.3). Each hook run that got past "allowed"
+    writes one stats line and one summary, in order; a block's feedback comes just before its summary.
+    Raises on an item it cannot read, so a slopgate format change is never silently scored as no block."""
+    stats = [json.loads(line) for line in capture.get("stats", []) if line.strip()]
+    runs = iter(stats)
+    blocks, pending = [], None
+    for h in sorted(capture.get("hook_outputs", []), key=lambda h: h["event"]):
+        text = h["text"]
+        if h["type"] == "user" and text.startswith(_FEEDBACK):
+            pending = h
+        elif h["type"] == "system" and text.startswith(_SUMMARY) and not text.startswith(_SUMMARY + "allowed"):
+            stat = next(runs, {})
+            if pending is None:
+                continue
+            files = capture.get("drafts", {}).get(str(pending["event"]), {})
+            for item in pending["text"][len(_FEEDBACK):].split("\n\n"):
+                if item.startswith("note: "):
+                    continue
+                kind, m = next(((k, m) for k, rx in _ITEMS if (m := rx.match(item + "\n"))), (None, None))
+                if m is None:
+                    raise ValueError(f"unreadable slopgate block item: {item!r}")
+                new_path, new_q, old_path, old_q = m.groups()
+                blocks.append({"round": stat.get("round"), "check": kind, "new": _dotted(new_path, new_q),
+                               "existing": _dotted(old_path, old_q), "draft": files.get(new_path),
+                               "duration_s": stat.get("seconds"), "unsandboxed": "running unsandboxed" in text})
+            pending = None
+    if pending is not None:  # feedback without its summary: the format changed
+        raise ValueError(f"slopgate block without a summary: {pending['text']!r}")
+    return blocks
 
 
 def _run_tests(chain: Chain, turn: Turn, work: Path, launch: Launch) -> dict:

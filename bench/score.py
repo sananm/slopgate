@@ -290,7 +290,7 @@ def main(argv: list[str] | None = None) -> None:
             if setup == "C":
                 complete_c.append((chain, base))
     results = args.runs / "results"  # per runs dir, so scoring a run never overwrites another's (e.g. the pilot's)
-    _write_jsonl(results / "scores.jsonl", [asdict(s) for s in scores])  # before mechanism: Task 12 owns its parser
+    _write_jsonl(results / "scores.jsonl", [asdict(s) for s in scores])  # before mechanism, so a parser error keeps the scores
     _write_jsonl(results / "mechanism.jsonl", [r for chain, base in complete_c
                                                for r in mechanism(chain, base, pristine_graph(chain.repo),
                                                                   base_tree(chain.repo))])

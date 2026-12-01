@@ -225,3 +225,24 @@ def test_mechanism_structure_of_own_earlier_function(tmp_path):
     turn = iter([1, 2])
     rows = score.mechanism(chain, base, Graph(), tmp_path, parse=lambda cap: blocks[next(turn)])
     assert [r["justified"] for r in rows] == [True]
+
+
+def test_cli_mechanism_uses_the_real_parser(tmp_path, monkeypatch):
+    chain = _chain([_turn(1, [])])
+    chains = tmp_path / "chains" / "c1"
+    chains.mkdir(parents=True)
+    (chains / "chain.json").write_text(json.dumps(asdict(chain)))
+    runs = tmp_path / "runs"
+    capture = {"stats": ['{"round": 1, "seconds": 1.2}'], "drafts": {"4": {"pkg/m1.py": "def f1(x):\n    return x\n"}},
+               "hook_outputs": [
+                   {"event": 4, "type": "user", "subtype": None, "text": "Stop hook feedback:\npkg/m1.py:1 f1 is a "
+                    "copy of\n  pkg/core.py:3 helper.\n  Delete it and import the original."},
+                   {"event": 5, "type": "system", "subtype": "informational",
+                    "text": "Stop says: slopgate: 1 copies (running unsandboxed)"}]}
+    _rec(runs / "C" / "c1" / "turn1", "from pkg.core import helper\n", slopgate=capture)
+    monkeypatch.setattr(score, "pristine_graph", lambda repo: Graph())
+    monkeypatch.setattr(score, "base_tree", lambda repo: tmp_path)
+    score.main(["--chains", str(tmp_path / "chains"), "--runs", str(runs)])
+    rows = [json.loads(line) for line in (runs / "results" / "mechanism.jsonl").read_text().splitlines()]
+    assert rows == [{"chain_id": "c1", "turn": 1, "kind": "block", "check": "copy", "existing": "pkg.core.helper",
+                     "fixed": False, "justified": False}]

@@ -1,0 +1,2 @@
+{"task_id": "f46f9b8347764ee89e5e74227013c3d9", "round": 1, "new": 1, "judgeable": 0, "findings": 0, "resolved": 0, "skipped": 0, "copies": 1, "near": 0, "questions": 0, "left_out": 0, "wrapper_notes": 0, "new_deps": 0, "seconds": 1.46}
+{"task_id": "f46f9b8347764ee89e5e74227013c3d9", "round": 2, "new": 0, "judgeable": 0, "findings": 0, "resolved": 1, "skipped": 0, "copies": 0, "near": 0, "questions": 0, "left_out": 0, "wrapper_notes": 0, "new_deps": 0, "seconds": 0.5}

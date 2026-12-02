@@ -204,3 +204,11 @@ def test_object_type_seen_in_closure():
     g = graph_of({"pkg/p.py": OBJ})
     src = "from pkg.p import P\ndef f():\n    x = P()\n    def h():\n        x.own()\n    h()\n"
     assert calls_in(src, "pkg.q", graph=g) == {"pkg.p.P", "pkg.p.P.own"}
+
+
+def test_hidden_nodes_never_offered(root):
+    g = build_graph(root, "pkg")
+    g.hidden = {"pkg._core._helper", "pkg._core.Base.run"}
+    assert "pkg._core._helper" not in candidates(g, root, "pkg")
+    assert "pkg._core.Base.run" not in neighbors(g, "pkg._core.Child.go")
+    assert "pkg._core.Base.run" in g.edges["pkg._core.Child.go"]  # still resolved for scoring

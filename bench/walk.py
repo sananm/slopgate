@@ -39,10 +39,11 @@ def _block(graph: Graph, name: str, source_of: Callable[[str], str]) -> str:
 
 
 def walk(graph: Graph, start: str, ask: Callable[[str, dict], dict | None], *, repo: str, round_ctx: str,
-         rng: random.Random, source_of: Callable[[str], str]) -> Pack | None:
+         rng: random.Random, source_of: Callable[[str], str], exclude: set[str] = frozenset()) -> Pack | None:
+    """`exclude` (earlier-turn code) is never offered, so evidence past the start is original repo code."""
     got, sketch = [start], ""
     for _ in range(MAX_HOPS):
-        menu = [n for n in neighbors(graph, got[-1]) if n not in got]
+        menu = [n for n in neighbors(graph, got[-1]) if n not in got and n not in exclude]
         if not menu:
             break
         rng.shuffle(menu)  # no positional bias toward callers

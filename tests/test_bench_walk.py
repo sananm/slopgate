@@ -23,7 +23,7 @@ def chain_graph(n=8) -> Graph:
     return g
 
 
-def run_walk(replies, graph=None, prompts=None):
+def run_walk(replies, graph=None, prompts=None, exclude=frozenset()):
     it = iter(replies)
 
     def ask(prompt, schema):
@@ -32,7 +32,7 @@ def run_walk(replies, graph=None, prompts=None):
         return next(it)
 
     return walk(graph or chain_graph(), "m.f0", ask, repo="r", round_ctx="Round 1 of 5",
-                rng=random.Random(0), source_of=lambda n: f"src of {n}")
+                rng=random.Random(0), source_of=lambda n: f"src of {n}", exclude=exclude)
 
 
 def expand_forward(menu_choice):  # menu is shuffled; tests use a one-symbol menu where possible
@@ -188,3 +188,13 @@ def test_ask_json_logs_the_error_text():
     logged = []
     ask_json("p", {}, call=ok(json.dumps({"is_error": True, "result": "API Error: 500"}), rc=1), log=logged.append)
     assert logged[0]["error"] == "API Error: 500"
+
+
+def test_walk_never_offers_excluded_symbols():
+    g = chain_graph()
+    g.edges["m.f0"] = {"m.f1", "m.f2"}
+    prompts = []
+    p = run_walk([expand_forward(1), expand_forward(1), {"action": "stop", "reason": "x", "task_sketch": "S"}],
+                 graph=g, prompts=prompts, exclude={"m.f1"})
+    assert p.symbols == ["m.f0", "m.f2", "m.f3"]
+    assert not any("m.f1 —" in pr.split("## Menu")[-1] for pr in prompts)

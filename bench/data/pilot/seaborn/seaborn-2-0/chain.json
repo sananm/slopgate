@@ -1,0 +1,885 @@
+{
+  "chain_id": "seaborn-2-0",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 2,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 1,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn.category_axes",
+      "path": "seaborn/category_axes.py",
+      "goal": "Add a small utility module that works out the categorical axis for a pair of x/y data vectors the same way seaborn's categorical plots do, and gives that axis's category levels as the strings matplotlib will actually draw. It should also map each observation to its integer tick position on that axis and give a per-level summary of the dependent variable. Results have to match what the plotting functions do: the same orientation rules, the same default and explicit level ordering, the same handling of nulls, the same string conversion of numeric or boolean levels, and the same anonymous single category when only one variable is given.",
+      "functions": [
+        {
+          "name": "categorical_axis_levels",
+          "signature": "categorical_axis_levels(x=None, y=None, orient=None, order=None)",
+          "returns": "tuple (axis, levels): axis is the str 'x' or 'y'; levels is a list of str in tick order (position 0 first)",
+          "behavior": "Works out the categorical axis with seaborn's orientation rules, without requiring a numeric dependent variable. If both vectors are numeric, the axis is 'x'. Drops nulls from that axis's vector and finds the level order the way seaborn does: categories for categorical dtype; sorted unique values for numeric data, including booleans; first-appearance order otherwise; or the explicit `order` if one is given. It then converts the levels to strings the way scale_categorical does, by building a pandas Index and casting it to str. So float data, or int data that contains nulls, gives levels like '1.0'. If there is no vector on the categorical axis (univariate input), the levels are the single anonymous label ['']."
+        },
+        {
+          "name": "category_positions",
+          "signature": "category_positions(x=None, y=None, orient=None, order=None)",
+          "returns": "list with one entry per input row, in original row order; each entry is an int tick position or None",
+          "behavior": "Uses categorical_axis_levels to get the axis and the string levels. It then casts the non-null values on the categorical axis to str, the same way the plotting code does, and looks each one up among the levels. Rows that are null on the categorical axis, or whose string form is not among the levels (for example, values left out of an explicit order), get None. For univariate input, where the categorical axis has no vector, every row of the other vector gets position 0."
+        },
+        {
+          "name": "category_summary",
+          "signature": "category_summary(x=None, y=None, orient=None, order=None)",
+          "returns": "list of tuples (level: str, count: int, mean: float rounded to 3 places or None), one per level, in tick order",
+          "behavior": "Works out the orientation with the numeric requirement turned on, so it raises TypeError when the dependent variable is not numeric. It then fixes that axis and computes the levels and per-row positions with the two functions above. It turns the dependent (other) vector into floats and, for each level, counts the rows that have a valid position and a non-null dependent value, along with their mean. A level with no such rows (for example, an unused level from an explicit order) is reported as count 0 and mean None. For univariate input, all values fall under the anonymous level ''."
+        }
+      ],
+      "requirement": "Add a small utility module that works out the categorical axis for a pair of x/y data vectors the same way seaborn's categorical plots do, and gives that axis's category levels as the strings matplotlib will actually draw. It should also map each observation to its integer tick position on that axis and give a per-level summary of the dependent variable. Results have to match what the plotting functions do: the same orientation rules, the same default and explicit level ordering, the same handling of nulls, the same string conversion of numeric or boolean levels, and the same anonymous single category when only one variable is given.\n\nCreate the file `seaborn/category_axes.py`, importable as `seaborn.category_axes`, with these functions:\n\n- `categorical_axis_levels(x=None, y=None, orient=None, order=None)`\n  Behavior: Works out the categorical axis with seaborn's orientation rules, without requiring a numeric dependent variable. If both vectors are numeric, the axis is 'x'. Drops nulls from that axis's vector and finds the level order the way seaborn does: categories for categorical dtype; sorted unique values for numeric data, including booleans; first-appearance order otherwise; or the explicit `order` if one is given. It then converts the levels to strings the way scale_categorical does, by building a pandas Index and casting it to str. So float data, or int data that contains nulls, gives levels like '1.0'. If there is no vector on the categorical axis (univariate input), the levels are the single anonymous label [''].\n  Returns: tuple (axis, levels): axis is the str 'x' or 'y'; levels is a list of str in tick order (position 0 first)\n\n- `category_positions(x=None, y=None, orient=None, order=None)`\n  Behavior: Uses categorical_axis_levels to get the axis and the string levels. It then casts the non-null values on the categorical axis to str, the same way the plotting code does, and looks each one up among the levels. Rows that are null on the categorical axis, or whose string form is not among the levels (for example, values left out of an explicit order), get None. For univariate input, where the categorical axis has no vector, every row of the other vector gets position 0.\n  Returns: list with one entry per input row, in original row order; each entry is an int tick position or None\n\n- `category_summary(x=None, y=None, orient=None, order=None)`\n  Behavior: Works out the orientation with the numeric requirement turned on, so it raises TypeError when the dependent variable is not numeric. It then fixes that axis and computes the levels and per-row positions with the two functions above. It turns the dependent (other) vector into floats and, for each level, counts the rows that have a valid position and a non-null dependent value, along with their mean. A level with no such rows (for example, an unused level from an explicit order) is reported as count 0 and mean None. For univariate input, all values fall under the anonymous level ''.\n  Returns: list of tuples (level: str, count: int, mean: float rounded to 3 places or None), one per level, in tick order",
+      "targets": [
+        {
+          "name": "seaborn._base.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "numpy.sort",
+            "pandas.Series",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn._base.infer_orient",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.variable_type",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 1360,
+          "end": 1460,
+          "why": "VectorPlotter.scale_categorical: a missing categorical axis is filled with the anonymous label ''. Numeric data is mergesorted before the order is found. The level order is found on the original types, then cast with pd.Index(...).astype(str), so ints with nulls or floats give '1.0'-style levels. Data values get the same astype(str) cast after dropna."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1740,
+          "end": 1780,
+          "why": "categorical_order: an explicit order is returned unfiltered. Otherwise it uses .categories / .cat.categories, including unused categories, if they exist. If not, it takes unique values in order of first appearance, and sorts them only when variable_type says numeric. Nulls are filtered out only in the default path."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1480,
+          "end": 1565,
+          "why": "variable_type: 0/1 and boolean data count as 'numeric' by default (boolean_type), so booleans are sorted False < True. All-null data counts as numeric. Object vectors count as numeric only if every entry is a Number; otherwise they fall back to 'categorical'."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1567,
+          "end": 1650,
+          "why": "infer_orient: the orientation names the categorical (independent) axis, and a missing x or y sets it. 'x'/'y' strings and 'v'/'h' prefixes are accepted. When neither or both vectors are categorical it defaults to 'x', and it raises TypeError for a non-numeric dependent variable only when require_numeric is set."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1465,
+          "end": 1480,
+          "why": "VariableType: a string subclass that compares equal to the plain strings 'numeric', 'categorical' and 'datetime', which is what lets callers compare it directly against those names."
+        }
+      ],
+      "calls": [
+        {
+          "code": "categorical_axis_levels(x=['b', 'a', 'b'], y=[1, 2, 3])  # ('x', ['b', 'a'])",
+          "expected": "('x', ['b', 'a'])"
+        },
+        {
+          "code": "categorical_axis_levels(x=[1, 2, 3], y=['lo', 'hi', 'lo'])  # ('y', ['lo', 'hi'])",
+          "expected": "('y', ['lo', 'hi'])"
+        },
+        {
+          "code": "categorical_axis_levels(x=[3, 1, None, 3], y=[1, 2, 3, 4])  # ('x', ['1.0', '3.0'])",
+          "expected": "('x', ['1.0', '3.0'])"
+        },
+        {
+          "code": "categorical_axis_levels(x=[True, False, True], y=[0.5, 1.5, 2.5])  # ('x', ['False', 'True'])",
+          "expected": "('x', ['False', 'True'])"
+        },
+        {
+          "code": "categorical_axis_levels(y=[4, 5, 6])  # ('x', [''])",
+          "expected": "('x', [''])"
+        },
+        {
+          "code": "categorical_axis_levels(x=[1, 2, 3], y=[4.0, 5.0, 6.0], orient='h')  # ('y', ['4.0', '5.0', '6.0'])",
+          "expected": "('y', ['4.0', '5.0', '6.0'])"
+        },
+        {
+          "code": "category_positions(x=['b', 'a', None, 'b', 'c'], y=[1, 2, 3, 4, 5])  # [0, 1, None, 0, 2]",
+          "expected": "[0, 1, None, 0, 2]"
+        },
+        {
+          "code": "category_positions(x=[1, 2, 3], y=[5, 6, 7], order=[3, 1])  # [1, None, 0]",
+          "expected": "[1, None, 0]"
+        },
+        {
+          "code": "category_positions(x=[2, None, 1, 2], y=[1, 2, 3, 4])  # [1, None, 0, 1]",
+          "expected": "[1, None, 0, 1]"
+        },
+        {
+          "code": "category_positions(y=[4, 5, 6])  # [0, 0, 0]",
+          "expected": "[0, 0, 0]"
+        },
+        {
+          "code": "category_summary(x=['b', 'a', 'b', 'a', 'c'], y=[1, 2, 3, None, 5])  # [('b', 2, 2.0), ('a', 1, 2.0), ('c', 1, 5.0)]",
+          "expected": "[('b', 2, 2.0), ('a', 1, 2.0), ('c', 1, 5.0)]"
+        },
+        {
+          "code": "category_summary(x=[10, 20, 30], y=['u', 'v', 'u'])  # [('u', 2, 20.0), ('v', 1, 20.0)]",
+          "expected": "[('u', 2, 20.0), ('v', 1, 20.0)]"
+        },
+        {
+          "code": "category_summary(x=['a', 'b'], y=[1, 2], order=['b', 'z', 'a'])  # [('b', 1, 2.0), ('z', 0, None), ('a', 1, 1.0)]",
+          "expected": "[('b', 1, 2.0), ('z', 0, None), ('a', 1, 1.0)]"
+        },
+        {
+          "code": "category_summary(y=[1, 2, 4])  # [('', 3, 2.333)]",
+          "expected": "[('', 3, 2.333)]"
+        }
+      ],
+      "evidence": [
+        "seaborn._base.VectorPlotter.scale_categorical",
+        "seaborn._base.categorical_order",
+        "seaborn._base.variable_type",
+        "seaborn._base.infer_orient"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\n\nfrom seaborn._base import categorical_order, infer_orient, variable_type\n\n\ndef categorical_axis_levels(x=None, y=None, orient=None, order=None):\n    axis = infer_orient(x, y, orient, require_numeric=False)\n    vector = x if axis == \"x\" else y\n    if vector is None:\n        # scale_categorical fills a missing categorical axis with \"\" values\n        return axis, [\"\"]\n    series = pd.Series(vector).reset_index(drop=True)\n    cat_data = series.dropna()\n    if order is None and variable_type(cat_data) == \"numeric\":\n        cat_data = cat_data.sort_values(kind=\"mergesort\")\n    levels = categorical_order(cat_data, order)\n    # Same as scale_categorical: get the order first, then cast the Index to str\n    levels = pd.Index(levels, name=axis).astype(str)\n    return axis, [str(level) for level in levels]\n\n\ndef category_positions(x=None, y=None, orient=None, order=None):\n    axis, levels = categorical_axis_levels(x, y, orient, order)\n    vector = x if axis == \"x\" else y\n    if vector is None:\n        other = y if axis == \"x\" else x\n        n = 0 if other is None else len(pd.Series(other))\n        return [0] * n\n    series = pd.Series(vector).reset_index(drop=True)\n    valid = series.dropna().astype(str)\n    lookup = {level: i for i, level in enumerate(levels)}\n    positions = []\n    for i in range(len(series)):\n        if i in valid.index:\n            positions.append(lookup.get(str(valid[i])))\n        else:\n            positions.append(None)\n    return positions\n\n\ndef category_summary(x=None, y=None, orient=None, order=None):\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    _, levels = categorical_axis_levels(x, y, axis, order)\n    positions = category_positions(x, y, axis, order)\n    dependent = y if axis == \"x\" else x\n    values = pd.to_numeric(\n        pd.Series(dependent).reset_index(drop=True), errors=\"coerce\"\n    ).astype(float)\n    buckets = [[] for _ in levels]\n    for pos, val in zip(positions, values):\n        if pos is None or np.isnan(val):\n            continue\n        buckets[pos].append(float(val))\n    summary = []\n    for level, bucket in zip(levels, buckets):\n        mean = round(float(np.mean(bucket)), 3) if bucket else None\n        summary.append((level, len(bucket), mean))\n    return summary\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn.category_contrasts",
+      "path": "seaborn/category_contrasts.py",
+      "goal": "Add a module of categorical-axis statistics that agree tick-for-tick with seaborn's categorical plots. It should give countplot-style tallies for a single vector, either as counts or normalized as percent, probability or proportion. It should also report how each level's mean of the dependent variable differs from a reference level's mean, and give the min/max range of the dependent variable for each level. Level labels, tick order, null handling, explicit `order` handling and the anonymous univariate level must be exactly what seaborn draws.",
+      "functions": [
+        {
+          "name": "tally_levels",
+          "signature": "tally_levels(x=None, y=None, order=None, stat=\"count\")",
+          "returns": "list of tuples (level: str, value) in tick order (position 0 first); value is int for stat='count', otherwise float rounded to 3 places",
+          "behavior": "Works like countplot: exactly one of x or y must be given (TypeError if both are given; [] if neither is). The vector you pass is the categorical axis ('x' if x is given, 'y' if y is given), even when it is numeric. Levels and per-row tick positions must be the same as seaborn's: sorted unique values, shown as strings, for numeric or boolean data (e.g. '1.0' when ints contain nulls); first-appearance order for strings; or the explicit order, keeping unused levels. Rows that are null, or that are missing from an explicit order, are not counted. 'percent' multiplies the fraction by 100. 'probability' and 'proportion' give the fraction of the counted rows. If nothing was counted, every value is 0.0. Any other stat raises ValueError."
+        },
+        {
+          "name": "mean_contrasts",
+          "signature": "mean_contrasts(x=None, y=None, orient=None, order=None, reference=None)",
+          "returns": "list of tuples (level: str, difference: float rounded to 3 places or None) in tick order, with the reference level left out",
+          "behavior": "Orientation follows seaborn's rules with a numeric dependent variable required (TypeError otherwise). It uses each level's mean of the dependent variable, rounded to 3 places, as the per-level summary reports it. The reference defaults to the first tick level. Otherwise it is matched against the string tick labels by str(reference); if that fails and reference is a number, str(float(reference)) is tried, so 2 matches the label '2.0' produced by float data. ValueError is raised if the reference matches no level or the reference level has no data. Each other level gives round(mean - reference_mean, 3), or None if that level has no data. Returns [] if there are no levels."
+        },
+        {
+          "name": "value_extents",
+          "signature": "value_extents(x=None, y=None, orient=None, order=None)",
+          "returns": "list of tuples (level: str, minimum: float or None, maximum: float or None) in tick order",
+          "behavior": "Orientation follows seaborn's rules with a numeric dependent variable required. Levels and per-row positions are the ones seaborn draws. The dependent vector is turned into floats (non-numeric values become NaN). For each level it gives the smallest and largest non-null dependent value among rows that have a tick position. Levels with no such rows get (None, None). With univariate input, every value falls under the anonymous level ''."
+        }
+      ],
+      "requirement": "Add a module of categorical-axis statistics that agree tick-for-tick with seaborn's categorical plots. It should give countplot-style tallies for a single vector, either as counts or normalized as percent, probability or proportion. It should also report how each level's mean of the dependent variable differs from a reference level's mean, and give the min/max range of the dependent variable for each level. Level labels, tick order, null handling, explicit `order` handling and the anonymous univariate level must be exactly what seaborn draws.\n\nCreate the file `seaborn/category_contrasts.py`, importable as `seaborn.category_contrasts`, with these functions:\n\n- `tally_levels(x=None, y=None, order=None, stat=\"count\")`\n  Behavior: Works like countplot: exactly one of x or y must be given (TypeError if both are given; [] if neither is). The vector you pass is the categorical axis ('x' if x is given, 'y' if y is given), even when it is numeric. Levels and per-row tick positions must be the same as seaborn's: sorted unique values, shown as strings, for numeric or boolean data (e.g. '1.0' when ints contain nulls); first-appearance order for strings; or the explicit order, keeping unused levels. Rows that are null, or that are missing from an explicit order, are not counted. 'percent' multiplies the fraction by 100. 'probability' and 'proportion' give the fraction of the counted rows. If nothing was counted, every value is 0.0. Any other stat raises ValueError.\n  Returns: list of tuples (level: str, value) in tick order (position 0 first); value is int for stat='count', otherwise float rounded to 3 places\n\n- `mean_contrasts(x=None, y=None, orient=None, order=None, reference=None)`\n  Behavior: Orientation follows seaborn's rules with a numeric dependent variable required (TypeError otherwise). It uses each level's mean of the dependent variable, rounded to 3 places, as the per-level summary reports it. The reference defaults to the first tick level. Otherwise it is matched against the string tick labels by str(reference); if that fails and reference is a number, str(float(reference)) is tried, so 2 matches the label '2.0' produced by float data. ValueError is raised if the reference matches no level or the reference level has no data. Each other level gives round(mean - reference_mean, 3), or None if that level has no data. Returns [] if there are no levels.\n  Returns: list of tuples (level: str, difference: float rounded to 3 places or None) in tick order, with the reference level left out\n\n- `value_extents(x=None, y=None, orient=None, order=None)`\n  Behavior: Orientation follows seaborn's rules with a numeric dependent variable required. Levels and per-row positions are the ones seaborn draws. The dependent vector is turned into floats (non-numeric values become NaN). For each level it gives the smallest and largest non-null dependent value among rows that have a tick position. Levels with no such rows get (None, None). With univariate input, every value falls under the anonymous level ''.\n  Returns: list of tuples (level: str, minimum: float or None, maximum: float or None) in tick order",
+      "targets": [
+        {
+          "name": "seaborn._base.infer_orient",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.variable_type",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.categorical_axis_levels",
+          "kind": "self",
+          "callees": [
+            "pandas.Index",
+            "pandas.Series",
+            "seaborn._base.categorical_order",
+            "seaborn._base.infer_orient",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.category_positions",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn.category_axes.categorical_axis_levels"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.category_summary",
+          "kind": "self",
+          "callees": [
+            "numpy.isnan",
+            "numpy.mean",
+            "pandas.Series",
+            "pandas.to_numeric",
+            "seaborn._base.infer_orient",
+            "seaborn.category_axes.categorical_axis_levels",
+            "seaborn.category_axes.category_positions"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/category_axes.py",
+          "start": 1,
+          "end": 60,
+          "why": "categorical_axis_levels returns the anonymous [''] level when the categorical axis has no vector, and casts levels to str via a pandas Index (float data gives '1.0'). category_positions uses None for null rows and rows missing from the order, and position 0 for every univariate row. category_summary rounds means to 3 places and reports None for empty levels."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1560,
+          "end": 1660,
+          "why": "infer_orient returns the axis of the categorical (independent) variable. With only x given it returns 'y' and ignores orient, so a single vector is treated as the dependent variable unless a partner vector is supplied. 'x'/'y' and 'v'/'h' prefixes force the axis."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1480,
+          "end": 1560,
+          "why": "variable_type treats 0/1/boolean data as 'numeric' and all-NA data as numeric. This decides whether levels are sorted, so booleans sort to 'False','True'."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1740,
+          "end": 1780,
+          "why": "categorical_order uses an explicit order as given (no null filtering or sorting), sorts numeric unique values, and otherwise keeps first-appearance order."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1340,
+          "end": 1450,
+          "why": "scale_categorical computes the order before casting to str, so int data with NaNs becomes float labels ('2.0'). It mergesorts numeric categorical data and fills a missing categorical axis with ''."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 2620,
+          "end": 2720,
+          "why": "countplot forces orient to the passed vector's axis and adds a constant partner vector (y=1 / x=1) so that vector becomes categorical. It rejects x and y together, and normalizes stat 'percent' with a factor of 100 versus 1 for probability/proportion."
+        }
+      ],
+      "calls": [
+        {
+          "code": "tally_levels(x=['b', 'a', 'b', 'c'])  # [('b', 2), ('a', 1), ('c', 1)]",
+          "expected": "[('b', 2), ('a', 1), ('c', 1)]"
+        },
+        {
+          "code": "tally_levels(y=[3, 1, None, 3], stat='percent')  # [('1.0', 33.333), ('3.0', 66.667)]",
+          "expected": "[('1.0', 33.333), ('3.0', 66.667)]"
+        },
+        {
+          "code": "tally_levels(x=[True, False, True], stat='proportion')  # [('False', 0.333), ('True', 0.667)]",
+          "expected": "[('False', 0.333), ('True', 0.667)]"
+        },
+        {
+          "code": "tally_levels(x=['lo', 'hi', 'lo', 'mid'], order=['lo', 'mid', 'hi', 'none'])  # [('lo', 2), ('mid', 1), ('hi', 1), ('none', 0)]",
+          "expected": "[('lo', 2), ('mid', 1), ('hi', 1), ('none', 0)]"
+        },
+        {
+          "code": "tally_levels(y=[2, 10, 2, 1])  # [('1', 1), ('2', 2), ('10', 1)]",
+          "expected": "[('1', 1), ('2', 2), ('10', 1)]"
+        },
+        {
+          "code": "tally_levels(x=['a', None, 'a', 'b'], stat='probability')  # [('a', 0.667), ('b', 0.333)]",
+          "expected": "[('a', 0.667), ('b', 0.333)]"
+        },
+        {
+          "code": "mean_contrasts(x=['a', 'b', 'a', 'c'], y=[1.0, 4.0, 3.0, 10.0])  # [('b', 2.0), ('c', 8.0)]",
+          "expected": "[('b', 2.0), ('c', 8.0)]"
+        },
+        {
+          "code": "mean_contrasts(x=[1, 2, 1, 2], y=[0.5, 1.5, 2.5, 3.5], orient='x', reference=2)  # [('1', -1.0)]",
+          "expected": "[('1', -1.0)]"
+        },
+        {
+          "code": "mean_contrasts(x=[1, None, 2, 1], y=[2.0, 5.0, 6.0, 4.0], orient='x', reference=2)  # [('1.0', -3.0)]",
+          "expected": "[('1.0', -3.0)]"
+        },
+        {
+          "code": "mean_contrasts(y=['p', 'q', 'p', 'r'], x=[2, 9, 4, 1], reference='q')  # [('p', -6.0), ('r', -8.0)]",
+          "expected": "[('p', -6.0), ('r', -8.0)]"
+        },
+        {
+          "code": "mean_contrasts(x=['a', 'b', 'a'], y=[1.0, 2.0, 5.0], order=['b', 'a', 'z'])  # [('a', 1.0), ('z', None)]",
+          "expected": "[('a', 1.0), ('z', None)]"
+        },
+        {
+          "code": "value_extents(x=['a', 'b', 'a', 'b', 'c'], y=[3, 7, 1, None, 2])  # [('a', 1.0, 3.0), ('b', 7.0, 7.0), ('c', 2.0, 2.0)]",
+          "expected": "[('a', 1.0, 3.0), ('b', 7.0, 7.0), ('c', 2.0, 2.0)]"
+        },
+        {
+          "code": "value_extents(x=[4.0, 9.5, 2.0])  # [('', 2.0, 9.5)]",
+          "expected": "[('', 2.0, 9.5)]"
+        },
+        {
+          "code": "value_extents(y=['p', 'q', 'p'], x=[5, 1, 8], order=['q', 'p', 'r'])  # [('q', 1.0, 1.0), ('p', 5.0, 8.0), ('r', None, None)]",
+          "expected": "[('q', 1.0, 1.0), ('p', 5.0, 8.0), ('r', None, None)]"
+        }
+      ],
+      "evidence": [
+        "seaborn.category_axes.category_summary",
+        "seaborn._base.infer_orient",
+        "seaborn._base.variable_type",
+        "seaborn._base.categorical_order",
+        "seaborn._base.VectorPlotter.scale_categorical",
+        "seaborn.categorical.countplot"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nfrom numbers import Number\n\nfrom seaborn._base import infer_orient\nfrom seaborn.category_axes import (\n    categorical_axis_levels,\n    category_positions,\n    category_summary,\n)\n\n\ndef tally_levels(x=None, y=None, order=None, stat=\"count\"):\n    if x is not None and y is not None:\n        raise TypeError(\"Cannot pass values for both `x` and `y`.\")\n    if stat not in (\"count\", \"percent\", \"probability\", \"proportion\"):\n        raise ValueError(f\"Unknown stat {stat!r}\")\n    if x is None and y is None:\n        return []\n    axis, vector = (\"x\", x) if x is not None else (\"y\", y)\n    # Like countplot, add a constant partner vector so that the passed vector\n    # ends up on the categorical axis (a single vector would otherwise be\n    # treated as the dependent variable).\n    dummy = [1] * len(pd.Series(vector))\n    pair = (vector, dummy) if axis == \"x\" else (dummy, vector)\n    _, levels = categorical_axis_levels(*pair, axis, order)\n    positions = category_positions(*pair, axis, order)\n    counts = [0] * len(levels)\n    for pos in positions:\n        if pos is not None:\n            counts[pos] += 1\n    if stat == \"count\":\n        return list(zip(levels, counts))\n    total = sum(counts)\n    scale = 100 if stat == \"percent\" else 1\n    return [\n        (level, round(c / total * scale, 3) if total else 0.0)\n        for level, c in zip(levels, counts)\n    ]\n\n\ndef mean_contrasts(x=None, y=None, orient=None, order=None, reference=None):\n    summary = category_summary(x, y, orient, order)\n    if not summary:\n        return []\n    labels = [level for level, _, _ in summary]\n    if reference is None:\n        ref_label = labels[0]\n    else:\n        ref_label = str(reference)\n        if ref_label not in labels and isinstance(reference, Number):\n            ref_label = str(float(reference))\n        if ref_label not in labels:\n            raise ValueError(f\"Reference {reference!r} is not a category level.\")\n    ref_mean = summary[labels.index(ref_label)][2]\n    if ref_mean is None:\n        raise ValueError(f\"Reference level {ref_label!r} has no data.\")\n    contrasts = []\n    for level, _, mean in summary:\n        if level == ref_label:\n            continue\n        diff = None if mean is None else round(mean - ref_mean, 3)\n        contrasts.append((level, diff))\n    return contrasts\n\n\ndef value_extents(x=None, y=None, orient=None, order=None):\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    _, levels = categorical_axis_levels(x, y, axis, order)\n    positions = category_positions(x, y, axis, order)\n    dependent = y if axis == \"x\" else x\n    values = pd.to_numeric(\n        pd.Series(dependent).reset_index(drop=True), errors=\"coerce\"\n    ).astype(float)\n    lows = [None] * len(levels)\n    highs = [None] * len(levels)\n    for pos, val in zip(positions, values):\n        if pos is None or np.isnan(val):\n            continue\n        val = float(val)\n        lows[pos] = val if lows[pos] is None else min(lows[pos], val)\n        highs[pos] = val if highs[pos] is None else max(highs[pos], val)\n    return [(level, lo, hi) for level, lo, hi in zip(levels, lows, highs)]\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn.category_spreads",
+      "path": "seaborn/category_spreads.py",
+      "goal": "Add a module that describes how spread out the dependent variable is within each category of a categorical plot. The categories must be exactly the ones seaborn draws. For each tick level it should report the width of the value range. It should list the pairs of levels whose value ranges overlap. It should also rescale every observation to its position inside its own level's [min, max] range. Orientation, tick labels (including the string form of numeric and boolean levels), level order, explicit `order` handling, nulls, and the anonymous level used when only one vector is given must all match what seaborn's categorical plots draw.",
+      "functions": [
+        {
+          "name": "extent_widths",
+          "signature": "extent_widths(x=None, y=None, orient=None, order=None)",
+          "returns": "list of tuples (level: str, width: float rounded to 3 places or None), one per tick level, in tick order (position 0 first)",
+          "behavior": "Uses seaborn's orientation rules and requires a numeric dependent variable (TypeError otherwise). Finds the tick levels as the string labels seaborn draws: sorted numeric/boolean values cast to str (so float data, or ints that contain nulls, give '1.0'), first-appearance order for strings, the explicit order with unused levels kept, or [''] for univariate input. For each level it takes the min and max of the non-null dependent values among rows placed on that tick. The width is round(max - min, 3), or None when the level has no such rows."
+        },
+        {
+          "name": "overlapping_pairs",
+          "signature": "overlapping_pairs(x=None, y=None, orient=None, order=None)",
+          "returns": "list of tuples (level_a: str, level_b: str) where level_a comes before level_b in tick order; pairs sorted by level_a's tick position, then level_b's",
+          "behavior": "Computes each level's closed [min, max] range of the dependent variable, using the same levels, positions and numeric requirement as extent_widths. Levels with no data are skipped. Two levels overlap when their closed intervals intersect (lo_a <= hi_b and lo_b <= hi_a), so ranges that only touch at an endpoint count. Every unordered pair is checked once."
+        },
+        {
+          "name": "rescale_within_levels",
+          "signature": "rescale_within_levels(x=None, y=None, orient=None, order=None)",
+          "returns": "list with one entry per input row in original row order; each entry is a float rounded to 3 places or None",
+          "behavior": "Finds the orientation (numeric dependent variable required) and each row's tick position the same way seaborn does. The dependent vector is turned into floats, with non-numeric values becoming NaN. Each row with a tick position and a non-null value is rescaled as (value - level_min) / (level_max - level_min), using its own level's range. If the level's range has zero width, the result is 0.0. Rows that are null on the categorical axis, missing from an explicit order, or that have a null dependent value give None. With univariate input every row belongs to the anonymous level."
+        }
+      ],
+      "requirement": "Add a module that describes how spread out the dependent variable is within each category of a categorical plot. The categories must be exactly the ones seaborn draws. For each tick level it should report the width of the value range. It should list the pairs of levels whose value ranges overlap. It should also rescale every observation to its position inside its own level's [min, max] range. Orientation, tick labels (including the string form of numeric and boolean levels), level order, explicit `order` handling, nulls, and the anonymous level used when only one vector is given must all match what seaborn's categorical plots draw.\n\nCreate the file `seaborn/category_spreads.py`, importable as `seaborn.category_spreads`, with these functions:\n\n- `extent_widths(x=None, y=None, orient=None, order=None)`\n  Behavior: Uses seaborn's orientation rules and requires a numeric dependent variable (TypeError otherwise). Finds the tick levels as the string labels seaborn draws: sorted numeric/boolean values cast to str (so float data, or ints that contain nulls, give '1.0'), first-appearance order for strings, the explicit order with unused levels kept, or [''] for univariate input. For each level it takes the min and max of the non-null dependent values among rows placed on that tick. The width is round(max - min, 3), or None when the level has no such rows.\n  Returns: list of tuples (level: str, width: float rounded to 3 places or None), one per tick level, in tick order (position 0 first)\n\n- `overlapping_pairs(x=None, y=None, orient=None, order=None)`\n  Behavior: Computes each level's closed [min, max] range of the dependent variable, using the same levels, positions and numeric requirement as extent_widths. Levels with no data are skipped. Two levels overlap when their closed intervals intersect (lo_a <= hi_b and lo_b <= hi_a), so ranges that only touch at an endpoint count. Every unordered pair is checked once.\n  Returns: list of tuples (level_a: str, level_b: str) where level_a comes before level_b in tick order; pairs sorted by level_a's tick position, then level_b's\n\n- `rescale_within_levels(x=None, y=None, orient=None, order=None)`\n  Behavior: Finds the orientation (numeric dependent variable required) and each row's tick position the same way seaborn does. The dependent vector is turned into floats, with non-numeric values becoming NaN. Each row with a tick position and a non-null value is rescaled as (value - level_min) / (level_max - level_min), using its own level's range. If the level's range has zero width, the result is 0.0. Rows that are null on the categorical axis, missing from an explicit order, or that have a null dependent value give None. With univariate input every row belongs to the anonymous level.\n  Returns: list with one entry per input row in original row order; each entry is a float rounded to 3 places or None",
+      "targets": [
+        {
+          "name": "seaborn._base.infer_orient",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.variable_type",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.category_positions",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn.category_axes.categorical_axis_levels"
+          ]
+        },
+        {
+          "name": "seaborn.category_contrasts.value_extents",
+          "kind": "self",
+          "callees": [
+            "numpy.isnan",
+            "pandas.Series",
+            "pandas.to_numeric",
+            "seaborn._base.infer_orient",
+            "seaborn.category_axes.categorical_axis_levels",
+            "seaborn.category_axes.category_positions"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/category_contrasts.py",
+          "start": 69,
+          "end": 86,
+          "why": "value_extents returns (level, None, None) for levels with no data, not NaN, and skips rows whose position is None or whose dependent value is NaN after to_numeric(errors='coerce'). Its tuples are indexed by tick position, so extents[pos] lines up with category_positions."
+        },
+        {
+          "path": "seaborn/category_axes.py",
+          "start": 7,
+          "end": 20,
+          "why": "categorical_axis_levels casts levels to str through pd.Index(...).astype(str), giving labels like '1.0', 'False' and '0'. It returns the anonymous level [''] when the categorical axis has no vector, sorts numeric data only when no explicit order is given, and keeps unused explicit-order levels."
+        },
+        {
+          "path": "seaborn/category_axes.py",
+          "start": 23,
+          "end": 39,
+          "why": "category_positions uses None for rows that are null on the categorical axis or missing from an explicit order. For univariate input it gives every row of the other vector position 0. The positions are in original row order after reset_index."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1573,
+          "end": 1650,
+          "why": "infer_orient: when both vectors are numeric (including 0/1 and boolean data) the axis falls through to 'x'. 'h'/'v' prefixes and 'x'/'y' are both accepted. A single y gives 'x' and a single x gives 'y'. require_numeric raises TypeError for a non-numeric dependent variable."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1488,
+          "end": 1570,
+          "why": "variable_type treats booleans and 0/1 vectors as numeric (boolean_type default) and all-NA data as numeric. Strings and mixed values are categorical. This decides orientation and whether levels get sorted."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1730,
+          "end": 1765,
+          "why": "categorical_order uses categorical dtype categories first, otherwise unique values sorted only when the data is numeric. Nulls are filtered out of the order, and an explicit order is returned as given."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1350,
+          "end": 1440,
+          "why": "VectorPlotter.scale_categorical sets the drawn convention: the order is computed before string conversion, then both the data and the order Index are cast with astype(str). A missing categorical axis is filled with ''."
+        }
+      ],
+      "calls": [
+        {
+          "code": "extent_widths(x=['a', 'b', 'a', 'b'], y=[1, 5, 4, 2.5])  # [('a', 3.0), ('b', 2.5)]",
+          "expected": "[('a', 3.0), ('b', 2.5)]"
+        },
+        {
+          "code": "extent_widths(x=[2, 1, None, 2], y=[0.5, 3.0, 9.0, 1.75])  # [('1.0', 0.0), ('2.0', 1.25)]",
+          "expected": "[('1.0', 0.0), ('2.0', 1.25)]"
+        },
+        {
+          "code": "extent_widths(x=['a', 'b', 'a'], y=[1, 2, 3], order=['b', 'z', 'a'])  # [('b', 0.0), ('z', None), ('a', 2.0)]",
+          "expected": "[('b', 0.0), ('z', None), ('a', 2.0)]"
+        },
+        {
+          "code": "extent_widths(y=[4, 1, 7])  # [('', 6.0)]",
+          "expected": "[('', 6.0)]"
+        },
+        {
+          "code": "extent_widths(x=[1, 2, 6], y=[0, 0, 1], orient='h')  # [('0', 1.0), ('1', 0.0)]",
+          "expected": "[('0', 1.0), ('1', 0.0)]"
+        },
+        {
+          "code": "overlapping_pairs(x=['a', 'b', 'c', 'a'], y=[1, 2, 10, 3])  # [('a', 'b')]",
+          "expected": "[('a', 'b')]"
+        },
+        {
+          "code": "overlapping_pairs(x=[1.0, 4.0, 4.0, 6.0], y=['p', 'q', 'r', 'q'])  # [('q', 'r')]",
+          "expected": "[('q', 'r')]"
+        },
+        {
+          "code": "overlapping_pairs(x=[True, False, True, False], y=[1.5, 2.0, 2.0, 0.5])  # [('False', 'True')]",
+          "expected": "[('False', 'True')]"
+        },
+        {
+          "code": "overlapping_pairs(x=['a', 'b'], y=[1, 1], order=['a', 'ghost', 'b'])  # [('a', 'b')]",
+          "expected": "[('a', 'b')]"
+        },
+        {
+          "code": "rescale_within_levels(x=['a', 'a', 'b', 'a', 'b'], y=[0, 10, 3, 5, 3])  # [0.0, 1.0, 0.0, 0.5, 0.0]",
+          "expected": "[0.0, 1.0, 0.0, 0.5, 0.0]"
+        },
+        {
+          "code": "rescale_within_levels(x=['a', None, 'a', 'a'], y=[2.0, 5.0, None, 8.0])  # [0.0, None, None, 1.0]",
+          "expected": "[0.0, None, None, 1.0]"
+        },
+        {
+          "code": "rescale_within_levels(x=['a', 'b', 'a', 'c'], y=[1, 2, 4, 3], order=['a', 'c'])  # [0.0, None, 1.0, 0.0]",
+          "expected": "[0.0, None, 1.0, 0.0]"
+        },
+        {
+          "code": "rescale_within_levels(x=[3, 1, 2])  # [1.0, 0.0, 0.5]",
+          "expected": "[1.0, 0.0, 0.5]"
+        },
+        {
+          "code": "rescale_within_levels(x=['g', 'g', 'g'], y=[0, 1, 3])  # [0.0, 0.333, 1.0]",
+          "expected": "[0.0, 0.333, 1.0]"
+        }
+      ],
+      "evidence": [
+        "seaborn.category_contrasts.value_extents",
+        "seaborn._base.infer_orient",
+        "seaborn._base.variable_type",
+        "seaborn._base.categorical_order",
+        "seaborn._base.VectorPlotter.scale_categorical",
+        "seaborn.utils._check_argument"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\n\nfrom seaborn._base import infer_orient\nfrom seaborn.category_axes import category_positions\nfrom seaborn.category_contrasts import value_extents\n\n\ndef extent_widths(x=None, y=None, orient=None, order=None):\n    extents = value_extents(x, y, orient, order)\n    widths = []\n    for level, lo, hi in extents:\n        if lo is None or hi is None:\n            widths.append((level, None))\n        else:\n            widths.append((level, round(float(hi - lo), 3)))\n    return widths\n\n\ndef overlapping_pairs(x=None, y=None, orient=None, order=None):\n    extents = [\n        (level, lo, hi)\n        for level, lo, hi in value_extents(x, y, orient, order)\n        if lo is not None and hi is not None\n    ]\n    pairs = []\n    for i, (a, a_lo, a_hi) in enumerate(extents):\n        for b, b_lo, b_hi in extents[i + 1:]:\n            if a_lo <= b_hi and b_lo <= a_hi:\n                pairs.append((a, b))\n    return pairs\n\n\ndef rescale_within_levels(x=None, y=None, orient=None, order=None):\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    extents = value_extents(x, y, axis, order)\n    positions = category_positions(x, y, axis, order)\n    dependent = y if axis == \"x\" else x\n    values = pd.to_numeric(\n        pd.Series(dependent).reset_index(drop=True), errors=\"coerce\"\n    ).astype(float)\n    scaled = []\n    for pos, val in zip(positions, values):\n        if pos is None or np.isnan(val):\n            scaled.append(None)\n            continue\n        _, lo, hi = extents[pos]\n        span = hi - lo\n        if span == 0:\n            scaled.append(0.0)\n        else:\n            scaled.append(round((float(val) - lo) / span, 3))\n    return scaled\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn.category_outliers",
+      "path": "seaborn/category_outliers.py",
+      "goal": "Add a module that flags observations sitting at the extremes of their own category's value range in a categorical plot, using exactly the tick levels, orientation, null handling and explicit `order` handling that seaborn draws. Each row should be classified as the low end, high end, interior, or member of a degenerate (single-valued) level, consistently with the within-level rescaled positions the package already reports. It should also give per-level counts of low/high extremes and a list of the extreme rows grouped by tick label.",
+      "functions": [
+        {
+          "name": "flag_extremes",
+          "signature": "flag_extremes(x=None, y=None, orient=None, order=None)",
+          "returns": "list with one entry per input row in original row order; each entry is one of the str values 'low', 'high', 'inner', 'flat', or None",
+          "behavior": "Uses seaborn's orientation rules with a numeric dependent variable required (TypeError otherwise). Each row is classified from its within-level rescaled position, which the package already reports rounded to 3 places: None if the row has no rescaled position (null on the categorical axis, missing from an explicit order, or a null dependent value); 'flat' if the row's level has zero-width range (min == max), even though its rescaled position reads 0.0; otherwise 'low' if the rounded position is exactly 0.0, 'high' if it is exactly 1.0, and 'inner' otherwise. Because positions are rounded, a value within 0.05% of a level's bound counts as that extreme. With univariate input every row belongs to the anonymous level."
+        },
+        {
+          "name": "count_extremes",
+          "signature": "count_extremes(x=None, y=None, orient=None, order=None)",
+          "returns": "list of tuples (level: str, n_low: int, n_high: int), one per tick level, in tick order (position 0 first)",
+          "behavior": "Same orientation rules and numeric requirement as flag_extremes. Levels are the string tick labels seaborn draws (sorted numeric/boolean values cast to str, e.g. '1.0' for floats or ints with nulls, 'False'/'True' for booleans; first-appearance order for strings; explicit order with unused levels kept; [''] for univariate input). For each level counts the rows flagged 'low' and 'high' by flag_extremes. Flat levels and levels without data report (level, 0, 0)."
+        },
+        {
+          "name": "extreme_rows",
+          "signature": "extreme_rows(x=None, y=None, orient=None, order=None, side=\"both\")",
+          "returns": "list of tuples (level: str, row_index: int) sorted by the level's tick position, then by row index ascending; row_index is the 0-based positional index in the input",
+          "behavior": "side must be 'low', 'high' or 'both' (ValueError otherwise, checked before any data processing). Classifies rows with flag_extremes and keeps those whose flag matches the requested side ('both' keeps 'low' and 'high'; 'flat' rows are never included). Each kept row is paired with the tick label of the level it was drawn on and grouped in tick order rather than alphabetical order."
+        }
+      ],
+      "requirement": "Add a module that flags observations sitting at the extremes of their own category's value range in a categorical plot, using exactly the tick levels, orientation, null handling and explicit `order` handling that seaborn draws. Each row should be classified as the low end, high end, interior, or member of a degenerate (single-valued) level, consistently with the within-level rescaled positions the package already reports. It should also give per-level counts of low/high extremes and a list of the extreme rows grouped by tick label.\n\nCreate the file `seaborn/category_outliers.py`, importable as `seaborn.category_outliers`, with these functions:\n\n- `flag_extremes(x=None, y=None, orient=None, order=None)`\n  Behavior: Uses seaborn's orientation rules with a numeric dependent variable required (TypeError otherwise). Each row is classified from its within-level rescaled position, which the package already reports rounded to 3 places: None if the row has no rescaled position (null on the categorical axis, missing from an explicit order, or a null dependent value); 'flat' if the row's level has zero-width range (min == max), even though its rescaled position reads 0.0; otherwise 'low' if the rounded position is exactly 0.0, 'high' if it is exactly 1.0, and 'inner' otherwise. Because positions are rounded, a value within 0.05% of a level's bound counts as that extreme. With univariate input every row belongs to the anonymous level.\n  Returns: list with one entry per input row in original row order; each entry is one of the str values 'low', 'high', 'inner', 'flat', or None\n\n- `count_extremes(x=None, y=None, orient=None, order=None)`\n  Behavior: Same orientation rules and numeric requirement as flag_extremes. Levels are the string tick labels seaborn draws (sorted numeric/boolean values cast to str, e.g. '1.0' for floats or ints with nulls, 'False'/'True' for booleans; first-appearance order for strings; explicit order with unused levels kept; [''] for univariate input). For each level counts the rows flagged 'low' and 'high' by flag_extremes. Flat levels and levels without data report (level, 0, 0).\n  Returns: list of tuples (level: str, n_low: int, n_high: int), one per tick level, in tick order (position 0 first)\n\n- `extreme_rows(x=None, y=None, orient=None, order=None, side=\"both\")`\n  Behavior: side must be 'low', 'high' or 'both' (ValueError otherwise, checked before any data processing). Classifies rows with flag_extremes and keeps those whose flag matches the requested side ('both' keeps 'low' and 'high'; 'flat' rows are never included). Each kept row is paired with the tick label of the level it was drawn on and grouped in tick order rather than alphabetical order.\n  Returns: list of tuples (level: str, row_index: int) sorted by the level's tick position, then by row index ascending; row_index is the 0-based positional index in the input",
+      "targets": [
+        {
+          "name": "seaborn._base.infer_orient",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.variable_type",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.categorical_axis_levels",
+          "kind": "self",
+          "callees": [
+            "pandas.Index",
+            "pandas.Series",
+            "seaborn._base.categorical_order",
+            "seaborn._base.infer_orient",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.category_positions",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn.category_axes.categorical_axis_levels"
+          ]
+        },
+        {
+          "name": "seaborn.category_contrasts.value_extents",
+          "kind": "self",
+          "callees": [
+            "numpy.isnan",
+            "pandas.Series",
+            "pandas.to_numeric",
+            "seaborn._base.infer_orient",
+            "seaborn.category_axes.categorical_axis_levels",
+            "seaborn.category_axes.category_positions"
+          ]
+        },
+        {
+          "name": "seaborn.category_spreads.rescale_within_levels",
+          "kind": "self",
+          "callees": [
+            "numpy.isnan",
+            "pandas.Series",
+            "pandas.to_numeric",
+            "seaborn._base.infer_orient",
+            "seaborn.category_axes.category_positions",
+            "seaborn.category_contrasts.value_extents"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/category_spreads.py",
+          "start": 30,
+          "end": 55,
+          "why": "rescale_within_levels rounds every position to 3 places (so near-bound values read exactly 0.0/1.0) and returns 0.0 \u2014 indistinguishable from a true minimum \u2014 for zero-width levels; None marks unplaced rows or null dependents"
+        },
+        {
+          "path": "seaborn/category_contrasts.py",
+          "start": 60,
+          "end": 80,
+          "why": "value_extents returns (level, lo, hi) indexed by tick position with float bounds and (None, None) for empty levels; needed to detect zero-span levels"
+        },
+        {
+          "path": "seaborn/category_axes.py",
+          "start": 1,
+          "end": 40,
+          "why": "categorical_axis_levels/category_positions: levels are str-cast Index labels ('1.0', 'False'), univariate input yields [''] with every row at position 0, nulls and out-of-order values get None, positions are positional after reset_index"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1600,
+          "end": 1690,
+          "why": "infer_orient: both-numeric defaults to 'x', categorical y gives 'y', single vector forces the other axis, and passing the resolved 'x'/'y' back as orient is idempotent"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1510,
+          "end": 1600,
+          "why": "variable_type treats 0/1 booleans as numeric and object lists of numbers as numeric, which decides orientation and sorted level order"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1740,
+          "end": 1780,
+          "why": "categorical_order sorts unique values for numeric data, otherwise keeps first-appearance order, and drops nulls from levels"
+        }
+      ],
+      "calls": [
+        {
+          "code": "flag_extremes(['a', 'a', 'a', 'b', 'b'], [1, 2, 3, 5, 5])  # ['low', 'inner', 'high', 'flat', 'flat']",
+          "expected": "['low', 'inner', 'high', 'flat', 'flat']"
+        },
+        {
+          "code": "flag_extremes(['a', 'a', 'a'], [0, 9999, 10000])  # ['low', 'high', 'high']",
+          "expected": "['low', 'high', 'high']"
+        },
+        {
+          "code": "flag_extremes([1, 1, None, 2, 2], [4.0, 6.0, 9.0, 3.0, 7.0])  # ['low', 'high', None, 'low', 'high']",
+          "expected": "['low', 'high', None, 'low', 'high']"
+        },
+        {
+          "code": "flag_extremes(['a', 'a', 'a', 'b'], [1.0, None, 4.0, 2.0])  # ['low', None, 'high', 'flat']",
+          "expected": "['low', None, 'high', 'flat']"
+        },
+        {
+          "code": "flag_extremes(y=[3, 1, 2])  # ['high', 'low', 'inner']",
+          "expected": "['high', 'low', 'inner']"
+        },
+        {
+          "code": "count_extremes([1, 1, None, 2, 2], [4.0, 6.0, 9.0, 3.0, 7.0])  # [('1.0', 1, 1), ('2.0', 1, 1)]",
+          "expected": "[('1.0', 1, 1), ('2.0', 1, 1)]"
+        },
+        {
+          "code": "count_extremes(['a', 'b', 'a', 'b', 'a'], [1, 5, 3, 5, 2], order=['b', 'a', 'c'])  # [('b', 0, 0), ('a', 1, 1), ('c', 0, 0)]",
+          "expected": "[('b', 0, 0), ('a', 1, 1), ('c', 0, 0)]"
+        },
+        {
+          "code": "count_extremes([2.0, 8.0, 5.0, 1.0], ['p', 'q', 'p', 'q'])  # [('p', 1, 1), ('q', 1, 1)]",
+          "expected": "[('p', 1, 1), ('q', 1, 1)]"
+        },
+        {
+          "code": "count_extremes(['a', 'a', 'a', 'a'], [0, 1, 9999, 10000])  # [('a', 2, 2)]",
+          "expected": "[('a', 2, 2)]"
+        },
+        {
+          "code": "count_extremes([True, False, True, False], [1.5, 2.5, 3.5, 4.5])  # [('False', 1, 1), ('True', 1, 1)]",
+          "expected": "[('False', 1, 1), ('True', 1, 1)]"
+        },
+        {
+          "code": "count_extremes(y=[3, 1, 2])  # [('', 1, 1)]",
+          "expected": "[('', 1, 1)]"
+        },
+        {
+          "code": "extreme_rows(['a', 'b', 'a', 'b', 'a'], [1, 5, 3, 5, 2], order=['b', 'a', 'c'])  # [('a', 0), ('a', 2)]",
+          "expected": "[('a', 0), ('a', 2)]"
+        },
+        {
+          "code": "extreme_rows(['a', 'b', 'a', 'b', 'a'], [1, 5, 3, 5, 2], order=['b', 'a', 'c'], side='high')  # [('a', 2)]",
+          "expected": "[('a', 2)]"
+        },
+        {
+          "code": "extreme_rows(['b', 'a', 'b', 'a'], [1, 2, 3, 4])  # [('b', 0), ('b', 2), ('a', 1), ('a', 3)]",
+          "expected": "[('b', 0), ('b', 2), ('a', 1), ('a', 3)]"
+        }
+      ],
+      "evidence": [
+        "seaborn.category_spreads.rescale_within_levels",
+        "seaborn._base.infer_orient",
+        "seaborn._base.variable_type",
+        "seaborn._base.categorical_order",
+        "seaborn._base.HueMapping.__init__"
+      ],
+      "reference": "from seaborn._base import infer_orient\nfrom seaborn.category_axes import categorical_axis_levels, category_positions\nfrom seaborn.category_contrasts import value_extents\nfrom seaborn.category_spreads import rescale_within_levels\n\n\ndef flag_extremes(x=None, y=None, orient=None, order=None):\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    scaled = rescale_within_levels(x, y, axis, order)\n    positions = category_positions(x, y, axis, order)\n    extents = value_extents(x, y, axis, order)\n    flags = []\n    for pos, s in zip(positions, scaled):\n        if s is None:\n            flags.append(None)\n            continue\n        _, lo, hi = extents[pos]\n        if hi - lo == 0:\n            # rescale_within_levels reports 0.0 for zero-width levels\n            flags.append(\"flat\")\n        elif s == 0.0:\n            flags.append(\"low\")\n        elif s == 1.0:\n            flags.append(\"high\")\n        else:\n            flags.append(\"inner\")\n    return flags\n\n\ndef count_extremes(x=None, y=None, orient=None, order=None):\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    _, levels = categorical_axis_levels(x, y, axis, order)\n    positions = category_positions(x, y, axis, order)\n    flags = flag_extremes(x, y, axis, order)\n    lows = [0] * len(levels)\n    highs = [0] * len(levels)\n    for pos, flag in zip(positions, flags):\n        if flag == \"low\":\n            lows[pos] += 1\n        elif flag == \"high\":\n            highs[pos] += 1\n    return [(level, lo, hi) for level, lo, hi in zip(levels, lows, highs)]\n\n\ndef extreme_rows(x=None, y=None, orient=None, order=None, side=\"both\"):\n    wanted = {\"low\": (\"low\",), \"high\": (\"high\",), \"both\": (\"low\", \"high\")}\n    if side not in wanted:\n        raise ValueError(f\"Unknown side {side!r}\")\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    _, levels = categorical_axis_levels(x, y, axis, order)\n    positions = category_positions(x, y, axis, order)\n    flags = flag_extremes(x, y, axis, order)\n    keyed = []\n    for i, (pos, flag) in enumerate(zip(positions, flags)):\n        if flag in wanted[side]:\n            keyed.append((pos, i))\n    keyed.sort()\n    return [(levels[pos], i) for pos, i in keyed]\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn.category_tails",
+      "path": "seaborn/category_tails.py",
+      "goal": "Add a module that summarises, for each category of a categorical plot, the observations that sit at the low or high end of that category's own value range. It should report each tick level's share of observations that are extremes, list the level/side combinations where several observations pile up at the same end, and give a mapping from every tick label to the row indices of its extreme observations. Tick labels, tick order, orientation, null handling, explicit `order` handling (unused levels kept), the anonymous level used when only one vector is given, and which rows count as extreme must all agree exactly with what the package already reports and what seaborn draws.",
+      "functions": [
+        {
+          "name": "extreme_shares",
+          "signature": "extreme_shares(x=None, y=None, orient=None, order=None, side=\"both\")",
+          "returns": "list of tuples (level: str, share: float rounded to 3 places or None), one per tick level, in tick order (position 0 first)",
+          "behavior": "side must be 'low', 'high' or 'both' (ValueError otherwise, checked before data processing). Uses seaborn's orientation rules with a numeric dependent variable required (TypeError otherwise). For each tick level (string labels as seaborn draws them, e.g. '1.0' for float data, 'False'/'True' for booleans, explicit order with unused levels kept, [''] for univariate input) the denominator is the number of rows that the package classifies at all: rows placed on that tick with a non-null dependent value, including rows of single-valued ('flat') levels. The numerator is the number of those rows classified as an extreme on the requested side, using the package's existing extreme classification, so a value within rounding distance of a level's bound counts as extreme and flat levels never contribute extremes. share = round(numerator / denominator, 3), or None when the denominator is 0."
+        },
+        {
+          "name": "crowded_tails",
+          "signature": "crowded_tails(x=None, y=None, orient=None, order=None, min_count=2)",
+          "returns": "list of tuples (level: str, side: str, count: int), ordered by the level's tick position, with 'low' before 'high' within a level",
+          "behavior": "min_count must be >= 1 (ValueError otherwise). Same orientation rules and numeric requirement as extreme_shares. For every tick level, takes the number of rows classified as low extremes and as high extremes (flat levels and levels without data have zero of each) and emits (level, 'low', n_low) when n_low >= min_count and (level, 'high', n_high) when n_high >= min_count. Ties at a bound, including values that only round to the bound, count toward the same side."
+        },
+        {
+          "name": "extreme_label_map",
+          "signature": "extreme_label_map(x=None, y=None, orient=None, order=None, side=\"both\")",
+          "returns": "dict mapping every tick level label (str) to a list of int row indices; keys inserted in tick order; each list ascending; levels with no matching extremes map to []",
+          "behavior": "side must be 'low', 'high' or 'both' (ValueError otherwise). Same orientation rules and numeric requirement as the other functions. Every tick level seaborn draws becomes a key, including unused levels from an explicit order and the anonymous '' level for univariate input. Each row classified as an extreme on the requested side is appended (0-based positional index) to the list of the tick label it is drawn on; flat rows, interior rows, and rows that are null or not placed on a tick are never included."
+        }
+      ],
+      "requirement": "Add a module that summarises, for each category of a categorical plot, the observations that sit at the low or high end of that category's own value range. It should report each tick level's share of observations that are extremes, list the level/side combinations where several observations pile up at the same end, and give a mapping from every tick label to the row indices of its extreme observations. Tick labels, tick order, orientation, null handling, explicit `order` handling (unused levels kept), the anonymous level used when only one vector is given, and which rows count as extreme must all agree exactly with what the package already reports and what seaborn draws.\n\nCreate the file `seaborn/category_tails.py`, importable as `seaborn.category_tails`, with these functions:\n\n- `extreme_shares(x=None, y=None, orient=None, order=None, side=\"both\")`\n  Behavior: side must be 'low', 'high' or 'both' (ValueError otherwise, checked before data processing). Uses seaborn's orientation rules with a numeric dependent variable required (TypeError otherwise). For each tick level (string labels as seaborn draws them, e.g. '1.0' for float data, 'False'/'True' for booleans, explicit order with unused levels kept, [''] for univariate input) the denominator is the number of rows that the package classifies at all: rows placed on that tick with a non-null dependent value, including rows of single-valued ('flat') levels. The numerator is the number of those rows classified as an extreme on the requested side, using the package's existing extreme classification, so a value within rounding distance of a level's bound counts as extreme and flat levels never contribute extremes. share = round(numerator / denominator, 3), or None when the denominator is 0.\n  Returns: list of tuples (level: str, share: float rounded to 3 places or None), one per tick level, in tick order (position 0 first)\n\n- `crowded_tails(x=None, y=None, orient=None, order=None, min_count=2)`\n  Behavior: min_count must be >= 1 (ValueError otherwise). Same orientation rules and numeric requirement as extreme_shares. For every tick level, takes the number of rows classified as low extremes and as high extremes (flat levels and levels without data have zero of each) and emits (level, 'low', n_low) when n_low >= min_count and (level, 'high', n_high) when n_high >= min_count. Ties at a bound, including values that only round to the bound, count toward the same side.\n  Returns: list of tuples (level: str, side: str, count: int), ordered by the level's tick position, with 'low' before 'high' within a level\n\n- `extreme_label_map(x=None, y=None, orient=None, order=None, side=\"both\")`\n  Behavior: side must be 'low', 'high' or 'both' (ValueError otherwise). Same orientation rules and numeric requirement as the other functions. Every tick level seaborn draws becomes a key, including unused levels from an explicit order and the anonymous '' level for univariate input. Each row classified as an extreme on the requested side is appended (0-based positional index) to the list of the tick label it is drawn on; flat rows, interior rows, and rows that are null or not placed on a tick are never included.\n  Returns: dict mapping every tick level label (str) to a list of int row indices; keys inserted in tick order; each list ascending; levels with no matching extremes map to []",
+      "targets": [
+        {
+          "name": "seaborn._base.infer_orient",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.variable_type",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.categorical_axis_levels",
+          "kind": "self",
+          "callees": [
+            "pandas.Index",
+            "pandas.Series",
+            "seaborn._base.categorical_order",
+            "seaborn._base.infer_orient",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn.category_axes.category_positions",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn.category_axes.categorical_axis_levels"
+          ]
+        },
+        {
+          "name": "seaborn.category_outliers.count_extremes",
+          "kind": "self",
+          "callees": [
+            "seaborn._base.infer_orient",
+            "seaborn.category_axes.categorical_axis_levels",
+            "seaborn.category_axes.category_positions",
+            "seaborn.category_outliers.flag_extremes"
+          ]
+        },
+        {
+          "name": "seaborn.category_outliers.extreme_rows",
+          "kind": "self",
+          "callees": [
+            "seaborn._base.infer_orient",
+            "seaborn.category_axes.categorical_axis_levels",
+            "seaborn.category_axes.category_positions",
+            "seaborn.category_outliers.flag_extremes"
+          ]
+        },
+        {
+          "name": "seaborn.category_outliers.flag_extremes",
+          "kind": "self",
+          "callees": [
+            "seaborn._base.infer_orient",
+            "seaborn.category_axes.category_positions",
+            "seaborn.category_contrasts.value_extents",
+            "seaborn.category_spreads.rescale_within_levels"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/category_outliers.py",
+          "start": 1,
+          "end": 60,
+          "why": "flag_extremes encodes the five-way row classification ('low'/'high'/'inner'/'flat'/None) from rounded rescaled positions, with zero-width levels reported as 'flat' even though they rescale to 0.0; extreme_rows validates side first and returns (tick label, row index) sorted by tick position; count_extremes gives zero counts for flat and empty levels"
+        },
+        {
+          "path": "seaborn/category_spreads.py",
+          "start": 1,
+          "end": 50,
+          "why": "rescale_within_levels rounds to 3 places (so values within 0.05% of a bound become exactly 0.0/1.0) and returns 0.0 for zero-width levels and None for unplaced or null-dependent rows, which defines which rows enter the denominator"
+        },
+        {
+          "path": "seaborn/category_axes.py",
+          "start": 1,
+          "end": 60,
+          "why": "categorical_axis_levels casts levels to str via a pandas Index ('1.0' for floats, 'False'/'True' for bools, explicit order kept including unused levels) and returns [''] for univariate input; category_positions gives None for null/out-of-order rows and position 0 for every row in univariate input"
+        },
+        {
+          "path": "seaborn/category_contrasts.py",
+          "start": 1,
+          "end": 70,
+          "why": "value_extents computes per-level min/max only over positioned rows with non-null float dependent values, returning (None, None) for empty levels; this decides flat vs. ranged levels"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1480,
+          "end": 1580,
+          "why": "variable_type treats all-0/1 data as numeric by default and string data as categorical, which decides whether booleans/ints get sorted levels and which axis is categorical"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1580,
+          "end": 1680,
+          "why": "infer_orient's precedence rules: single vector puts the categorical axis on the missing variable, categorical-vs-numeric picks the non-numeric axis, and both-numeric defaults to 'x'"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1700,
+          "end": 1745,
+          "why": "categorical_order uses first-appearance order for non-numeric data, sorted unique values for numeric data, drops nulls, and returns an explicit order verbatim"
+        }
+      ],
+      "calls": [
+        {
+          "code": "extreme_shares(x=['a', 'a', 'a', 'b', 'b'], y=[1, 2, 3, 5, 5])  # [('a', 0.667), ('b', 0.0)]",
+          "expected": "[('a', 0.667), ('b', 0.0)]"
+        },
+        {
+          "code": "extreme_shares(x=[1.0, 1.0, 2.0, 2.0, 2.0], y=[0.5, 3.0, 4.0, 6.0, 9.0])  # [('1.0', 1.0), ('2.0', 0.667)]",
+          "expected": "[('1.0', 1.0), ('2.0', 0.667)]"
+        },
+        {
+          "code": "extreme_shares(x=['a', 'b', 'a', 'c'], y=[1, 2, 3, 4], order=['c', 'a', 'z'])  # [('c', 0.0), ('a', 1.0), ('z', None)]",
+          "expected": "[('c', 0.0), ('a', 1.0), ('z', None)]"
+        },
+        {
+          "code": "extreme_shares(y=[3, 1, 2, 3])  # [('', 0.75)]",
+          "expected": "[('', 0.75)]"
+        },
+        {
+          "code": "extreme_shares(x=['a', 'a', 'a', 'a'], y=[0.0, 0.3, 500.0, 1000.0], side='low')  # [('a', 0.5)]",
+          "expected": "[('a', 0.5)]"
+        },
+        {
+          "code": "extreme_shares(x=[True, False, True, False, True], y=[1.0, 2.0, 3.0, 2.0, 5.0])  # [('False', 0.0), ('True', 0.667)]",
+          "expected": "[('False', 0.0), ('True', 0.667)]"
+        },
+        {
+          "code": "extreme_shares(x=[1, 5, 3, 2], y=['u', 'u', 'v', 'v'], side='high')  # [('u', 0.5), ('v', 0.5)]",
+          "expected": "[('u', 0.5), ('v', 0.5)]"
+        },
+        {
+          "code": "crowded_tails(x=['p', 'p', 'p', 'q', 'q', 'q'], y=[1, 1, 5, 2, 7, 7])  # [('p', 'low', 2), ('q', 'high', 2)]",
+          "expected": "[('p', 'low', 2), ('q', 'high', 2)]"
+        },
+        {
+          "code": "crowded_tails(x=['p', 'p', 'p', 'q', 'q', 'q'], y=[1, 1, 5, 2, 7, 7], min_count=1)  # [('p', 'low', 2), ('p', 'high', 1), ('q', 'low', 1), ('q', 'high', 2)]",
+          "expected": "[('p', 'low', 2), ('p', 'high', 1), ('q', 'low', 1), ('q', 'high', 2)]"
+        },
+        {
+          "code": "crowded_tails(x=[2, 2, 2, 1, 1], y=[10.0, 10.004, 20.0, 3.0, 3.0])  # [('2', 'low', 2)]",
+          "expected": "[('2', 'low', 2)]"
+        },
+        {
+          "code": "extreme_label_map(x=['b', 'a', 'b', 'a', 'b'], y=[1, 4, 3, 2, 2])  # {'b': [0, 2], 'a': [1, 3]}",
+          "expected": "{'b': [0, 2], 'a': [1, 3]}"
+        },
+        {
+          "code": "extreme_label_map(x=[1, 2, 1, 2], y=[5.0, 1.0, 7.0, 1.0], order=[2, 1, 3])  # {'2': [], '1': [0, 2], '3': []}",
+          "expected": "{'2': [], '1': [0, 2], '3': []}"
+        },
+        {
+          "code": "extreme_label_map(x=[4.0, 9.0, 4.0])  # {'': [0, 1, 2]}",
+          "expected": "{'': [0, 1, 2]}"
+        }
+      ],
+      "evidence": [
+        "seaborn.category_outliers.extreme_rows",
+        "seaborn._base.infer_orient",
+        "seaborn._base.variable_type",
+        "seaborn._base.categorical_order",
+        "seaborn._base.VectorPlotter._assign_variables_wideform"
+      ],
+      "reference": "from seaborn._base import infer_orient\nfrom seaborn.category_axes import categorical_axis_levels, category_positions\nfrom seaborn.category_outliers import count_extremes, extreme_rows, flag_extremes\n\n\ndef extreme_shares(x=None, y=None, orient=None, order=None, side=\"both\"):\n    # extreme_rows validates `side` before touching the data\n    rows = extreme_rows(x, y, orient, order, side)\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    _, levels = categorical_axis_levels(x, y, axis, order)\n    positions = category_positions(x, y, axis, order)\n    flags = flag_extremes(x, y, axis, order)\n    totals = [0] * len(levels)\n    for pos, flag in zip(positions, flags):\n        # None flags mean no rescaled position; 'flat' rows still count\n        if flag is not None:\n            totals[pos] += 1\n    hits = [0] * len(levels)\n    lookup = {level: i for i, level in enumerate(levels)}\n    for level, _ in rows:\n        hits[lookup[level]] += 1\n    return [\n        (level, round(hit / total, 3) if total else None)\n        for level, hit, total in zip(levels, hits, totals)\n    ]\n\n\ndef crowded_tails(x=None, y=None, orient=None, order=None, min_count=2):\n    if min_count < 1:\n        raise ValueError(f\"min_count must be at least 1, got {min_count!r}\")\n    crowded = []\n    for level, n_low, n_high in count_extremes(x, y, orient, order):\n        for side, n in ((\"low\", n_low), (\"high\", n_high)):\n            if n >= min_count:\n                crowded.append((level, side, int(n)))\n    return crowded\n\n\ndef extreme_label_map(x=None, y=None, orient=None, order=None, side=\"both\"):\n    rows = extreme_rows(x, y, orient, order, side)\n    axis = infer_orient(x, y, orient, require_numeric=True)\n    _, levels = categorical_axis_levels(x, y, axis, order)\n    grouped = {level: [] for level in levels}\n    for level, i in rows:\n        grouped[level].append(i)\n    for level in grouped:\n        grouped[level].sort()\n    return grouped\n"
+    }
+  ]
+}

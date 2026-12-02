@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Callable
 
 from bench.author import place_module, render_requirement, write_turn
-from bench.callgraph import Graph, add_module, build_graph, calls_in, candidates
+from bench.callgraph import Graph, add_module, build_graph, calls_in, candidates, neighbors
 from bench.chain import Chain, Turn, save_chain
-from bench.config import (AUTHOR_ATTEMPTS, AUTHOR_MODEL, DATA, HIDDEN_TEST_TIMEOUT_S, PROMPT_VERSION,
+from bench.config import (VENDORED, AUTHOR_ATTEMPTS, AUTHOR_MODEL, DATA, HIDDEN_TEST_TIMEOUT_S, PROMPT_VERSION,
                           TURN_FUNCTIONS, WALK_TRIES)
 from bench.env import require_token, run_in_container
 from bench.llm import ask_json
@@ -109,7 +109,12 @@ def build_chain(repo: Repo, chain_id: str, seed: int, graph: Graph, cands: list[
             for w in range(1, WALK_TRIES + 1):
                 entry = {"chain": chain_id, "turn": k, "walk": w}
                 if turns:
-                    start = rng.choice([f"{turns[-1].module}.{f.name}" for f in turns[-1].functions])
+                    starts = [s for s in (f"{turns[-1].module}.{f.name}" for f in turns[-1].functions)
+                              if any(n not in earlier_nodes for n in neighbors(graph, s))]
+                    if not starts:
+                        log({**entry, "event": "regenerate", "reason": "no_start"})
+                        break
+                    start = rng.choice(starts)
                 else:
                     try:
                         start = start_symbol(graph, cands, taken_starts | tried, rng)
@@ -117,7 +122,7 @@ def build_chain(repo: Repo, chain_id: str, seed: int, graph: Graph, cands: list[
                         log({**entry, "event": "regenerate", "reason": "no_start"})
                         break
                     tried.add(start)
-                pack = walk(graph, start, deps.ask, repo=repo.name, rng=rng, source_of=source_of,
+                pack = walk(graph, start, deps.ask, repo=repo.name, rng=rng, source_of=source_of, exclude=earlier_nodes,
                             round_ctx=f"Round {k} of {TURNS}" + (f"\n## Previous rounds\n{history}" if history else ""))
                 if pack is None:
                     log({**entry, "event": "regenerate", "reason": "walk"})
@@ -218,6 +223,7 @@ def main(argv: list[str] | None = None) -> None:
     root.mkdir(parents=True, exist_ok=True)
     tree = _base_tree(repo)
     graph = build_graph(tree, repo.package)
+    graph.hidden = {q for q, n in graph.nodes.items() if any(n.path.startswith(d + "/") for d in VENDORED.get(repo.name, ()))}
     cands = candidates(graph, tree, repo.package)
 
     def log(entry: dict) -> None:

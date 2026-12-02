@@ -59,6 +59,8 @@ class Graph:
     defs: dict[str, set[str]] = field(default_factory=dict)
     # module -> its import table (name -> dotted targets), for following re-exports
     imports: dict[str, dict[str, set[str]]] = field(default_factory=dict)
+    # nodes never offered as a start symbol or walk step (vendored code); still resolved and scored
+    hidden: set[str] = field(default_factory=set)
 
 
 _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -391,6 +393,8 @@ def candidates(graph: Graph, root: Path, package: str) -> list[str]:
     reexp = _reexported(root, package)
     out = []
     for name, n in graph.nodes.items():
+        if name in graph.hidden:
+            continue
         last = name.rpartition(".")[2]
         if _is_test(n.path) or (last.startswith("__") and last.endswith("__")) or n.n_stmts < 5:
             continue
@@ -405,4 +409,5 @@ def neighbors(graph: Graph, name: str) -> list[str]:
     callers = sorted(c for c, cs in graph.edges.items() if name in cs and c in graph.nodes)
     callees = sorted(c for c in graph.edges.get(name, ()) if c in graph.nodes)
     siblings = [n.name for n in sorted(graph.nodes.values(), key=lambda n: n.start) if n.path == me.path]
-    return list(dict.fromkeys(x for x in [*callers, *callees, *siblings] if x != name))[:MENU_SIZE]
+    return list(dict.fromkeys(x for x in [*callers, *callees, *siblings]
+                              if x != name and x not in graph.hidden))[:MENU_SIZE]

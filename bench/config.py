@@ -41,3 +41,6 @@ NONE_FAIL_RATIO = 0.75
 # the host copy is mounted read-only at the same path under the container's home.
 AGY_CONFIG = Path(os.environ.get("BENCH_AGY_CONFIG", Path.home() / ".gemini" / "antigravity-cli"))
 AGY_CONTAINER_CONFIG = "/root/.gemini/antigravity-cli"
+
+# Vendored third-party copies: never a start symbol or walk step, still counted as repo code when reused
+VENDORED = {"seaborn": ("seaborn/external",)}

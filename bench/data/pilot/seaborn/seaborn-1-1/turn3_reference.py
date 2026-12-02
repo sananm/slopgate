@@ -1,66 +1,70 @@
-import re
-import warnings
-from types import SimpleNamespace
+from colorsys import rgb_to_hls
 
-import numpy as np
 import matplotlib as mpl
 
-from seaborn._core.typing import default, deprecated
-from seaborn.categorical import _CategoricalPlotter, normalize_kwargs
-from seaborn.pointplot_layout import resolved_line_kws
+from seaborn._core.typing import default
+from seaborn.categorical import _CategoricalPlotter
+from seaborn.categorical_colors import palette_line_colors, resolve_line_color
+from seaborn.categorical_edges import limiting_hue_level
 
 
-def errorbar_kws(err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None):
-    kws = {} if err_kws is None else normalize_kwargs(dict(err_kws), mpl.lines.Line2D)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        kws, capsize = _CategoricalPlotter._err_kws_backcompat(None, kws, errcolor, errwidth, capsize)
-    line = dict(resolved_line_kws(scale=scale, plot_kws=plot_kws))
-    kws.setdefault("linewidth", line["linewidth"])
+def explain_linecolor(data, x, y, hue=None, palette=None, color=None,
+                      saturation=0.75, fill=True, linecolor="auto"):
+    automatic = linecolor is None or linecolor is default or (
+        isinstance(linecolor, str) and linecolor in ("auto", "gray")
+    )
+    out = resolve_line_color(
+        data, x, y, hue=hue, palette=palette, color=color,
+        saturation=saturation, fill=fill, linecolor=linecolor,
+    )
+    if not automatic:
+        return ("explicit", None, None)
+    if out is None:
+        return ("none", None, None)
+    gray = round(float(out[0]), 4) + 0.0
+    if hue is not None:
+        level = limiting_hue_level(
+            data, x, y, hue, palette=palette,
+            saturation=saturation, fill=fill,
+        )
+        return ("hue", gray, level)
+    if color is not None:
+        return ("color", gray, None)
+    return ("cycle", gray, None)
+
+
+def rank_palette_edges(palettes, saturation=0.75):
+    ranked = palette_line_colors(palettes, saturation=saturation)
     out = []
-    for key in sorted(kws):
-        val = kws[key]
-        if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):
-            val = round(float(val), 4)
-        out.append((key, val))
-    return out, round(float(capsize), 4)
+    for name, gray in ranked:
+        colors = list(palettes[name])
+        levels = [f"L{i}" for i in range(len(colors))]
+        data = {"cat": levels, "val": list(range(len(levels))), "h": levels}
+        level = limiting_hue_level(
+            data, "cat", "val", "h", palette=colors, hue_order=levels,
+            saturation=saturation, fill=True,
+        )
+        out.append((name, round(float(gray), 4) + 0.0, levels.index(level)))
+    return out
 
 
-def errbar_colors(levels=None, palette=None, color=None, errcolor=default):
-    if levels is None or palette is None:
-        keys = [None] if levels is None else list(levels)
-        lookup = None
-    else:
-        keys = list(levels)
-        if isinstance(palette, dict):
-            lookup = {k: palette[k] for k in keys}
-        else:
-            lookup = dict(zip(keys, palette))
-    if errcolor is default:
-        out = []
-        for k in keys:
-            c = lookup[k] if lookup else color
-            rgb = None if c is None else tuple(round(float(v), 4) for v in mpl.colors.to_rgb(c))
-            out.append((k, rgb))
-        return out
-    is_auto = errcolor is None or (isinstance(errcolor, str) and errcolor in ("auto", "gray"))
-    hue_map = SimpleNamespace(lookup_table=lookup or None)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", FutureWarning)
-        resolved = _CategoricalPlotter._complement_color(None, errcolor, color, hue_map)
-    if is_auto and resolved is not None:
-        resolved = tuple(round(float(v), 4) for v in resolved)
-    return [(k, resolved) for k in keys]
-
-
-def deprecation_report(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0):
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, {})
-        _CategoricalPlotter._err_kws_backcompat(None, {}, errcolor, errwidth, capsize)
+def lightness_margins(data, x, y, hue, palette=None, hue_order=None,
+                      saturation=0.75, fill=True):
+    if hue is None:
+        return []
+    limiting = limiting_hue_level(
+        data, x, y, hue, palette=palette, hue_order=hue_order,
+        saturation=saturation, fill=fill,
+    )
+    if limiting is None:
+        return []
+    p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))
+    p.map_hue(palette=palette, order=hue_order,
+              saturation=saturation if fill else 1)
+    gray = float(p._complement_color("auto", None, p._hue_map)[0])
     out = []
-    for w in caught:
-        match = re.search(r"`(\w+)", str(w.message))
-        name = match.group(1) if match else None
-        out.append((name, w.category.__name__))
+    for level, c in p._hue_map.lookup_table.items():
+        light = rgb_to_hls(*mpl.colors.to_rgb(c))[1]
+        margin = max(0.0, round(.6 * light - gray, 4))
+        out.append((level, margin + 0.0))
     return out

@@ -1,63 +1,73 @@
-import warnings
+from colorsys import rgb_to_hls
 
-import numpy as np
+import matplotlib as mpl
+from matplotlib.figure import Figure
 
-from seaborn._core.typing import default, deprecated
 from seaborn.categorical import _CategoricalPlotter
-from seaborn.pointplot_layout import resolved_line_kws, hue_line_styles
-from seaborn.pointplot_errbars import errorbar_kws, errbar_colors
+from seaborn.categorical_colors import resolve_line_color
+from seaborn.categorical_edges import limiting_hue_level
+from seaborn.categorical_outline import explain_linecolor
+from seaborn.utils import _default_color
 
 
-def hue_point_specs(levels, palette=None, color=None, markers=default, linestyles=default,
-                    scale=deprecated, join=deprecated, plot_kws=None):
-    shared = resolved_line_kws(scale=scale, join=join, plot_kws=plot_kws)
-    styles = hue_line_styles(levels, markers, linestyles, join=join, plot_kws=plot_kws)
-    colors = dict(errbar_colors(levels=levels, palette=palette, color=color))
+def fill_edge_contrast(data, x, y, hue=None, palette=None, color=None,
+                       saturation=0.75, fill=True):
+    line = resolve_line_color(
+        data, x, y, hue=hue, palette=palette, color=color,
+        saturation=saturation, fill=fill, linecolor="auto",
+    )
+    if line is None:
+        return []
+    gray = float(line[0])
+    sat = saturation if fill else 1
+    if hue is None:
+        ax = Figure().subplots()
+        base = _default_color(ax.fill_between, None, color, {}, saturation=sat)
+        fills = [(None, base)]
+    else:
+        p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))
+        p.map_hue(palette=palette, saturation=sat)
+        table = p._hue_map.lookup_table
+        fills = list(table.items()) if table is not None else []
     out = []
-    for level, marker, linestyle in styles:
-        props = dict(shared)
-        props["marker"] = marker
-        props["linestyle"] = linestyle
-        rgb = colors.get(level)
-        if rgb is not None:
-            props["color"] = rgb
-        out.append((level, tuple(sorted(props.items()))))
+    for key, c in fills:
+        light = float(rgb_to_hls(*mpl.colors.to_rgb(c))[1])
+        out.append((key, round(light, 4) + 0.0, round(light - gray, 4) + 0.0))
     return out
 
 
-def errbar_specs(levels, palette=None, color=None, err_kws=None, errcolor=None,
-                 errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None):
-    auto = isinstance(errcolor, str) and errcolor in ("auto", "gray")
-    kws, cap = errorbar_kws(
-        err_kws=err_kws, errcolor=None if auto else errcolor, errwidth=errwidth,
-        capsize=capsize, scale=scale, plot_kws=plot_kws,
-    )
-    base = dict(kws)
-    fills = errbar_colors(levels=levels, palette=palette, color=color,
-                          errcolor="auto" if auto else default)
-    specs = []
-    for level, rgb in fills:
-        props = dict(base)
-        if rgb is not None:
-            props.setdefault("color", rgb)
-        specs.append((level, tuple(sorted(props.items()))))
-    return cap, specs
+def group_linecolor_specs(data, x, y, specs):
+    groups = {}
+    for i, spec in enumerate(specs):
+        bad = {"data", "x", "y"} & set(spec)
+        if bad:
+            raise ValueError(f"spec {i} may not set {sorted(bad)}")
+        source, _, _ = explain_linecolor(data, x, y, **spec)
+        groups.setdefault(source, []).append(i)
+    return {k: sorted(groups[k]) for k in sorted(groups)}
 
 
-def modern_kwargs(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0):
-    line = {}
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, line)
-        err, cap = _CategoricalPlotter._err_kws_backcompat(None, {}, errcolor, errwidth, capsize)
-    result = {}
-    for name, src in (("plot_kws", line), ("err_kws", err)):
-        clean = {}
-        for key in sorted(src):
-            val = src[key]
-            if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):
-                val = round(float(val), 4)
-            clean[key] = val
-        result[name] = clean
-    result["capsize"] = round(float(cap), 4)
-    return result
+def outline_succession(data, x, y, hue, palette=None, hue_order=None,
+                       saturation=0.75, fill=True):
+    if hue is None:
+        return []
+    p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))
+    p.map_hue(palette=palette, order=hue_order,
+              saturation=saturation if fill else 1)
+    table = p._hue_map.lookup_table
+    if table is None:
+        return []
+    remaining = {k: mpl.colors.to_rgb(v) for k, v in table.items()}
+    out = []
+    while remaining:
+        levels = list(remaining)
+        sub = {"c": list(range(len(levels))), "v": list(range(len(levels))),
+               "h": levels}
+        level = limiting_hue_level(
+            sub, "c", "v", "h", palette=dict(remaining), hue_order=levels,
+            saturation=1, fill=True,
+        )
+        light = rgb_to_hls(*remaining[level])[1]
+        out.append((level, round(float(.6 * light), 4) + 0.0))
+        del remaining[level]
+    return out

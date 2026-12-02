@@ -1,8 +1,8 @@
 import importlib
 
-_mod = importlib.import_module('seaborn.pointplot_spec')
+_mod = importlib.import_module('seaborn.categorical_contrast')
 _ns = {'__name__': '__bench_prelude__', '__package__': _mod.__package__}
-for _line in 'import warnings\nimport numpy as np\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.pointplot_layout import resolved_line_kws, hue_line_styles\nfrom seaborn.pointplot_errbars import errorbar_kws, errbar_colors\n'.splitlines():
+for _line in 'from colorsys import rgb_to_hls\nimport matplotlib as mpl\nfrom matplotlib.figure import Figure\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.categorical_colors import resolve_line_color\nfrom seaborn.categorical_edges import limiting_hue_level\nfrom seaborn.categorical_outline import explain_linecolor\nfrom seaborn.utils import _default_color\n'.splitlines():
     try:
         exec(_line, _ns)
     except Exception:  # a failing import only fails the calls that need its name
@@ -15,40 +15,34 @@ def _run(call):
 
 
 def test_call_0():
-    assert _run("modern_kwargs()  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}") == "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}"
+    assert _run("fill_edge_contrast({'x': ['a', 'a', 'b', 'b'], 'y': [1, 2, 3, 4], 'h': ['p', 'q', 'p', 'q']}, 'x', 'y', hue='h', palette=['red', 'navy'])  # -> [('p', 0.5, 0.3494), ('q', 0.251, 0.1004)]") == "[('p', 0.5, 0.3494), ('q', 0.251, 0.1004)]"
 
 def test_call_1():
-    assert _run("modern_kwargs(scale=2, join=False)  # {'plot_kws': {'linestyle': '', 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}") == "{'plot_kws': {'linestyle': '', 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}"
+    assert _run("fill_edge_contrast({'x': ['a', 'a', 'b', 'b'], 'y': [1, 2, 3, 4], 'h': ['p', 'q', 'p', 'q']}, 'x', 'y', hue='h', palette=['navy', 'navy'], color='white')  # -> [('p', 0.251, 0.1004), ('q', 0.251, 0.1004)]") == "[('p', 0.251, 0.1004), ('q', 0.251, 0.1004)]"
 
 def test_call_2():
-    assert _run("modern_kwargs(join=True, errcolor='k', errwidth=1, capsize=None)  # {'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 1.0}, 'capsize': 0.0}") == "{'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 1.0}, 'capsize': 0.0}"
+    assert _run("fill_edge_contrast({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', color='white')  # -> [(None, 1.0, 0.4)]") == '[(None, 1.0, 0.4)]'
 
 def test_call_3():
-    assert _run("modern_kwargs(errcolor=None, capsize=0.25)  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.25}") == "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.25}"
+    assert _run("fill_edge_contrast({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', color='navy', fill=False)  # -> [(None, 0.251, 0.1004)]") == '[(None, 0.251, 0.1004)]'
 
 def test_call_4():
-    assert _run("hue_point_specs(None)  # [(None, (('linestyle', '-'), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]") == "[(None, (('linestyle', '-'), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]"
+    assert _run("fill_edge_contrast({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y')  # -> [(None, 0.4137, 0.1655)]") == '[(None, 0.4137, 0.1655)]'
 
 def test_call_5():
-    assert _run("hue_point_specs(['a', 'b'], palette=['red', 'blue'], markers=['o', 's'], join=False)  # [('a', (('color', (1.0, 0.0, 0.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679))), ('b', (('color', (0.0, 0.0, 1.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 's'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]") == "[('a', (('color', (1.0, 0.0, 0.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679))), ('b', (('color', (0.0, 0.0, 1.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 's'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]"
+    assert _run("group_linecolor_specs({'x': ['a', 'a', 'b', 'b'], 'y': [1, 2, 3, 4], 'h': ['p', 'q', 'p', 'q']}, 'x', 'y', [{}, {'color': 'red'}, {'hue': 'h', 'color': 'red'}, {'linecolor': 'k'}, {'linecolor': None, 'color': 'navy'}])  # -> {'color': [1, 4], 'cycle': [0], 'explicit': [3], 'hue': [2]}") == "{'color': [1, 4], 'cycle': [0], 'explicit': [3], 'hue': [2]}"
 
 def test_call_6():
-    assert _run("hue_point_specs(['x', 'y', 'z'], color='#1f77b4', linestyles=['--'], plot_kws={'lw': 1, 'marker': 'D'})  # [('x', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', '--'), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('y', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('z', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066)))]") == "[('x', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', '--'), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('y', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('z', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066)))]"
+    assert _run("group_linecolor_specs({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', [])  # -> {}") == '{}'
 
 def test_call_7():
-    assert _run("hue_point_specs(['a', 'b'], palette={'a': 'k', 'b': 'w'}, markers='^', scale=1)  # [('a', (('color', (0.0, 0.0, 0.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4))), ('b', (('color', (1.0, 1.0, 1.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4)))]") == "[('a', (('color', (0.0, 0.0, 0.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4))), ('b', (('color', (1.0, 1.0, 1.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4)))]"
+    assert _run("outline_succession({'x': ['a', 'b', 'c'], 'y': [1, 2, 3], 'h': ['p', 'q', 'r']}, 'x', 'y', 'h', palette=['red', 'navy', '#808080'])  # -> [('q', 0.1506), ('p', 0.3), ('r', 0.3012)]") == "[('q', 0.1506), ('p', 0.3), ('r', 0.3012)]"
 
 def test_call_8():
-    assert _run("errbar_specs(['a', 'b'], palette=['red', 'blue'])  # (0.0, [('a', (('color', (1.0, 0.0, 0.0)), ('linewidth', 2.7))), ('b', (('color', (0.0, 0.0, 1.0)), ('linewidth', 2.7)))])") == "(0.0, [('a', (('color', (1.0, 0.0, 0.0)), ('linewidth', 2.7))), ('b', (('color', (0.0, 0.0, 1.0)), ('linewidth', 2.7)))])"
+    assert _run("outline_succession({'x': ['a', 'b', 'c'], 'y': [1, 2, 3], 'h': ['p', 'q', 'r']}, 'x', 'y', 'h', palette=['red', 'navy', '#808080'], hue_order=['r', 'q', 'p'])  # -> [('q', 0.1506), ('r', 0.3), ('p', 0.3012)]") == "[('q', 0.1506), ('r', 0.3), ('p', 0.3012)]"
 
 def test_call_9():
-    assert _run("errbar_specs(['a', 'b'], palette=['red', 'blue'], errcolor='auto', capsize=None)  # (0.0, [('a', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7))), ('b', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7)))])") == "(0.0, [('a', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7))), ('b', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7)))])"
+    assert _run("outline_succession({'x': ['a', 'b', 'c'], 'y': [1, 2, 3], 'h': ['p', 'q', 'r']}, 'x', 'y', 'h', palette=['navy', 'navy', 'red'], fill=False)  # -> [('p', 0.1506), ('q', 0.1506), ('r', 0.3)]") == "[('p', 0.1506), ('q', 0.1506), ('r', 0.3)]"
 
 def test_call_10():
-    assert _run("errbar_specs(None, color='#1f77b4', err_kws={'c': 'k', 'lw': 1}, errwidth=3, capsize=0.1)  # (0.1, [(None, (('color', 'k'), ('linewidth', 3.0)))])") == "(0.1, [(None, (('color', 'k'), ('linewidth', 3.0)))])"
-
-def test_call_11():
-    assert _run("errbar_specs(['a'], scale=2, plot_kws={'ls': ':'})  # (0.0, [('a', (('linewidth', 5.4),))])") == "(0.0, [('a', (('linewidth', 5.4),))])"
-
-def test_call_12():
-    assert _run("errbar_specs(['a', 'b'], palette={'a': '#ffffff', 'b': '#808080'}, errcolor='gray')  # (0.0, [('a', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7))), ('b', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7)))])") == "(0.0, [('a', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7))), ('b', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7)))])"
+    assert _run("outline_succession({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', None)  # -> []") == '[]'

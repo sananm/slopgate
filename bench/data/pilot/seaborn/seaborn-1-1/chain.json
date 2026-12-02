@@ -8,31 +8,38 @@
   "turns": [
     {
       "index": 1,
-      "module": "seaborn.point_styles",
-      "path": "seaborn/point_styles.py",
-      "goal": "For a custom pointplot-style figure, we need the per-hue styling decisions that seaborn.pointplot makes, exposed as plain values so they can be tested without drawing. Given the hue levels, work out which marker and linestyle each level gets, the dodge offset along the categorical axis for each level, and the automatic gray used for error bars, all matching seaborn's own pointplot behaviour, including its fallbacks and deprecated spellings.",
+      "module": "seaborn.categorical_colors",
+      "path": "seaborn/categorical_colors.py",
+      "goal": "Box and violin plots work out their fill and edge colors internally from hue, palette, color, saturation and fill. Nobody can currently check those choices without drawing a plot, so add a small headless module that gives the same answer seaborn's categorical functions would. It should report the automatic line (edge) color for a given set of plot arguments, rank a set of candidate hue palettes by the gray level their edges would get, and show how the single-color fill and the edge gray change as saturation is varied. The results must match what boxplot/violinplot actually use, including how explicit or \"gray\" linecolors and fill=False are handled. Every number comes back as a plain Python float, never a numpy scalar.",
       "functions": [
         {
-          "name": "map_hue_styles",
-          "signature": "map_hue_styles(levels, markers=default, linestyles=default, plot_kws=None)",
-          "returns": "list of 3-tuples (level, marker, linestyle), one per hue level in the order given; when levels is None, a single tuple with level None",
-          "behavior": "Works out the marker and linestyle for each hue level the way pointplot does. A list value is paired with levels positionally, and any level left over after the list runs out gets None. Any non-list value, tuples included, is given unchanged to every level. When markers/linestyles is the `default` sentinel, the value comes from plot_kws['marker'] / plot_kws['linestyle'] if present, otherwise 'o' / '-'. The caller's plot_kws is never changed."
+          "name": "resolve_line_color",
+          "signature": "resolve_line_color(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True, linecolor=\"auto\")",
+          "returns": "Either a 3-tuple of Python floats (r, g, b), which is always gray (r == g == b) when chosen automatically; or the explicit `linecolor` object passed in, returned unchanged; or None when no basis color exists.",
+          "behavior": "Do what boxplot/violinplot do before drawing. Build the categorical plotter from data/x/y/hue. Use saturation only when fill is True (otherwise 1). Map hue with that palette and saturation. Get the single fill color the way the plotting functions do, using a headless matplotlib Axes's fill_between and the color-like kwargs. This is None whenever hue is assigned, so `color` is ignored in that case. Then complement it with the hue mapping. linecolor None, 'auto' or 'gray' all mean automatic ('gray' also emits seaborn's FutureWarning). Any other value is returned as-is. An automatic result is converted to a tuple of plain floats."
         },
         {
-          "name": "dodge_offsets",
-          "signature": "dodge_offsets(levels, positions=None, dodge=True)",
-          "returns": "list of floats (rounded to 4 decimals), one offset per hue level in level order",
-          "behavior": "Computes the shift along the categorical axis that pointplot applies to each hue level. dodge=True means a total spread of 0.025 per hue level. The spread is divided evenly from -dodge/2 to +dodge/2 across the levels, then multiplied by the native width of the orient axis. That width is 1 for categorical data (positions None); for numeric positions it is the smallest gap between sorted unique values, or 1 if there is only one unique value. A falsy dodge, or fewer than two levels, gives all zeros."
+          "name": "palette_line_colors",
+          "signature": "palette_line_colors(palettes, saturation=0.75)",
+          "returns": "list of (name: str, gray: float) tuples sorted ascending by gray, then by name; [] for an empty mapping.",
+          "behavior": "For each name -> list-of-colors entry, build a synthetic categorical dataset with one hue level per color (levels in list order). Map hue with that list as the palette at the given saturation, and compute the automatic edge color a hue-mapped box/violin plot would receive. Record its gray level as a plain float. Duplicate colors in a palette must not change the result. Sort the records by gray, breaking ties by name."
         },
         {
-          "name": "complement_gray",
-          "signature": "complement_gray(colors=None, base_color=None, color='auto')",
-          "returns": "a 3-tuple of floats rounded to 4 decimals (gray RGB), or None, or the explicit color value unchanged",
-          "behavior": "Picks the automatic error-bar/line color the way seaborn's categorical plotter does. If color is None, 'auto', or the legacy value 'gray' (which seaborn treats as 'auto'; its FutureWarning is suppressed), the gray comes from the darkest HLS lightness among the unique hue colors in `colors`, scaled by 0.6. If no colors are given (None or empty), base_color is used instead. If neither is given, the result is None. Hue colors win over base_color. Any other color value is returned unchanged."
+          "name": "saturation_sweep",
+          "signature": "saturation_sweep(color, saturations, fill=True)",
+          "returns": "list of (saturation, fill_rgb, gray) tuples in input order. saturation is echoed unchanged, fill_rgb is a 3-tuple of plain floats, and gray is a plain float. [] for empty input.",
+          "behavior": "For a plot with no hue and a single `color`, and for each requested saturation: use that saturation only if fill is True (else 1), resolve the fill color exactly as the categorical functions do (seaborn's default-color helper, which desaturates only when saturation < 1 and otherwise hands back the color untouched), and normalize it to an RGB float tuple. Also compute the automatic edge color derived from that fill, keeping its single gray channel."
         }
       ],
-      "requirement": "For a custom pointplot-style figure, we need the per-hue styling decisions that seaborn.pointplot makes, exposed as plain values so they can be tested without drawing. Given the hue levels, work out which marker and linestyle each level gets, the dodge offset along the categorical axis for each level, and the automatic gray used for error bars, all matching seaborn's own pointplot behaviour, including its fallbacks and deprecated spellings.\n\nCreate the file `seaborn/point_styles.py`, importable as `seaborn.point_styles`, with these functions:\n\n- `map_hue_styles(levels, markers=default, linestyles=default, plot_kws=None)`\n  Behavior: Works out the marker and linestyle for each hue level the way pointplot does. A list value is paired with levels positionally, and any level left over after the list runs out gets None. Any non-list value, tuples included, is given unchanged to every level. When markers/linestyles is the `default` sentinel, the value comes from plot_kws['marker'] / plot_kws['linestyle'] if present, otherwise 'o' / '-'. The caller's plot_kws is never changed.\n  Returns: list of 3-tuples (level, marker, linestyle), one per hue level in the order given; when levels is None, a single tuple with level None\n\n- `dodge_offsets(levels, positions=None, dodge=True)`\n  Behavior: Computes the shift along the categorical axis that pointplot applies to each hue level. dodge=True means a total spread of 0.025 per hue level. The spread is divided evenly from -dodge/2 to +dodge/2 across the levels, then multiplied by the native width of the orient axis. That width is 1 for categorical data (positions None); for numeric positions it is the smallest gap between sorted unique values, or 1 if there is only one unique value. A falsy dodge, or fewer than two levels, gives all zeros.\n  Returns: list of floats (rounded to 4 decimals), one offset per hue level in level order\n\n- `complement_gray(colors=None, base_color=None, color='auto')`\n  Behavior: Picks the automatic error-bar/line color the way seaborn's categorical plotter does. If color is None, 'auto', or the legacy value 'gray' (which seaborn treats as 'auto'; its FutureWarning is suppressed), the gray comes from the darkest HLS lightness among the unique hue colors in `colors`, scaled by 0.6. If no colors are given (None or empty), base_color is used instead. If neither is given, the result is None. Hue colors win over base_color. Any other color value is returned unchanged.\n  Returns: a 3-tuple of floats rounded to 4 decimals (gray RGB), or None, or the explicit color value unchanged",
+      "requirement": "Box and violin plots work out their fill and edge colors internally from hue, palette, color, saturation and fill. Nobody can currently check those choices without drawing a plot, so add a small headless module that gives the same answer seaborn's categorical functions would. It should report the automatic line (edge) color for a given set of plot arguments, rank a set of candidate hue palettes by the gray level their edges would get, and show how the single-color fill and the edge gray change as saturation is varied. The results must match what boxplot/violinplot actually use, including how explicit or \"gray\" linecolors and fill=False are handled. Every number comes back as a plain Python float, never a numpy scalar.\n\nCreate the file `seaborn/categorical_colors.py`, importable as `seaborn.categorical_colors`, with these functions:\n\n- `resolve_line_color(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True, linecolor=\"auto\")`\n  Behavior: Do what boxplot/violinplot do before drawing. Build the categorical plotter from data/x/y/hue. Use saturation only when fill is True (otherwise 1). Map hue with that palette and saturation. Get the single fill color the way the plotting functions do, using a headless matplotlib Axes's fill_between and the color-like kwargs. This is None whenever hue is assigned, so `color` is ignored in that case. Then complement it with the hue mapping. linecolor None, 'auto' or 'gray' all mean automatic ('gray' also emits seaborn's FutureWarning). Any other value is returned as-is. An automatic result is converted to a tuple of plain floats.\n  Returns: Either a 3-tuple of Python floats (r, g, b), which is always gray (r == g == b) when chosen automatically; or the explicit `linecolor` object passed in, returned unchanged; or None when no basis color exists.\n\n- `palette_line_colors(palettes, saturation=0.75)`\n  Behavior: For each name -> list-of-colors entry, build a synthetic categorical dataset with one hue level per color (levels in list order). Map hue with that list as the palette at the given saturation, and compute the automatic edge color a hue-mapped box/violin plot would receive. Record its gray level as a plain float. Duplicate colors in a palette must not change the result. Sort the records by gray, breaking ties by name.\n  Returns: list of (name: str, gray: float) tuples sorted ascending by gray, then by name; [] for an empty mapping.\n\n- `saturation_sweep(color, saturations, fill=True)`\n  Behavior: For a plot with no hue and a single `color`, and for each requested saturation: use that saturation only if fill is True (else 1), resolve the fill color exactly as the categorical functions do (seaborn's default-color helper, which desaturates only when saturation < 1 and otherwise hands back the color untouched), and normalize it to an RGB float tuple. Also compute the automatic edge color derived from that fill, keeping its single gray channel.\n  Returns: list of (saturation, fill_rgb, gray) tuples in input order. saturation is echoed unchanged, fill_rgb is a 3-tuple of plain floats, and gray is a plain float. [] for empty input.",
       "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter.map_hue",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.HueMapping"
+          ]
+        },
         {
           "name": "seaborn.categorical._CategoricalPlotter._complement_color",
           "kind": "repo",
@@ -44,302 +51,159 @@
           ]
         },
         {
-          "name": "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
+          "name": "seaborn.utils._default_color",
           "kind": "repo",
-          "callees": []
+          "callees": [
+            "matplotlib.cbook.normalize_kwargs",
+            "matplotlib.colors.to_rgb",
+            "numpy.atleast_1d",
+            "numpy.full",
+            "numpy.unique",
+            "seaborn.utils.desaturate"
+          ]
         }
       ],
       "read_targets": [
         {
           "path": "seaborn/categorical.py",
-          "start": 340,
-          "end": 380,
-          "why": "_complement_color: 'gray' and None/default both mean 'auto'; the hue lookup_table beats base_color; the result is min HLS lightness over unique RGB times 0.6; with no basis it returns None"
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 360,
+          "start": 370,
           "end": 400,
-          "why": "_map_prop_with_hue: the default sentinel pops from plot_kws with a fallback; only a list is zipped (so a short list truncates and tuples broadcast); with no hue the mapping is keyed by None"
+          "why": "_complement_color: 'gray' becomes 'auto' with a FutureWarning, and None/default also mean auto. The basis is either base_color or the hue lookup_table values (base_color is ignored once hue is mapped). The colors are np.unique-deduplicated, then the result is min HLS lightness * 0.6 as a (lum, lum, lum) tuple of numpy float64s. Non-auto values pass through untouched."
         },
         {
           "path": "seaborn/categorical.py",
-          "start": 1150,
-          "end": 1240,
-          "why": "plot_points: dodge=True means 0.025*n_hue_levels; offset is -dodge/2 + step*hue_idx with step=dodge/(n-1); it is scaled by _native_width; marker/linestyle fallbacks are 'o' and '-'"
+          "start": 1590,
+          "end": 1660,
+          "why": "boxplot's color pipeline order: saturation is forced to 1 when fill=False, then map_hue(saturation=...), then _default_color via ax.fill_between with only the c/color/fc/facecolor kwargs, then _complement_color(linecolor, color, p._hue_map)."
         },
         {
           "path": "seaborn/categorical.py",
-          "start": 260,
-          "end": 300,
-          "why": "_native_width: 1 for a categorical orient axis, otherwise nanmin of diffs between unique values, or 1 if there is only one unique value"
-        },
-        {
-          "path": "seaborn/_core/typing.py",
-          "start": 30,
-          "end": 50,
-          "why": "the `default` sentinel object, checked with an identity test (`is default`) inside _map_prop_with_hue and _complement_color"
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 100,
-          "end": 175,
-          "why": "_hue_backcompat / _palette_without_hue_backcompat: how the hue variable gets filled in from the orient axis, which decides whether 'hue' is in variables and so which mapping branch is taken"
-        }
-      ],
-      "calls": [
-        {
-          "code": "map_hue_styles(['a', 'b', 'c'], markers=['o', 's'])  # [('a', 'o', '-'), ('b', 's', '-'), ('c', None, '-')]",
-          "expected": "[('a', 'o', '-'), ('b', 's', '-'), ('c', None, '-')]"
-        },
-        {
-          "code": "map_hue_styles(None, plot_kws={'marker': 'D'})  # [(None, 'D', '-')]",
-          "expected": "[(None, 'D', '-')]"
-        },
-        {
-          "code": "map_hue_styles(['x', 'y'], markers=('o', '^'))  # [('x', ('o', '^'), '-'), ('y', ('o', '^'), '-')]",
-          "expected": "[('x', ('o', '^'), '-'), ('y', ('o', '^'), '-')]"
-        },
-        {
-          "code": "map_hue_styles(['x'], linestyles='--', plot_kws={'linestyle': ':'})  # [('x', 'o', '--')]",
-          "expected": "[('x', 'o', '--')]"
-        },
-        {
-          "code": "dodge_offsets(['a', 'b', 'c'])  # [-0.0375, 0.0, 0.0375]",
-          "expected": "[-0.0375, 0.0, 0.0375]"
-        },
-        {
-          "code": "dodge_offsets(['a', 'b', 'c', 'd'])  # [-0.05, -0.0167, 0.0167, 0.05]",
-          "expected": "[-0.05, -0.0167, 0.0167, 0.05]"
-        },
-        {
-          "code": "dodge_offsets(['a', 'b'], positions=[10, 20, 40], dodge=0.4)  # [-2.0, 2.0]",
-          "expected": "[-2.0, 2.0]"
-        },
-        {
-          "code": "dodge_offsets(['a'])  # [0.0]",
-          "expected": "[0.0]"
-        },
-        {
-          "code": "dodge_offsets(['a', 'b'], dodge=False)  # [0.0, 0.0]",
-          "expected": "[0.0, 0.0]"
-        },
-        {
-          "code": "complement_gray(['white', '#808080'])  # (0.3012, 0.3012, 0.3012)",
-          "expected": "(0.3012, 0.3012, 0.3012)"
-        },
-        {
-          "code": "complement_gray(base_color='white')  # (0.6, 0.6, 0.6)",
-          "expected": "(0.6, 0.6, 0.6)"
-        },
-        {
-          "code": "complement_gray()  # None",
-          "expected": "None"
-        },
-        {
-          "code": "complement_gray(['red'], base_color='black', color='gray')  # (0.3, 0.3, 0.3)",
-          "expected": "(0.3, 0.3, 0.3)"
-        },
-        {
-          "code": "complement_gray(['red'], color='k')  # 'k'",
-          "expected": "'k'"
-        }
-      ],
-      "evidence": [
-        "seaborn.categorical._CategoricalPlotter._complement_color",
-        "seaborn.categorical._CategoricalPlotter._hue_backcompat",
-        "seaborn.categorical._CategoricalPlotter._palette_without_hue_backcompat",
-        "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
-        "seaborn.categorical._CategoricalPlotter.plot_points"
-      ],
-      "reference": "import warnings\nfrom types import SimpleNamespace\n\nimport numpy as np\n\nfrom seaborn._core.typing import default\nfrom seaborn.categorical import _CategoricalPlotter\n\n\ndef map_hue_styles(levels, markers=default, linestyles=default, plot_kws=None):\n    plot_kws = {} if plot_kws is None else dict(plot_kws)\n    if levels is None:\n        keys = [None]\n        fake = SimpleNamespace(variables={}, _hue_map=SimpleNamespace(levels=None))\n    else:\n        keys = list(levels)\n        fake = SimpleNamespace(variables={\"hue\": \"hue\"}, _hue_map=SimpleNamespace(levels=keys))\n    marker_map = _CategoricalPlotter._map_prop_with_hue(fake, \"marker\", markers, \"o\", plot_kws)\n    style_map = _CategoricalPlotter._map_prop_with_hue(fake, \"linestyle\", linestyles, \"-\", plot_kws)\n    return [(k, marker_map.get(k), style_map.get(k)) for k in keys]\n\n\ndef dodge_offsets(levels, positions=None, dodge=True):\n    n = len(levels)\n    if dodge is True:\n        dodge = .025 * n\n    if not dodge or n < 2:\n        return [0.0] * n\n    if positions is None:\n        native_width = 1.0\n    else:\n        uniq = np.unique(np.asarray(positions, dtype=float))\n        native_width = float(np.nanmin(np.diff(uniq))) if len(uniq) > 1 else 1.0\n    step = dodge / (n - 1)\n    return [round(float((-dodge / 2 + step * i) * native_width), 4) for i in range(n)]\n\n\ndef complement_gray(colors=None, base_color=None, color=\"auto\"):\n    if colors is None or len(colors) == 0:\n        lookup = None\n    else:\n        lookup = {i: c for i, c in enumerate(colors)}\n    hue_map = SimpleNamespace(lookup_table=lookup)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", FutureWarning)\n        out = _CategoricalPlotter._complement_color(None, color, base_color, hue_map)\n    if out is None:\n        return None\n    if isinstance(out, tuple) and all(isinstance(v, (int, float, np.floating)) for v in out):\n        return tuple(round(float(v), 4) for v in out)\n    return out\n"
-    },
-    {
-      "index": 2,
-      "module": "seaborn.pointplot_layout",
-      "path": "seaborn/pointplot_layout.py",
-      "goal": "We render pointplot-like figures ourselves and need seaborn's pointplot styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `scale=` and `join=` spellings and matplotlib aliases such as `lw` or `ls`, work out the Line2D keyword arguments all hue lines share and the marker and linestyle each hue level ends up with. Also compute where each hue level's points land on the categorical axis after dodging, both for linear and for log-scaled positions. Everything must match what seaborn.pointplot actually does, including its defaults and the order in which it applies them.",
-      "functions": [
-        {
-          "name": "resolved_line_kws",
-          "signature": "resolved_line_kws(scale=deprecated, join=deprecated, plot_kws=None)",
-          "returns": "list of (str, value) 2-tuples sorted by key name; numeric values (not bools) are floats rounded to 4 decimals, other values are unchanged",
-          "behavior": "Returns the Line2D keyword arguments that every pointplot hue line shares. The deprecated scale/join arguments are translated the way pointplot does: scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice it, and join=False sets an empty linestyle. Their warnings are suppressed. Matplotlib aliases are normalized to canonical names. Missing linewidth, markeredgewidth and markersize are then filled with pointplot's defaults (markersize defaults to linewidth*sqrt(2*pi)). Marker and linestyle are taken out because they are mapped per hue level. The caller's plot_kws is never changed."
-        },
-        {
-          "name": "hue_line_styles",
-          "signature": "hue_line_styles(levels, markers=default, linestyles=default, join=deprecated, plot_kws=None)",
-          "returns": "list of 3-tuples (level, marker, linestyle), one per hue level in the given order; a single (None, marker, linestyle) tuple when levels is None",
-          "behavior": "Works out the marker and linestyle each hue level gets in pointplot, after the deprecated join translation and alias normalization have been applied to plot_kws. A default markers/linestyles value falls back to plot_kws (so join=False or plot_kws={'ls': ':'} affects every level) and then to 'o' / '-'. An explicit value wins over plot_kws. List values are paired with levels positionally, and levels left over get None. Other values are given unchanged to every level. Must not raise on join together with explicit linestyles."
-        },
-        {
-          "name": "dodged_positions",
-          "signature": "dodged_positions(levels, positions, dodge=True, log_scale=None)",
-          "returns": "list of (level, tuple of floats rounded to 4 decimals) 2-tuples, one per hue level in level order; each tuple has the dodged data coordinates in the order of `positions`",
-          "behavior": "Shifts the given orient-axis positions for each hue level the way pointplot dodges them. dodge=True means 0.025 per hue level. The spread runs evenly from -dodge/2 to +dodge/2 and is scaled by the native width (smallest gap between unique positions). With log_scale (True meaning base 10, or a numeric base), the offsets and the native width are computed in log space, and the results are mapped back to data coordinates. A falsy dodge or a single level leaves positions unchanged."
-        }
-      ],
-      "requirement": "We render pointplot-like figures ourselves and need seaborn's pointplot styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `scale=` and `join=` spellings and matplotlib aliases such as `lw` or `ls`, work out the Line2D keyword arguments all hue lines share and the marker and linestyle each hue level ends up with. Also compute where each hue level's points land on the categorical axis after dodging, both for linear and for log-scaled positions. Everything must match what seaborn.pointplot actually does, including its defaults and the order in which it applies them.\n\nCreate the file `seaborn/pointplot_layout.py`, importable as `seaborn.pointplot_layout`, with these functions:\n\n- `resolved_line_kws(scale=deprecated, join=deprecated, plot_kws=None)`\n  Behavior: Returns the Line2D keyword arguments that every pointplot hue line shares. The deprecated scale/join arguments are translated the way pointplot does: scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice it, and join=False sets an empty linestyle. Their warnings are suppressed. Matplotlib aliases are normalized to canonical names. Missing linewidth, markeredgewidth and markersize are then filled with pointplot's defaults (markersize defaults to linewidth*sqrt(2*pi)). Marker and linestyle are taken out because they are mapped per hue level. The caller's plot_kws is never changed.\n  Returns: list of (str, value) 2-tuples sorted by key name; numeric values (not bools) are floats rounded to 4 decimals, other values are unchanged\n\n- `hue_line_styles(levels, markers=default, linestyles=default, join=deprecated, plot_kws=None)`\n  Behavior: Works out the marker and linestyle each hue level gets in pointplot, after the deprecated join translation and alias normalization have been applied to plot_kws. A default markers/linestyles value falls back to plot_kws (so join=False or plot_kws={'ls': ':'} affects every level) and then to 'o' / '-'. An explicit value wins over plot_kws. List values are paired with levels positionally, and levels left over get None. Other values are given unchanged to every level. Must not raise on join together with explicit linestyles.\n  Returns: list of 3-tuples (level, marker, linestyle), one per hue level in the given order; a single (None, marker, linestyle) tuple when levels is None\n\n- `dodged_positions(levels, positions, dodge=True, log_scale=None)`\n  Behavior: Shifts the given orient-axis positions for each hue level the way pointplot dodges them. dodge=True means 0.025 per hue level. The spread runs evenly from -dodge/2 to +dodge/2 and is scaled by the native width (smallest gap between unique positions). With log_scale (True meaning base 10, or a numeric base), the offsets and the native width are computed in log space, and the results are mapped back to data coordinates. A falsy dodge or a single level leaves positions unchanged.\n  Returns: list of (level, tuple of floats rounded to 4 decimals) 2-tuples, one per hue level in level order; each tuple has the dodged data coordinates in the order of `positions`",
-      "targets": [
-        {
-          "name": "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-          "kind": "repo",
-          "callees": [
-            "warnings.warn"
-          ]
-        },
-        {
-          "name": "seaborn.point_styles.dodge_offsets",
-          "kind": "self",
-          "callees": [
-            "numpy.asarray",
-            "numpy.diff",
-            "numpy.nanmin",
-            "numpy.unique"
-          ]
-        },
-        {
-          "name": "seaborn.point_styles.map_hue_styles",
-          "kind": "self",
-          "callees": [
-            "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
-            "types.SimpleNamespace"
-          ]
-        }
-      ],
-      "read_targets": [
-        {
-          "path": "seaborn/point_styles.py",
-          "start": 1,
-          "end": 50,
-          "why": "Existing helpers: map_hue_styles copies plot_kws and pairs list values positionally with None filling the leftovers. dodge_offsets turns dodge=True into 0.025 per level, gets the native width as the smallest gap of whatever positions it is given (so passing log-transformed positions gives a log-space width), and rounds the offsets."
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 1860,
-          "end": 1900,
-          "why": "_point_kwargs_backcompat: scale sets lw=rc*1.8*scale, mew=.75*lw and ms=2*lw (not sqrt(2*pi)*lw). join=False writes linestyle='' into kwargs. It runs before normalization and never reads self."
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 1170,
-          "end": 1250,
-          "why": "plot_points order of operations: normalize_kwargs first, then setdefault linewidth/mew/markersize (markersize=lw*sqrt(2*pi)), then _map_prop_with_hue pops marker/linestyle. Dodge offsets are added in transformed axis space, scaled by _native_width, then inverted with _invert_scale."
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 395,
-          "end": 415,
-          "why": "_map_prop_with_hue pops from plot_kws only when the value is the default sentinel, so an explicit linestyles value leaves a join='' entry in place. Only list values are paired with levels positionally; tuples are broadcast to every level. Without hue the key is None."
-        },
-        {
-          "path": "seaborn/_base.py",
-          "start": 1240,
-          "end": 1300,
-          "why": "_native_width is computed from comp_data (the log-transformed values when the axis is log-scaled), and _invert_scale maps the dodged coordinates back through the axis inverse transform."
+          "start": 1700,
+          "end": 1790,
+          "why": "violinplot repeats the same fill/linecolor resolution sequence, so a single headless resolver covers both functions."
         },
         {
           "path": "seaborn/utils.py",
-          "start": 860,
-          "end": 880,
-          "why": "_get_transform_functions: pointplot positions are pushed through the axis forward transform (log_base for log scales) before dodging, which fixes the domain the offsets are applied in."
+          "start": 85,
+          "end": 170,
+          "why": "_default_color returns None whenever hue is set (color is ignored). If an explicit color is given it is desaturated only when saturation < 1 and otherwise returned unchanged (it can stay a string like 'red'). The fill_between branch scouts the property cycle."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 170,
+          "end": 205,
+          "why": "desaturate scales only the HLS saturation channel and keeps lightness, which is why the auto edge gray does not change with saturation. prop == 1 returns to_rgb unchanged."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 60,
+          "end": 260,
+          "why": "HueMapping: lookup_table is None when no hue variable is present. A dict palette is used directly as lookup_table, while list palettes are zipped to levels in order. This is also where the saturation passed to map_hue is applied."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 830,
+          "end": 845,
+          "why": "map_hue stores the HueMapping on plotter._hue_map, and _complement_color reads it from there."
         }
       ],
       "calls": [
         {
-          "code": "resolved_line_kws()  # -> [('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]",
-          "expected": "[('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]"
+          "code": "resolve_line_color({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='red')  # -> (0.3, 0.3, 0.3)",
+          "expected": "(0.3, 0.3, 0.3)"
         },
         {
-          "code": "resolved_line_kws(scale=2)  # -> [('linewidth', 5.4), ('markeredgewidth', 4.05), ('markersize', 10.8)]",
-          "expected": "[('linewidth', 5.4), ('markeredgewidth', 4.05), ('markersize', 10.8)]"
+          "code": "resolve_line_color({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='white', saturation=0.5)  # -> (0.6, 0.6, 0.6)",
+          "expected": "(0.6, 0.6, 0.6)"
         },
         {
-          "code": "resolved_line_kws(join=False, plot_kws={'lw': 1})  # -> [('linewidth', 1.0), ('markeredgewidth', 0.75), ('markersize', 2.5066)]",
-          "expected": "[('linewidth', 1.0), ('markeredgewidth', 0.75), ('markersize', 2.5066)]"
+          "code": "resolve_line_color({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', hue='g', palette=['white', 'black'])  # -> (0.0, 0.0, 0.0)",
+          "expected": "(0.0, 0.0, 0.0)"
         },
         {
-          "code": "resolved_line_kws(plot_kws={'c': 'red', 'alpha': 0.5, 'marker': 's'})  # -> [('alpha', 0.5), ('color', 'red'), ('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]",
-          "expected": "[('alpha', 0.5), ('color', 'red'), ('linewidth', 2.7), ('markeredgewidth', 2.025), ('markersize', 6.7679)]"
+          "code": "resolve_line_color({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='red', linecolor='k')  # -> 'k'",
+          "expected": "'k'"
         },
         {
-          "code": "hue_line_styles(['a', 'b'], join=False)  # -> [('a', 'o', ''), ('b', 'o', '')]",
-          "expected": "[('a', 'o', ''), ('b', 'o', '')]"
+          "code": "resolve_line_color({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color=(0, 0, 0.5), linecolor='gray')  # -> (0.15, 0.15, 0.15)",
+          "expected": "(0.15, 0.15, 0.15)"
         },
         {
-          "code": "hue_line_styles(['a', 'b', 'c'], markers=['^', 's'], plot_kws={'ls': ':'})  # -> [('a', '^', ':'), ('b', 's', ':'), ('c', None, ':')]",
-          "expected": "[('a', '^', ':'), ('b', 's', ':'), ('c', None, ':')]"
+          "code": "resolve_line_color({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', hue='g', palette={'a': 'white', 'b': (0, 0, 0.5)}, color='black')  # -> (0.15, 0.15, 0.15)",
+          "expected": "(0.15, 0.15, 0.15)"
         },
         {
-          "code": "hue_line_styles(None, linestyles='--', join=False)  # -> [(None, 'o', '--')]",
-          "expected": "[(None, 'o', '--')]"
+          "code": "palette_line_colors({'warm': ['red', 'white'], 'dark': ['black', 'red'], 'pale': ['white']})  # -> [('dark', 0.0), ('warm', 0.3), ('pale', 0.6)]",
+          "expected": "[('dark', 0.0), ('warm', 0.3), ('pale', 0.6)]"
         },
         {
-          "code": "hue_line_styles(['x', 'y'], linestyles=['-', '--'], plot_kws={'marker': 'D'})  # -> [('x', 'D', '-'), ('y', 'D', '--')]",
-          "expected": "[('x', 'D', '-'), ('y', 'D', '--')]"
+          "code": "palette_line_colors({'b': ['blue', 'blue'], 'a': ['red', 'lime']}, saturation=0.5)  # -> [('a', 0.3), ('b', 0.3)]",
+          "expected": "[('a', 0.3), ('b', 0.3)]"
         },
         {
-          "code": "dodged_positions(['a', 'b'], [0, 1, 2])  # -> [('a', (-0.025, 0.975, 1.975)), ('b', (0.025, 1.025, 2.025))]",
-          "expected": "[('a', (-0.025, 0.975, 1.975)), ('b', (0.025, 1.025, 2.025))]"
+          "code": "palette_line_colors({})  # -> []",
+          "expected": "[]"
         },
         {
-          "code": "dodged_positions(['a', 'b', 'c'], [0, 2, 4], dodge=0.4)  # -> [('a', (-0.4, 1.6, 3.6)), ('b', (0.0, 2.0, 4.0)), ('c', (0.4, 2.4, 4.4))]",
-          "expected": "[('a', (-0.4, 1.6, 3.6)), ('b', (0.0, 2.0, 4.0)), ('c', (0.4, 2.4, 4.4))]"
+          "code": "saturation_sweep('red', [1, 0.5, 0])  # -> [(1, (1.0, 0.0, 0.0), 0.3), (0.5, (0.75, 0.25, 0.25), 0.3), (0, (0.5, 0.5, 0.5), 0.3)]",
+          "expected": "[(1, (1.0, 0.0, 0.0), 0.3), (0.5, (0.75, 0.25, 0.25), 0.3), (0, (0.5, 0.5, 0.5), 0.3)]"
         },
         {
-          "code": "dodged_positions(['a', 'b'], [1, 10, 100], dodge=0.5, log_scale=True)  # -> [('a', (0.5623, 5.6234, 56.2341)), ('b', (1.7783, 17.7828, 177.8279))]",
-          "expected": "[('a', (0.5623, 5.6234, 56.2341)), ('b', (1.7783, 17.7828, 177.8279))]"
+          "code": "saturation_sweep('blue', [0.75], fill=False)  # -> [(0.75, (0.0, 0.0, 1.0), 0.3)]",
+          "expected": "[(0.75, (0.0, 0.0, 1.0), 0.3)]"
         },
         {
-          "code": "dodged_positions(['x', 'y'], [2, 8], dodge=1, log_scale=2)  # -> [('x', (1.0, 4.0)), ('y', (4.0, 16.0))]",
-          "expected": "[('x', (1.0, 4.0)), ('y', (4.0, 16.0))]"
+          "code": "saturation_sweep('blue', [0.75])  # -> [(0.75, (0.125, 0.125, 0.875), 0.3)]",
+          "expected": "[(0.75, (0.125, 0.125, 0.875), 0.3)]"
         },
         {
-          "code": "dodged_positions(['only'], [0, 1])  # -> [('only', (0.0, 1.0))]",
-          "expected": "[('only', (0.0, 1.0))]"
-        },
-        {
-          "code": "dodged_positions(['a', 'b'], [5], dodge=False)  # -> [('a', (5.0,)), ('b', (5.0,))]",
-          "expected": "[('a', (5.0,)), ('b', (5.0,))]"
+          "code": "saturation_sweep('white', [])  # -> []",
+          "expected": "[]"
         }
       ],
       "evidence": [
-        "seaborn.point_styles.complement_gray",
         "seaborn.categorical._CategoricalPlotter._complement_color",
-        "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
-        "seaborn.categorical._CategoricalPlotter.plot_points",
-        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-        "seaborn._base.VectorPlotter._get_axes"
+        "seaborn.categorical.boxplot",
+        "seaborn.utils._default_color",
+        "seaborn.categorical.violinplot",
+        "seaborn._base.VectorPlotter.map_hue"
       ],
-      "reference": "import warnings\n\nimport numpy as np\nimport matplotlib as mpl\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter, normalize_kwargs\nfrom seaborn.point_styles import map_hue_styles, dodge_offsets\n\n\ndef resolved_line_kws(scale=deprecated, join=deprecated, plot_kws=None):\n    kws = {} if plot_kws is None else dict(plot_kws)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, kws)\n    kws = normalize_kwargs(kws, mpl.lines.Line2D)\n    kws.setdefault(\"linewidth\", mpl.rcParams[\"lines.linewidth\"] * 1.8)\n    kws.setdefault(\"markeredgewidth\", kws[\"linewidth\"] * 0.75)\n    kws.setdefault(\"markersize\", kws[\"linewidth\"] * np.sqrt(2 * np.pi))\n    kws.pop(\"marker\", None)\n    kws.pop(\"linestyle\", None)\n    out = []\n    for key in sorted(kws):\n        val = kws[key]\n        if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n            val = round(float(val), 4)\n        out.append((key, val))\n    return out\n\n\ndef hue_line_styles(levels, markers=default, linestyles=default, join=deprecated, plot_kws=None):\n    kws = {} if plot_kws is None else dict(plot_kws)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, deprecated, join, kws)\n    kws = normalize_kwargs(kws, mpl.lines.Line2D)\n    if levels is not None:\n        levels = list(levels)\n    return map_hue_styles(levels, markers, linestyles, kws)\n\n\ndef dodged_positions(levels, positions, dodge=True, log_scale=None):\n    levels = list(levels)\n    base = np.asarray(positions, dtype=float)\n    if log_scale is None or log_scale is False:\n        trans = base\n        b = None\n    else:\n        b = 10.0 if log_scale is True else float(log_scale)\n        if b == 10:\n            trans = np.log10(base)\n        elif b == 2:\n            trans = np.log2(base)\n        else:\n            trans = np.log(base) / np.log(b)\n    offsets = dodge_offsets(levels, list(trans), dodge)\n    out = []\n    for level, off in zip(levels, offsets):\n        shifted = trans + off\n        vals = shifted if b is None else np.power(b, shifted)\n        out.append((level, tuple(round(float(v), 4) for v in vals)))\n    return out\n"
+      "reference": "import warnings\nimport pandas as pd\nimport matplotlib as mpl\nfrom matplotlib.figure import Figure\n\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.utils import _default_color\n\n\ndef resolve_line_color(data, x, y, hue=None, palette=None, color=None,\n                       saturation=0.75, fill=True, linecolor=\"auto\"):\n    p = _CategoricalPlotter(\n        data=data, variables=dict(x=x, y=y, hue=hue), color=color,\n    )\n    ax = Figure().subplots()\n    sat = saturation if fill else 1\n    p.map_hue(palette=palette, saturation=sat)\n    base = _default_color(ax.fill_between, hue, color, {}, saturation=sat)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", FutureWarning) if False else None\n        out = p._complement_color(linecolor, base, p._hue_map)\n    if isinstance(out, tuple) and len(out) == 3 and linecolor in (None, \"auto\", \"gray\"):\n        return tuple(float(v) for v in out)\n    return out\n\n\ndef palette_line_colors(palettes, saturation=0.75):\n    records = []\n    for name, colors in palettes.items():\n        levels = [f\"L{i}\" for i in range(len(colors))]\n        df = pd.DataFrame({\"cat\": levels, \"val\": list(range(len(levels))), \"h\": levels})\n        p = _CategoricalPlotter(data=df, variables=dict(x=\"cat\", y=\"val\", hue=\"h\"))\n        p.map_hue(palette=list(colors), order=levels, saturation=saturation)\n        lc = p._complement_color(\"auto\", None, p._hue_map)\n        records.append((name, float(lc[0])))\n    records.sort(key=lambda r: (r[1], r[0]))\n    return records\n\n\ndef saturation_sweep(color, saturations, fill=True):\n    df = pd.DataFrame({\"cat\": [\"a\", \"b\"], \"val\": [1, 2]})\n    p = _CategoricalPlotter(data=df, variables=dict(x=\"cat\", y=\"val\", hue=None), color=color)\n    p.map_hue(palette=None)\n    ax = Figure().subplots()\n    out = []\n    for s in saturations:\n        sat = s if fill else 1\n        fc = _default_color(ax.fill_between, None, color, {}, saturation=sat)\n        rgb = tuple(float(v) for v in mpl.colors.to_rgb(fc))\n        lc = p._complement_color(\"auto\", fc, p._hue_map)\n        out.append((s, rgb, float(lc[0])))\n    return out\n"
     },
     {
-      "index": 3,
-      "module": "seaborn.pointplot_errbars",
-      "path": "seaborn/pointplot_errbars.py",
-      "goal": "We draw pointplot-style error bars ourselves and need seaborn's error-bar styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `errcolor=`, `errwidth=`, `capsize=None` and `scale=` spellings and matplotlib aliases such as `lw` or `c`, work out the final error-bar Line2D kwargs and capsize, and the error-bar color each hue level gets (its own line color, or seaborn's automatic gray). We also need a report of which deprecated arguments seaborn would warn about, with the warning class, in the order seaborn emits them. All results must match seaborn's own categorical code, including its defaults, fallbacks, and the order it applies overrides in.",
+      "index": 2,
+      "module": "seaborn.categorical_edges",
+      "path": "seaborn/categorical_edges.py",
+      "goal": "Box, boxen and violin plots all share one automatic edge color, and users want to know where it comes from without drawing anything. Add a headless helper module with three tools. The first says which hue level's color sets the shared edge gray. The second groups candidate hue palettes into bands of edge gray, so palettes with similar outlines can be compared. The third says what the automatic line color of a categorical plot would be based on: an explicit linecolor, the hue mapping, the single `color`, or the axes color cycle. The answers must match what boxplot and boxenplot actually do. That includes how saturation, fill=False, ties, hue_order and the 'gray'/None/'auto' linecolor spellings are handled.",
       "functions": [
         {
-          "name": "errorbar_kws",
-          "signature": "errorbar_kws(err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)",
-          "returns": "2-tuple (kws, capsize): kws is a list of (str, value) 2-tuples sorted by key name, where numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged; capsize is a float rounded to 4 decimals",
-          "behavior": "Resolves the error-bar Line2D kwargs. First, matplotlib aliases in a copy of err_kws are normalized to canonical names. Then the deprecated errcolor/errwidth are translated the way seaborn's categorical plotter does: they go into 'color'/'linewidth' and override anything given in err_kws. An errcolor of None is ignored, and capsize=None becomes 0. All deprecation warnings are suppressed. If linewidth is still missing, it defaults to the resolved pointplot line linewidth, which takes the deprecated scale and plot_kws aliases into account. The caller's dicts are never changed."
+          "name": "limiting_hue_level",
+          "signature": "limiting_hue_level(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True)",
+          "returns": "The hue level object (a str for string-valued hue columns) whose mapped color sets the automatic edge gray. Returns None when hue is None or no hue lookup table exists.",
+          "behavior": "Build the categorical plotter from data/x/y/hue. Use `saturation` only when fill is True (otherwise 1), and map hue with `palette` and `hue_order` exactly as the categorical functions do, so list palettes are assigned in hue_order order. The automatic edge gray is 0.6 times the minimum HLS lightness over the mapped colors. Return the level that reaches that minimum. On ties, return the earliest level in mapping order (hue_order, or seaborn's default categorical order)."
         },
         {
-          "name": "errbar_colors",
-          "signature": "errbar_colors(levels=None, palette=None, color=None, errcolor=default)",
-          "returns": "list of (level, color) 2-tuples, one per hue level in the given order (a single (None, color) tuple when levels is None); color is an RGB 3-tuple of floats rounded to 4 decimals, None, or an explicit errcolor value unchanged",
-          "behavior": "Works out each hue level's error-bar color. palette maps levels to colors, either as a dict or as a list paired positionally with levels. color is the base color used when there are no hue colors. If errcolor is the `default` sentinel, each level gets its own hue color, or the base color, as RGB (None if there is none). If errcolor is None, 'auto', or the legacy 'gray', every level gets seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors. When there are no hue colors the base color is used instead, and hue colors win over the base color. The result is None if neither exists. The 'gray' FutureWarning is suppressed. Any other errcolor is given to every level unchanged."
+          "name": "edge_gray_bands",
+          "signature": "edge_gray_bands(palettes, saturation=0.75, width=0.25)",
+          "returns": "A list of (band: int, names: list[str]) tuples sorted ascending by band. Names inside a band are ordered by edge gray ascending, then by name. Returns [] for an empty mapping. Raises ValueError when width <= 0.",
+          "behavior": "For each palette name -> list of colors, compute the edge gray that a hue-mapped box or violin plot with one level per color would get at the given saturation. This must be the same ranking seaborn's existing palette line-color helper produces. Assign each palette to band int(gray // width). Only include bands that contain at least one palette."
         },
         {
-          "name": "deprecation_report",
-          "signature": "deprecation_report(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)",
-          "returns": "list of (parameter_name: str, warning_class_name: str) 2-tuples in the order seaborn emits the warnings; empty list when nothing is deprecated",
-          "behavior": "Runs seaborn's pointplot backcompat translation, line arguments (scale, join) first and then error-bar arguments (errcolor, errwidth, capsize), while recording every warning. Each warning is reported as the deprecated parameter it names plus the name of its warning class. Only arguments seaborn actually warns about are reported, using seaborn's own rules for which values trigger a warning (for example, any explicit join, even True, warns; errcolor=None does not; capsize warns only when it is None). Nothing is filtered, and the caller's warning filters are restored afterwards."
+          "name": "linecolor_basis",
+          "signature": "linecolor_basis(data, x, y, hue=None, color=None, linecolor=\"auto\")",
+          "returns": "One of the strs 'explicit', 'hue', 'color', 'cycle' or 'none'.",
+          "behavior": "Copy the steps boxplot takes before drawing: build the plotter, map hue, get the single fill color from a headless Axes' fill_between via seaborn's default-color helper, then complement the line color against the hue mapping. Return 'explicit' for any linecolor other than None, 'auto', 'gray' or seaborn's `default` sentinel. 'gray' still emits seaborn's FutureWarning. For automatic linecolors, return 'none' if no color could be derived, 'hue' if the hue lookup table exists (even when `color` is also given, because it is ignored whenever hue is assigned), 'color' if a single color was given, and otherwise 'cycle', since the fill then comes from the axes property cycle."
         }
       ],
-      "requirement": "We draw pointplot-style error bars ourselves and need seaborn's error-bar styling worked out as plain values, without drawing. Given the user's keyword arguments, including the deprecated `errcolor=`, `errwidth=`, `capsize=None` and `scale=` spellings and matplotlib aliases such as `lw` or `c`, work out the final error-bar Line2D kwargs and capsize, and the error-bar color each hue level gets (its own line color, or seaborn's automatic gray). We also need a report of which deprecated arguments seaborn would warn about, with the warning class, in the order seaborn emits them. All results must match seaborn's own categorical code, including its defaults, fallbacks, and the order it applies overrides in.\n\nCreate the file `seaborn/pointplot_errbars.py`, importable as `seaborn.pointplot_errbars`, with these functions:\n\n- `errorbar_kws(err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)`\n  Behavior: Resolves the error-bar Line2D kwargs. First, matplotlib aliases in a copy of err_kws are normalized to canonical names. Then the deprecated errcolor/errwidth are translated the way seaborn's categorical plotter does: they go into 'color'/'linewidth' and override anything given in err_kws. An errcolor of None is ignored, and capsize=None becomes 0. All deprecation warnings are suppressed. If linewidth is still missing, it defaults to the resolved pointplot line linewidth, which takes the deprecated scale and plot_kws aliases into account. The caller's dicts are never changed.\n  Returns: 2-tuple (kws, capsize): kws is a list of (str, value) 2-tuples sorted by key name, where numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged; capsize is a float rounded to 4 decimals\n\n- `errbar_colors(levels=None, palette=None, color=None, errcolor=default)`\n  Behavior: Works out each hue level's error-bar color. palette maps levels to colors, either as a dict or as a list paired positionally with levels. color is the base color used when there are no hue colors. If errcolor is the `default` sentinel, each level gets its own hue color, or the base color, as RGB (None if there is none). If errcolor is None, 'auto', or the legacy 'gray', every level gets seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors. When there are no hue colors the base color is used instead, and hue colors win over the base color. The result is None if neither exists. The 'gray' FutureWarning is suppressed. Any other errcolor is given to every level unchanged.\n  Returns: list of (level, color) 2-tuples, one per hue level in the given order (a single (None, color) tuple when levels is None); color is an RGB 3-tuple of floats rounded to 4 decimals, None, or an explicit errcolor value unchanged\n\n- `deprecation_report(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)`\n  Behavior: Runs seaborn's pointplot backcompat translation, line arguments (scale, join) first and then error-bar arguments (errcolor, errwidth, capsize), while recording every warning. Each warning is reported as the deprecated parameter it names plus the name of its warning class. Only arguments seaborn actually warns about are reported, using seaborn's own rules for which values trigger a warning (for example, any explicit join, even True, warns; errcolor=None does not; capsize warns only when it is None). Nothing is filtered, and the caller's warning filters are restored afterwards.\n  Returns: list of (parameter_name: str, warning_class_name: str) 2-tuples in the order seaborn emits the warnings; empty list when nothing is deprecated",
+      "requirement": "Box, boxen and violin plots all share one automatic edge color, and users want to know where it comes from without drawing anything. Add a headless helper module with three tools. The first says which hue level's color sets the shared edge gray. The second groups candidate hue palettes into bands of edge gray, so palettes with similar outlines can be compared. The third says what the automatic line color of a categorical plot would be based on: an explicit linecolor, the hue mapping, the single `color`, or the axes color cycle. The answers must match what boxplot and boxenplot actually do. That includes how saturation, fill=False, ties, hue_order and the 'gray'/None/'auto' linecolor spellings are handled.\n\nCreate the file `seaborn/categorical_edges.py`, importable as `seaborn.categorical_edges`, with these functions:\n\n- `limiting_hue_level(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True)`\n  Behavior: Build the categorical plotter from data/x/y/hue. Use `saturation` only when fill is True (otherwise 1), and map hue with `palette` and `hue_order` exactly as the categorical functions do, so list palettes are assigned in hue_order order. The automatic edge gray is 0.6 times the minimum HLS lightness over the mapped colors. Return the level that reaches that minimum. On ties, return the earliest level in mapping order (hue_order, or seaborn's default categorical order).\n  Returns: The hue level object (a str for string-valued hue columns) whose mapped color sets the automatic edge gray. Returns None when hue is None or no hue lookup table exists.\n\n- `edge_gray_bands(palettes, saturation=0.75, width=0.25)`\n  Behavior: For each palette name -> list of colors, compute the edge gray that a hue-mapped box or violin plot with one level per color would get at the given saturation. This must be the same ranking seaborn's existing palette line-color helper produces. Assign each palette to band int(gray // width). Only include bands that contain at least one palette.\n  Returns: A list of (band: int, names: list[str]) tuples sorted ascending by band. Names inside a band are ordered by edge gray ascending, then by name. Returns [] for an empty mapping. Raises ValueError when width <= 0.\n\n- `linecolor_basis(data, x, y, hue=None, color=None, linecolor=\"auto\")`\n  Behavior: Copy the steps boxplot takes before drawing: build the plotter, map hue, get the single fill color from a headless Axes' fill_between via seaborn's default-color helper, then complement the line color against the hue mapping. Return 'explicit' for any linecolor other than None, 'auto', 'gray' or seaborn's `default` sentinel. 'gray' still emits seaborn's FutureWarning. For automatic linecolors, return 'none' if no color could be derived, 'hue' if the hue lookup table exists (even when `color` is also given, because it is ignored whenever hue is assigned), 'color' if a single color was given, and otherwise 'cycle', since the fill then comes from the axes property cycle.\n  Returns: One of the strs 'explicit', 'hue', 'color', 'cycle' or 'none'.",
       "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter.map_hue",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.HueMapping"
+          ]
+        },
         {
           "name": "seaborn.categorical._CategoricalPlotter._complement_color",
           "kind": "repo",
@@ -351,357 +215,170 @@
           ]
         },
         {
-          "name": "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
-          "kind": "repo",
-          "callees": [
-            "warnings.warn"
-          ]
-        },
-        {
-          "name": "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-          "kind": "repo",
-          "callees": [
-            "warnings.warn"
-          ]
-        },
-        {
-          "name": "seaborn.pointplot_layout.resolved_line_kws",
+          "name": "seaborn.categorical_colors.palette_line_colors",
           "kind": "self",
           "callees": [
+            "pandas.DataFrame",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._complement_color"
+          ]
+        },
+        {
+          "name": "seaborn.utils._default_color",
+          "kind": "repo",
+          "callees": [
             "matplotlib.cbook.normalize_kwargs",
-            "numpy.sqrt",
-            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-            "warnings.catch_warnings",
-            "warnings.simplefilter"
+            "matplotlib.colors.to_rgb",
+            "numpy.atleast_1d",
+            "numpy.full",
+            "numpy.unique",
+            "seaborn.utils.desaturate"
           ]
         }
       ],
       "read_targets": [
-        {
-          "path": "seaborn/categorical.py",
-          "start": 380,
-          "end": 440,
-          "why": "_err_kws_backcompat changes err_kws in place without normalizing aliases. The deprecated errcolor/errwidth overwrite the canonical 'color'/'linewidth' keys. errcolor=None is skipped while errwidth uses the `deprecated` sentinel. capsize=None is turned into 0. Every warning here is a FutureWarning, emitted in the order errcolor, errwidth, capsize."
-        },
         {
           "path": "seaborn/categorical.py",
           "start": 340,
           "end": 380,
-          "why": "_point_kwargs_backcompat warns with no category (so UserWarning). Any explicit join warns, even True, and only join=False sets linestyle=''. scale sets markersize to lw*2 instead of the sqrt(2*pi) default."
+          "why": "_CategoricalPlotter._complement_color: None, default and 'gray' (which warns) all count as 'auto'. The basis is the unique hue lookup-table colors if they exist, otherwise the single base color, otherwise None. The result is 0.6 times the minimum HLS lightness, so only the darkest level matters."
         },
         {
-          "path": "seaborn/categorical.py",
-          "start": 300,
-          "end": 340,
-          "why": "_complement_color maps the legacy 'gray', None and `default` to 'auto' (with a FutureWarning for 'gray'). Hue lookup_table colors take priority over base_color. Colors are de-duplicated with np.unique. The gray is 0.6 times the minimum HLS lightness. It returns None when there is no basis, and any explicit color is returned unchanged."
-        },
-        {
-          "path": "seaborn/pointplot_layout.py",
-          "start": 1,
-          "end": 30,
-          "why": "resolved_line_kws is where the line linewidth comes from (rcParams lines.linewidth*1.8 unless scale/aliases override it). It also defines the sorted (key, rounded value) output convention reused here."
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 1180,
-          "end": 1260,
-          "why": "plot_points normalizes err_kws aliases before applying defaults and defaults the error-bar linewidth to the line's linewidth. This is the order of application the resolver has to copy."
-        },
-        {
-          "path": "seaborn/_compat.py",
+          "path": "seaborn/categorical_colors.py",
           "start": 1,
           "end": 60,
-          "why": "normalize_kwargs wraps mpl.cbook.normalize_kwargs. It returns a new dict with canonical Line2D names and raises if an alias and its canonical name are both present, which is why aliases must be normalized before the deprecated overrides are applied."
+          "why": "palette_line_colors builds synthetic levels L0..Ln in list order and returns (name, gray) records already sorted by gray and then name. The banding reuses that ordering directly."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 30,
+          "end": 160,
+          "why": "_default_color returns None whenever hue is assigned, so color is ignored. With no color it scouts fill_between to take the next color from the property cycle. desaturate scales only HLS saturation, so lightness (and the edge gray) is basically unchanged by saturation."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 60,
+          "end": 290,
+          "why": "HueMapping builds lookup_table as a dict in categorical level order, assigns list palettes to levels following hue_order, desaturates only when saturation < 1, and leaves lookup_table None when there is no hue data."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 40,
+          "end": 140,
+          "why": "_CategoricalPlotter.__init__ handles variable assignment and orient inference. In wide form it drops hue when color is given, which affects whether a hue basis exists."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 1500,
+          "end": 1700,
+          "why": "boxplot/boxenplot use saturation only when fill is True. boxenplot's default linecolor=None means automatic, the same as boxplot's 'auto'."
         },
         {
           "path": "seaborn/_core/typing.py",
           "start": 1,
-          "end": 50,
-          "why": "Defines the `default` and `deprecated` sentinel singletons. The backcompat helpers compare against them with `is`, so a missing argument is not the same as None."
-        }
-      ],
-      "calls": [
-        {
-          "code": "errorbar_kws() == ([('linewidth', 2.7)], 0.0)",
-          "expected": "True"
-        },
-        {
-          "code": "errorbar_kws(err_kws={'lw': 3}, errwidth=1) == ([('linewidth', 1.0)], 0.0)",
-          "expected": "True"
-        },
-        {
-          "code": "errorbar_kws(err_kws={'c': 'k'}, errcolor='red', capsize=None) == ([('color', 'red'), ('linewidth', 2.7)], 0.0)",
-          "expected": "True"
-        },
-        {
-          "code": "errorbar_kws(capsize=0.2, scale=2) == ([('linewidth', 5.4)], 0.2)",
-          "expected": "True"
-        },
-        {
-          "code": "errorbar_kws(err_kws={'alpha': 0.5}, plot_kws={'lw': 2}) == ([('alpha', 0.5), ('linewidth', 2.0)], 0.0)",
-          "expected": "True"
-        },
-        {
-          "code": "errbar_colors(['a', 'b'], ['red', 'C0']) == [('a', (1.0, 0.0, 0.0)), ('b', (0.1216, 0.4667, 0.7059))]",
-          "expected": "True"
-        },
-        {
-          "code": "errbar_colors(['a', 'b'], ['red', 'C0'], errcolor='auto') == [('a', (0.2482, 0.2482, 0.2482)), ('b', (0.2482, 0.2482, 0.2482))]",
-          "expected": "True"
-        },
-        {
-          "code": "errbar_colors(None, color='white', errcolor=None) == [(None, (0.6, 0.6, 0.6))]",
-          "expected": "True"
-        },
-        {
-          "code": "errbar_colors(['x'], ['yellow'], color='black', errcolor='gray') == [('x', (0.3, 0.3, 0.3))]",
-          "expected": "True"
-        },
-        {
-          "code": "errbar_colors(['a', 'b'], {'a': 'red', 'b': 'blue'}, errcolor='k') == [('a', 'k'), ('b', 'k')]",
-          "expected": "True"
-        },
-        {
-          "code": "errbar_colors(None, errcolor='auto') == [(None, None)]",
-          "expected": "True"
-        },
-        {
-          "code": "deprecation_report() == []",
-          "expected": "True"
-        },
-        {
-          "code": "deprecation_report(scale=1, join=True, errwidth=2, capsize=None) == [('scale', 'UserWarning'), ('join', 'UserWarning'), ('errwidth', 'FutureWarning'), ('capsize', 'FutureWarning')]",
-          "expected": "True"
-        },
-        {
-          "code": "deprecation_report(join=False, errcolor='gray') == [('join', 'UserWarning'), ('errcolor', 'FutureWarning')]",
-          "expected": "True"
-        }
-      ],
-      "evidence": [
-        "seaborn.pointplot_layout.resolved_line_kws",
-        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-        "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
-        "seaborn.categorical._CategoricalPlotter._complement_color",
-        "seaborn.categorical._CategoricalPlotter._dodge"
-      ],
-      "reference": "import re\nimport warnings\nfrom types import SimpleNamespace\n\nimport numpy as np\nimport matplotlib as mpl\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter, normalize_kwargs\nfrom seaborn.pointplot_layout import resolved_line_kws\n\n\ndef errorbar_kws(err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None):\n    kws = {} if err_kws is None else normalize_kwargs(dict(err_kws), mpl.lines.Line2D)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        kws, capsize = _CategoricalPlotter._err_kws_backcompat(None, kws, errcolor, errwidth, capsize)\n    line = dict(resolved_line_kws(scale=scale, plot_kws=plot_kws))\n    kws.setdefault(\"linewidth\", line[\"linewidth\"])\n    out = []\n    for key in sorted(kws):\n        val = kws[key]\n        if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n            val = round(float(val), 4)\n        out.append((key, val))\n    return out, round(float(capsize), 4)\n\n\ndef errbar_colors(levels=None, palette=None, color=None, errcolor=default):\n    if levels is None or palette is None:\n        keys = [None] if levels is None else list(levels)\n        lookup = None\n    else:\n        keys = list(levels)\n        if isinstance(palette, dict):\n            lookup = {k: palette[k] for k in keys}\n        else:\n            lookup = dict(zip(keys, palette))\n    if errcolor is default:\n        out = []\n        for k in keys:\n            c = lookup[k] if lookup else color\n            rgb = None if c is None else tuple(round(float(v), 4) for v in mpl.colors.to_rgb(c))\n            out.append((k, rgb))\n        return out\n    is_auto = errcolor is None or (isinstance(errcolor, str) and errcolor in (\"auto\", \"gray\"))\n    hue_map = SimpleNamespace(lookup_table=lookup or None)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", FutureWarning)\n        resolved = _CategoricalPlotter._complement_color(None, errcolor, color, hue_map)\n    if is_auto and resolved is not None:\n        resolved = tuple(round(float(v), 4) for v in resolved)\n    return [(k, resolved) for k in keys]\n\n\ndef deprecation_report(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0):\n    with warnings.catch_warnings(record=True) as caught:\n        warnings.simplefilter(\"always\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, {})\n        _CategoricalPlotter._err_kws_backcompat(None, {}, errcolor, errwidth, capsize)\n    out = []\n    for w in caught:\n        match = re.search(r\"`(\\w+)\", str(w.message))\n        name = match.group(1) if match else None\n        out.append((name, w.category.__name__))\n    return out\n"
-    },
-    {
-      "index": 4,
-      "module": "seaborn.pointplot_spec",
-      "path": "seaborn/pointplot_spec.py",
-      "goal": "We draw pointplot-style figures in our own renderer, so we need seaborn.pointplot's complete per-hue style spec as plain values, with nothing drawn. For each hue level, work out the final Line2D kwargs for the point line: the shared sizes, the level's marker and linestyle, and its color. Also work out the final error-bar kwargs for each level, which inherit the line's color and linewidth unless overridden, plus the capsize. Separately, we want a migration helper that turns the deprecated `scale=`, `join=`, `errcolor=`, `errwidth=` and `capsize=None` spellings into the modern plot_kws/err_kws/capsize that seaborn itself would substitute. All results must match seaborn's own translation rules and defaults.",
-      "functions": [
-        {
-          "name": "hue_point_specs",
-          "signature": "hue_point_specs(levels, palette=None, color=None, markers=default, linestyles=default, scale=deprecated, join=deprecated, plot_kws=None)",
-          "returns": "list of 2-tuples (level, props), one per hue level in the given order (a single (None, props) entry when levels is None). props is a tuple of (str, value) 2-tuples sorted by key name. Numeric values (not bools) are floats rounded to 4 decimals. 'color', when present, is an RGB 3-tuple of floats rounded to 4 decimals.",
-          "behavior": "Builds the full Line2D kwargs for each hue level's point line, the way pointplot does. The shared sizes (linewidth, markeredgewidth, markersize) come from seaborn's pointplot defaults after the deprecated scale/join translation and matplotlib alias normalization. Each level then gets its own marker and linestyle: an explicit list is paired positionally and leftover levels get None, a scalar goes to every level, and the default sentinel falls back to plot_kws and then to 'o' / '-'. join=False gives every default linestyle ''. The color is the level's palette color (palette is a dict or a list paired positionally), or the base color when there is no palette. 'color' is left out when neither exists. Deprecation warnings are suppressed, and the caller's plot_kws is never changed."
-        },
-        {
-          "name": "errbar_specs",
-          "signature": "errbar_specs(levels, palette=None, color=None, err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)",
-          "returns": "2-tuple (capsize, specs). capsize is a float rounded to 4 decimals. specs is a list of (level, props) 2-tuples, one per hue level in the given order (a single (None, props) when levels is None). props is a tuple of (str, value) 2-tuples sorted by key; numeric values are floats rounded to 4 decimals, RGB colors are 3-tuples of floats rounded to 4 decimals, and explicit color strings are kept unchanged.",
-          "behavior": "Resolves the final error-bar kwargs for each hue level. err_kws aliases are normalized. A deprecated errwidth or explicit errcolor overrides err_kws, as in seaborn's backcompat. capsize=None becomes 0. A missing linewidth inherits the resolved point-line linewidth, which respects scale and plot_kws aliases. A missing color inherits the level's line color, or, when errcolor is 'auto' or the legacy 'gray', seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors, or of the base color when there is no palette. An explicit color in err_kws still wins over the automatic gray. When no color can be derived, 'color' is left out. Warnings are suppressed, and input dicts are never changed."
-        },
-        {
-          "name": "modern_kwargs",
-          "signature": "modern_kwargs(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)",
-          "returns": "dict with keys in order 'plot_kws', 'err_kws', 'capsize'. 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order; numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged. 'capsize' is a float rounded to 4 decimals.",
-          "behavior": "Reports exactly which modern keyword arguments seaborn substitutes for the deprecated spellings, and nothing else (no defaults are filled in). scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice that, which differs from the non-deprecated sqrt(2*pi) default. join=False sets linestyle to '', and join=True adds nothing. errcolor (unless None) maps to err_kws 'color' and errwidth to err_kws 'linewidth'. capsize=None becomes 0. All deprecation warnings are suppressed."
-        }
-      ],
-      "requirement": "We draw pointplot-style figures in our own renderer, so we need seaborn.pointplot's complete per-hue style spec as plain values, with nothing drawn. For each hue level, work out the final Line2D kwargs for the point line: the shared sizes, the level's marker and linestyle, and its color. Also work out the final error-bar kwargs for each level, which inherit the line's color and linewidth unless overridden, plus the capsize. Separately, we want a migration helper that turns the deprecated `scale=`, `join=`, `errcolor=`, `errwidth=` and `capsize=None` spellings into the modern plot_kws/err_kws/capsize that seaborn itself would substitute. All results must match seaborn's own translation rules and defaults.\n\nCreate the file `seaborn/pointplot_spec.py`, importable as `seaborn.pointplot_spec`, with these functions:\n\n- `hue_point_specs(levels, palette=None, color=None, markers=default, linestyles=default, scale=deprecated, join=deprecated, plot_kws=None)`\n  Behavior: Builds the full Line2D kwargs for each hue level's point line, the way pointplot does. The shared sizes (linewidth, markeredgewidth, markersize) come from seaborn's pointplot defaults after the deprecated scale/join translation and matplotlib alias normalization. Each level then gets its own marker and linestyle: an explicit list is paired positionally and leftover levels get None, a scalar goes to every level, and the default sentinel falls back to plot_kws and then to 'o' / '-'. join=False gives every default linestyle ''. The color is the level's palette color (palette is a dict or a list paired positionally), or the base color when there is no palette. 'color' is left out when neither exists. Deprecation warnings are suppressed, and the caller's plot_kws is never changed.\n  Returns: list of 2-tuples (level, props), one per hue level in the given order (a single (None, props) entry when levels is None). props is a tuple of (str, value) 2-tuples sorted by key name. Numeric values (not bools) are floats rounded to 4 decimals. 'color', when present, is an RGB 3-tuple of floats rounded to 4 decimals.\n\n- `errbar_specs(levels, palette=None, color=None, err_kws=None, errcolor=None, errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None)`\n  Behavior: Resolves the final error-bar kwargs for each hue level. err_kws aliases are normalized. A deprecated errwidth or explicit errcolor overrides err_kws, as in seaborn's backcompat. capsize=None becomes 0. A missing linewidth inherits the resolved point-line linewidth, which respects scale and plot_kws aliases. A missing color inherits the level's line color, or, when errcolor is 'auto' or the legacy 'gray', seaborn's automatic gray: 0.6 times the darkest HLS lightness among the unique hue colors, or of the base color when there is no palette. An explicit color in err_kws still wins over the automatic gray. When no color can be derived, 'color' is left out. Warnings are suppressed, and input dicts are never changed.\n  Returns: 2-tuple (capsize, specs). capsize is a float rounded to 4 decimals. specs is a list of (level, props) 2-tuples, one per hue level in the given order (a single (None, props) when levels is None). props is a tuple of (str, value) 2-tuples sorted by key; numeric values are floats rounded to 4 decimals, RGB colors are 3-tuples of floats rounded to 4 decimals, and explicit color strings are kept unchanged.\n\n- `modern_kwargs(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0)`\n  Behavior: Reports exactly which modern keyword arguments seaborn substitutes for the deprecated spellings, and nothing else (no defaults are filled in). scale sets linewidth to rcParams['lines.linewidth']*1.8*scale, markeredgewidth to 0.75 of that, and markersize to twice that, which differs from the non-deprecated sqrt(2*pi) default. join=False sets linestyle to '', and join=True adds nothing. errcolor (unless None) maps to err_kws 'color' and errwidth to err_kws 'linewidth'. capsize=None becomes 0. All deprecation warnings are suppressed.\n  Returns: dict with keys in order 'plot_kws', 'err_kws', 'capsize'. 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order; numeric values (not bools) are floats rounded to 4 decimals and other values are unchanged. 'capsize' is a float rounded to 4 decimals.",
-      "targets": [
-        {
-          "name": "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
-          "kind": "repo",
-          "callees": [
-            "warnings.warn"
-          ]
-        },
-        {
-          "name": "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-          "kind": "repo",
-          "callees": [
-            "warnings.warn"
-          ]
-        },
-        {
-          "name": "seaborn.pointplot_errbars.errbar_colors",
-          "kind": "self",
-          "callees": [
-            "matplotlib.colors.to_rgb",
-            "seaborn.categorical._CategoricalPlotter._complement_color",
-            "types.SimpleNamespace",
-            "warnings.catch_warnings",
-            "warnings.simplefilter"
-          ]
-        },
-        {
-          "name": "seaborn.pointplot_errbars.errorbar_kws",
-          "kind": "self",
-          "callees": [
-            "matplotlib.cbook.normalize_kwargs",
-            "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
-            "seaborn.pointplot_layout.resolved_line_kws",
-            "warnings.catch_warnings",
-            "warnings.simplefilter"
-          ]
-        },
-        {
-          "name": "seaborn.pointplot_layout.hue_line_styles",
-          "kind": "self",
-          "callees": [
-            "matplotlib.cbook.normalize_kwargs",
-            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-            "seaborn.point_styles.map_hue_styles",
-            "warnings.catch_warnings",
-            "warnings.simplefilter"
-          ]
-        },
-        {
-          "name": "seaborn.pointplot_layout.resolved_line_kws",
-          "kind": "self",
-          "callees": [
-            "matplotlib.cbook.normalize_kwargs",
-            "numpy.sqrt",
-            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-            "warnings.catch_warnings",
-            "warnings.simplefilter"
-          ]
-        }
-      ],
-      "read_targets": [
-        {
-          "path": "seaborn/pointplot_layout.py",
-          "start": 1,
-          "end": 45,
-          "why": "resolved_line_kws: the backcompat update runs before alias normalization (so 'lw' plus scale conflicts), defaults are filled with setdefault, marker/linestyle are popped, and the output is a sorted pair-list with numbers rounded to 4 decimals. hue_line_styles: join is applied only through the plot_kws fallback."
-        },
-        {
-          "path": "seaborn/pointplot_errbars.py",
-          "start": 1,
           "end": 60,
-          "why": "errorbar_kws: err_kws aliases are normalized before the deprecated errcolor/errwidth override them, errcolor=None is skipped, and the linewidth fallback comes from the resolved line kws. errbar_colors: the `default` sentinel returns each level's RGB, while None/'auto'/'gray' collapse to one gray, and an empty lookup is treated as 'no hue'."
-        },
-        {
-          "path": "seaborn/point_styles.py",
-          "start": 1,
-          "end": 30,
-          "why": "map_hue_styles: a list is zipped positionally with leftovers mapped to None (via .get), any non-list (even a tuple) is broadcast, and the default sentinel pops from plot_kws before the 'o'/'-' fallback."
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 270,
-          "end": 340,
-          "why": "_point_kwargs_backcompat sets markersize = 2*lw (not lw*sqrt(2*pi)) and join=False writes linestyle=''; join=True adds nothing. _err_kws_backcompat maps errcolor->'color' (skipped when None) and errwidth->'linewidth', overrides existing keys, and turns capsize=None into 0."
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 400,
-          "end": 470,
-          "why": "_complement_color: 'gray' is rewritten to 'auto' with a FutureWarning, None/default mean auto, a missing lookup_table falls back to base_color or None, and the gray is min HLS lightness over np.unique'd hue RGBs times 0.6. _map_prop_with_hue: how markers/linestyles are keyed by hue level, or by None without hue."
-        },
-        {
-          "path": "seaborn/categorical.py",
-          "start": 1150,
-          "end": 1260,
-          "why": "plot_points: the order in which line defaults are filled, the per-level override of marker/linestyle/color, and error-bar kwargs taking color and linewidth from the drawn line only via setdefault, so explicit err_kws win."
+          "why": "The `default` sentinel object that _complement_color treats as an automatic linecolor."
         }
       ],
       "calls": [
         {
-          "code": "modern_kwargs()  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}"
+          "code": "limiting_hue_level(dict(g=['a','b','c'], v=[1,2,3], h=['a','b','c']), 'g', 'v', 'h', palette=['#ffffff', '#000080', '#ff0000'])  # -> 'b'",
+          "expected": "'b'"
         },
         {
-          "code": "modern_kwargs(scale=2, join=False)  # {'plot_kws': {'linestyle': '', 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {'linestyle': '', 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}"
+          "code": "limiting_hue_level(dict(g=['a','b','c'], v=[1,2,3], h=['a','b','c']), 'g', 'v', 'h', palette=['#000080', '#ffffff', '#ff0000'], hue_order=['c','b','a'])  # -> 'c'",
+          "expected": "'c'"
         },
         {
-          "code": "modern_kwargs(join=True, errcolor='k', errwidth=1, capsize=None)  # {'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 1.0}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 1.0}, 'capsize': 0.0}"
+          "code": "limiting_hue_level(dict(g=['a','b','c'], v=[1,2,3], h=['a','b','c']), 'g', 'v', 'h', palette=['#ff0000', '#00ff00', '#0000ff'], fill=False)  # -> 'a'",
+          "expected": "'a'"
         },
         {
-          "code": "modern_kwargs(errcolor=None, capsize=0.25)  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.25}",
-          "expected": "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.25}"
+          "code": "limiting_hue_level(dict(g=['a','b','c'], v=[1,2,3], h=['a','b','c']), 'g', 'v', 'h', palette={'a': '#808080', 'b': '#404040', 'c': '#ff00ff'})  # -> 'b'",
+          "expected": "'b'"
         },
         {
-          "code": "hue_point_specs(None)  # [(None, (('linestyle', '-'), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]",
-          "expected": "[(None, (('linestyle', '-'), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]"
+          "code": "limiting_hue_level(dict(g=['a','b'], v=[1,2]), 'g', 'v', None)  # -> None",
+          "expected": "None"
         },
         {
-          "code": "hue_point_specs(['a', 'b'], palette=['red', 'blue'], markers=['o', 's'], join=False)  # [('a', (('color', (1.0, 0.0, 0.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679))), ('b', (('color', (0.0, 0.0, 1.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 's'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]",
-          "expected": "[('a', (('color', (1.0, 0.0, 0.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 'o'), ('markeredgewidth', 2.025), ('markersize', 6.7679))), ('b', (('color', (0.0, 0.0, 1.0)), ('linestyle', ''), ('linewidth', 2.7), ('marker', 's'), ('markeredgewidth', 2.025), ('markersize', 6.7679)))]"
+          "code": "edge_gray_bands({'mono': ['#000000'], 'navy': ['#000080', '#ffffff'], 'warm': ['#ff0000', '#ffffff'], 'pale': ['#ffffff', '#ffffff']})  # -> [(0, ['mono', 'navy']), (1, ['warm']), (2, ['pale'])]",
+          "expected": "[(0, ['mono', 'navy']), (1, ['warm']), (2, ['pale'])]"
         },
         {
-          "code": "hue_point_specs(['x', 'y', 'z'], color='#1f77b4', linestyles=['--'], plot_kws={'lw': 1, 'marker': 'D'})  # [('x', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', '--'), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('y', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('z', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066)))]",
-          "expected": "[('x', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', '--'), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('y', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066))), ('z', (('color', (0.1216, 0.4667, 0.7059)), ('linestyle', None), ('linewidth', 1.0), ('marker', 'D'), ('markeredgewidth', 0.75), ('markersize', 2.5066)))]"
+          "code": "edge_gray_bands({'pale': ['#ffffff'], 'mono': ['#000000'], 'warm': ['#ff0000']}, width=1.0)  # -> [(0, ['mono', 'warm', 'pale'])]",
+          "expected": "[(0, ['mono', 'warm', 'pale'])]"
         },
         {
-          "code": "hue_point_specs(['a', 'b'], palette={'a': 'k', 'b': 'w'}, markers='^', scale=1)  # [('a', (('color', (0.0, 0.0, 0.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4))), ('b', (('color', (1.0, 1.0, 1.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4)))]",
-          "expected": "[('a', (('color', (0.0, 0.0, 0.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4))), ('b', (('color', (1.0, 1.0, 1.0)), ('linestyle', '-'), ('linewidth', 2.7), ('marker', '^'), ('markeredgewidth', 2.025), ('markersize', 5.4)))]"
+          "code": "edge_gray_bands({})  # -> []",
+          "expected": "[]"
         },
         {
-          "code": "errbar_specs(['a', 'b'], palette=['red', 'blue'])  # (0.0, [('a', (('color', (1.0, 0.0, 0.0)), ('linewidth', 2.7))), ('b', (('color', (0.0, 0.0, 1.0)), ('linewidth', 2.7)))])",
-          "expected": "(0.0, [('a', (('color', (1.0, 0.0, 0.0)), ('linewidth', 2.7))), ('b', (('color', (0.0, 0.0, 1.0)), ('linewidth', 2.7)))])"
+          "code": "linecolor_basis(dict(g=['a','b'], v=[1,2], h=['a','b']), 'g', 'v', hue='h', color='red')  # -> 'hue'",
+          "expected": "'hue'"
         },
         {
-          "code": "errbar_specs(['a', 'b'], palette=['red', 'blue'], errcolor='auto', capsize=None)  # (0.0, [('a', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7))), ('b', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7)))])",
-          "expected": "(0.0, [('a', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7))), ('b', (('color', (0.3, 0.3, 0.3)), ('linewidth', 2.7)))])"
+          "code": "linecolor_basis(dict(g=['a','b'], v=[1,2]), 'g', 'v', color='red')  # -> 'color'",
+          "expected": "'color'"
         },
         {
-          "code": "errbar_specs(None, color='#1f77b4', err_kws={'c': 'k', 'lw': 1}, errwidth=3, capsize=0.1)  # (0.1, [(None, (('color', 'k'), ('linewidth', 3.0)))])",
-          "expected": "(0.1, [(None, (('color', 'k'), ('linewidth', 3.0)))])"
+          "code": "linecolor_basis(dict(g=['a','b'], v=[1,2]), 'g', 'v', linecolor=None)  # -> 'cycle'",
+          "expected": "'cycle'"
         },
         {
-          "code": "errbar_specs(['a'], scale=2, plot_kws={'ls': ':'})  # (0.0, [('a', (('linewidth', 5.4),))])",
-          "expected": "(0.0, [('a', (('linewidth', 5.4),))])"
+          "code": "linecolor_basis(dict(g=['a','b'], v=[1,2], h=['a','b']), 'g', 'v', hue='h', linecolor='gray')  # -> 'hue'",
+          "expected": "'hue'"
         },
         {
-          "code": "errbar_specs(['a', 'b'], palette={'a': '#ffffff', 'b': '#808080'}, errcolor='gray')  # (0.0, [('a', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7))), ('b', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7)))])",
-          "expected": "(0.0, [('a', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7))), ('b', (('color', (0.3012, 0.3012, 0.3012)), ('linewidth', 2.7)))])"
+          "code": "linecolor_basis(dict(g=['a','b'], v=[1,2]), 'g', 'v', linecolor=(0.1, 0.2, 0.3))  # -> 'explicit'",
+          "expected": "'explicit'"
         }
       ],
       "evidence": [
-        "seaborn.pointplot_errbars.errbar_colors",
-        "seaborn.pointplot_errbars.errorbar_kws",
-        "seaborn.pointplot_layout.resolved_line_kws",
-        "seaborn.pointplot_layout.hue_line_styles",
-        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-        "seaborn.categorical._CategoricalPlotter._violin_bw_backcompat"
+        "seaborn.categorical_colors.palette_line_colors",
+        "seaborn.categorical._CategoricalPlotter._complement_color",
+        "seaborn.categorical._CategoricalPlotter.__init__",
+        "seaborn.categorical._CategoricalPlotter._hue_backcompat",
+        "seaborn.categorical.boxplot",
+        "seaborn.categorical.boxenplot"
       ],
-      "reference": "import warnings\n\nimport numpy as np\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.pointplot_layout import resolved_line_kws, hue_line_styles\nfrom seaborn.pointplot_errbars import errorbar_kws, errbar_colors\n\n\ndef hue_point_specs(levels, palette=None, color=None, markers=default, linestyles=default,\n                    scale=deprecated, join=deprecated, plot_kws=None):\n    shared = resolved_line_kws(scale=scale, join=join, plot_kws=plot_kws)\n    styles = hue_line_styles(levels, markers, linestyles, join=join, plot_kws=plot_kws)\n    colors = dict(errbar_colors(levels=levels, palette=palette, color=color))\n    out = []\n    for level, marker, linestyle in styles:\n        props = dict(shared)\n        props[\"marker\"] = marker\n        props[\"linestyle\"] = linestyle\n        rgb = colors.get(level)\n        if rgb is not None:\n            props[\"color\"] = rgb\n        out.append((level, tuple(sorted(props.items()))))\n    return out\n\n\ndef errbar_specs(levels, palette=None, color=None, err_kws=None, errcolor=None,\n                 errwidth=deprecated, capsize=0, scale=deprecated, plot_kws=None):\n    auto = isinstance(errcolor, str) and errcolor in (\"auto\", \"gray\")\n    kws, cap = errorbar_kws(\n        err_kws=err_kws, errcolor=None if auto else errcolor, errwidth=errwidth,\n        capsize=capsize, scale=scale, plot_kws=plot_kws,\n    )\n    base = dict(kws)\n    fills = errbar_colors(levels=levels, palette=palette, color=color,\n                          errcolor=\"auto\" if auto else default)\n    specs = []\n    for level, rgb in fills:\n        props = dict(base)\n        if rgb is not None:\n            props.setdefault(\"color\", rgb)\n        specs.append((level, tuple(sorted(props.items()))))\n    return cap, specs\n\n\ndef modern_kwargs(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0):\n    line = {}\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        _CategoricalPlotter._point_kwargs_backcompat(None, scale, join, line)\n        err, cap = _CategoricalPlotter._err_kws_backcompat(None, {}, errcolor, errwidth, capsize)\n    result = {}\n    for name, src in ((\"plot_kws\", line), (\"err_kws\", err)):\n        clean = {}\n        for key in sorted(src):\n            val = src[key]\n            if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n                val = round(float(val), 4)\n            clean[key] = val\n        result[name] = clean\n    result[\"capsize\"] = round(float(cap), 4)\n    return result\n"
+      "reference": "from colorsys import rgb_to_hls\n\nimport matplotlib as mpl\nfrom matplotlib.figure import Figure\n\nfrom seaborn._core.typing import default\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.categorical_colors import palette_line_colors\nfrom seaborn.utils import _default_color\n\n\ndef limiting_hue_level(data, x, y, hue, palette=None, hue_order=None,\n                       saturation=0.75, fill=True):\n    if hue is None:\n        return None\n    p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))\n    sat = saturation if fill else 1\n    p.map_hue(palette=palette, order=hue_order, saturation=sat)\n    table = p._hue_map.lookup_table\n    if table is None:\n        return None\n    gray = p._complement_color(\"auto\", None, p._hue_map)\n    best, best_light = None, None\n    for level, c in table.items():\n        light = rgb_to_hls(*mpl.colors.to_rgb(c))[1]\n        if best_light is None or light < best_light:\n            best, best_light = level, light\n    assert gray is not None and abs(best_light * .6 - gray[0]) < 1e-9\n    return best\n\n\ndef edge_gray_bands(palettes, saturation=0.75, width=0.25):\n    if width <= 0:\n        raise ValueError(\"width must be positive\")\n    bands = {}\n    for name, gray in palette_line_colors(palettes, saturation=saturation):\n        idx = int(gray // width)\n        bands.setdefault(idx, []).append(name)\n    return [(int(k), list(v)) for k, v in sorted(bands.items())]\n\n\ndef linecolor_basis(data, x, y, hue=None, color=None, linecolor=\"auto\"):\n    p = _CategoricalPlotter(\n        data=data, variables=dict(x=x, y=y, hue=hue), color=color,\n    )\n    p.map_hue(palette=None)\n    ax = Figure().subplots()\n    base = _default_color(ax.fill_between, hue, color, {})\n    out = p._complement_color(linecolor, base, p._hue_map)\n    automatic = linecolor is None or linecolor is default or (\n        isinstance(linecolor, str) and linecolor in (\"auto\", \"gray\")\n    )\n    if not automatic:\n        return \"explicit\"\n    if out is None:\n        return \"none\"\n    if p._hue_map.lookup_table is not None:\n        return \"hue\"\n    if color is not None:\n        return \"color\"\n    return \"cycle\"\n"
     },
     {
-      "index": 5,
-      "module": "seaborn.pointplot_legacy",
-      "path": "seaborn/pointplot_legacy.py",
-      "goal": "Users moving old pointplot and violinplot code to the current API need to know what seaborn actually does with their legacy arguments. Given the deprecated pointplot arguments (scale=, join=, errcolor=, errwidth=, capsize=None) and the user's existing plot_kws/err_kws, produce the plot_kws/err_kws/capsize seaborn ends up with once it merges them, using seaborn's own rule for which one wins on a conflict. Do the same for violinplot's deprecated scale=/scale_hue=: return the density_norm/common_norm seaborn really uses (which may not be what its warning text suggests) and which deprecated arguments it warned about. Also report, for each hue level, the marker, linestyle and error-bar color that pointplot assigns, including the automatic gray and the legacy 'gray' spelling.",
+      "index": 3,
+      "module": "seaborn.categorical_outline",
+      "path": "seaborn/categorical_outline.py",
+      "goal": "When a box or violin plot gets an automatic outline, users want a headless report of why it came out that color, without drawing anything. Add a module that explains a plot's automatic line color: where it comes from (an explicit linecolor, the hue mapping, the single `color`, or the axes color cycle), the gray value it resolves to, and which hue level sets it. The module should also rank candidate hue palettes by the outline gray they would produce and say which palette entry sets that gray, and it should show how far each hue level's color is from setting the outline. All results must match what boxplot/violinplot actually compute, including the effects of saturation, fill=False, hue_order and tie-breaking. Numbers are plain Python floats rounded to 4 decimals, and negative zero never appears.",
       "functions": [
         {
-          "name": "modernize_pointplot",
-          "signature": "modernize_pointplot(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0, plot_kws=None, err_kws=None)",
-          "returns": "dict with keys in order 'plot_kws', 'err_kws', 'capsize'; 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order, numeric values (not bools) as floats rounded to 4 decimals and other values unchanged; 'capsize' is a float rounded to 4 decimals",
-          "behavior": "Merges the substitutions seaborn makes for the deprecated pointplot arguments into copies of the user's plot_kws and err_kws, with the same precedence as seaborn's backcompat. A deprecated scale sets linewidth, markeredgewidth and markersize, and these override any of those keys the user gave. join=False forces linestyle '' and overrides a user linestyle. join=True changes nothing. errwidth overrides err_kws 'linewidth'. An errcolor other than None overrides err_kws 'color'. errcolor=None leaves err_kws untouched. capsize=None becomes 0. No defaults are filled in. Warnings are suppressed and the input dicts are never changed."
+          "name": "explain_linecolor",
+          "signature": "explain_linecolor(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True, linecolor=\"auto\")",
+          "returns": "A 3-tuple (source: str, gray: float | None, level: hue-level object | None). source is one of 'explicit', 'hue', 'color', 'cycle', 'none'. gray is the automatic outline gray rounded to 4 decimals (a plain float, never -0.0), or None for 'explicit'/'none'. level is the limiting hue level (a str for string hue columns) when source is 'hue', otherwise None.",
+          "behavior": "Resolve the line color exactly as boxplot/violinplot would, using the same plotter, fill/saturation handling and default-color logic. linecolor values None, 'auto', 'gray' and seaborn's `default` sentinel are automatic; 'gray' still emits seaborn's FutureWarning. Any other linecolor gives ('explicit', None, None). For an automatic color, source is 'none' if no basis color exists, 'hue' when hue is assigned (`color` is then ignored), 'color' when a single color was given, and 'cycle' otherwise. For 'hue', also report the hue level whose mapped color sets the outline gray, taking the earliest level in mapping order on ties."
         },
         {
-          "name": "violin_norm_args",
-          "signature": "violin_norm_args(scale=deprecated, scale_hue=deprecated, density_norm='area', common_norm=False)",
-          "returns": "3-tuple (density_norm, common_norm, replaced) where replaced is a tuple of str naming the deprecated parameters seaborn warned about, in the order it emitted the warnings (empty tuple if none)",
-          "behavior": "Resolves violinplot's deprecated normalization arguments exactly the way seaborn's categorical plotter does. A non-deprecated scale replaces density_norm, and a non-deprecated scale_hue replaces common_norm, both taking priority over the modern arguments. The returned values must be the ones seaborn actually goes on to use, even where its warning message suggests something else. The deprecated parameter names are taken from the warnings seaborn emits while it translates the arguments. The caller's warning filters are restored afterwards."
+          "name": "rank_palette_edges",
+          "signature": "rank_palette_edges(palettes, saturation=0.75)",
+          "returns": "A list of (name: str, gray: float, index: int) tuples, sorted by unrounded outline gray ascending and then by name, which is the same order as seaborn's existing palette line-color ranking. gray is rounded to 4 decimals. index is the 0-based position in that palette's color list of the entry that sets the gray (the earliest one on ties). Returns [] for an empty mapping.",
+          "behavior": "For each name -> list of colors, treat the list as the palette of a hue-mapped box/violin plot with one level per color, keeping the levels in list order. Compute the automatic outline gray at the given saturation, find which palette entry limits it, and report it. Duplicate colors must not change the gray."
         },
         {
-          "name": "hue_error_styles",
-          "signature": "hue_error_styles(levels, palette=None, color=None, markers=default, linestyles=default, errcolor='auto', plot_kws=None)",
-          "returns": "list of 4-tuples (level, marker, linestyle, errcolor), one per hue level in the given order (a single tuple with level None when levels is None); an automatic errcolor is an RGB 3-tuple of floats rounded to 4 decimals or None, and an explicit errcolor is returned unchanged",
-          "behavior": "Works out the marker, linestyle and error-bar color for each hue level, the way pointplot does. A list of markers or linestyles is paired with levels by position, and levels left over get None. Any other value, tuples included, is given to every level. The default sentinel falls back to plot_kws['marker'] / plot_kws['linestyle'] and then to 'o' / '-'. palette is a dict or a list paired with levels by position. errcolor None, 'auto' or the legacy 'gray' (its FutureWarning is suppressed) produces seaborn's automatic gray, based on the unique hue colors, or on the base color when there is no palette, or None when neither exists. Any other errcolor is returned unchanged. The caller's plot_kws is never changed."
+          "name": "lightness_margins",
+          "signature": "lightness_margins(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True)",
+          "returns": "A list of (level, margin: float) tuples in hue-mapping order (hue_order if given, otherwise seaborn's default categorical order). margin is the amount (rounded to 4 decimals, never -0.0) by which that level's color would raise the outline gray above its current value if it alone were the darkest, so it is 0.0 for the limiting level(s) and never negative. Returns [] when hue is None or no hue lookup table exists.",
+          "behavior": "Map hue the way the categorical functions do: use saturation only when fill is True, and assign list palettes in hue_order order. Get the automatic outline gray from the hue mapping. For each mapped level, compare the gray that level's color would produce with the actual outline gray."
         }
       ],
-      "requirement": "Users moving old pointplot and violinplot code to the current API need to know what seaborn actually does with their legacy arguments. Given the deprecated pointplot arguments (scale=, join=, errcolor=, errwidth=, capsize=None) and the user's existing plot_kws/err_kws, produce the plot_kws/err_kws/capsize seaborn ends up with once it merges them, using seaborn's own rule for which one wins on a conflict. Do the same for violinplot's deprecated scale=/scale_hue=: return the density_norm/common_norm seaborn really uses (which may not be what its warning text suggests) and which deprecated arguments it warned about. Also report, for each hue level, the marker, linestyle and error-bar color that pointplot assigns, including the automatic gray and the legacy 'gray' spelling.\n\nCreate the file `seaborn/pointplot_legacy.py`, importable as `seaborn.pointplot_legacy`, with these functions:\n\n- `modernize_pointplot(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated, capsize=0, plot_kws=None, err_kws=None)`\n  Behavior: Merges the substitutions seaborn makes for the deprecated pointplot arguments into copies of the user's plot_kws and err_kws, with the same precedence as seaborn's backcompat. A deprecated scale sets linewidth, markeredgewidth and markersize, and these override any of those keys the user gave. join=False forces linestyle '' and overrides a user linestyle. join=True changes nothing. errwidth overrides err_kws 'linewidth'. An errcolor other than None overrides err_kws 'color'. errcolor=None leaves err_kws untouched. capsize=None becomes 0. No defaults are filled in. Warnings are suppressed and the input dicts are never changed.\n  Returns: dict with keys in order 'plot_kws', 'err_kws', 'capsize'; 'plot_kws' and 'err_kws' are dicts with keys inserted in sorted order, numeric values (not bools) as floats rounded to 4 decimals and other values unchanged; 'capsize' is a float rounded to 4 decimals\n\n- `violin_norm_args(scale=deprecated, scale_hue=deprecated, density_norm='area', common_norm=False)`\n  Behavior: Resolves violinplot's deprecated normalization arguments exactly the way seaborn's categorical plotter does. A non-deprecated scale replaces density_norm, and a non-deprecated scale_hue replaces common_norm, both taking priority over the modern arguments. The returned values must be the ones seaborn actually goes on to use, even where its warning message suggests something else. The deprecated parameter names are taken from the warnings seaborn emits while it translates the arguments. The caller's warning filters are restored afterwards.\n  Returns: 3-tuple (density_norm, common_norm, replaced) where replaced is a tuple of str naming the deprecated parameters seaborn warned about, in the order it emitted the warnings (empty tuple if none)\n\n- `hue_error_styles(levels, palette=None, color=None, markers=default, linestyles=default, errcolor='auto', plot_kws=None)`\n  Behavior: Works out the marker, linestyle and error-bar color for each hue level, the way pointplot does. A list of markers or linestyles is paired with levels by position, and levels left over get None. Any other value, tuples included, is given to every level. The default sentinel falls back to plot_kws['marker'] / plot_kws['linestyle'] and then to 'o' / '-'. palette is a dict or a list paired with levels by position. errcolor None, 'auto' or the legacy 'gray' (its FutureWarning is suppressed) produces seaborn's automatic gray, based on the unique hue colors, or on the base color when there is no palette, or None when neither exists. Any other errcolor is returned unchanged. The caller's plot_kws is never changed.\n  Returns: list of 4-tuples (level, marker, linestyle, errcolor), one per hue level in the given order (a single tuple with level None when levels is None); an automatic errcolor is an RGB 3-tuple of floats rounded to 4 decimals or None, and an explicit errcolor is returned unchanged",
+      "requirement": "When a box or violin plot gets an automatic outline, users want a headless report of why it came out that color, without drawing anything. Add a module that explains a plot's automatic line color: where it comes from (an explicit linecolor, the hue mapping, the single `color`, or the axes color cycle), the gray value it resolves to, and which hue level sets it. The module should also rank candidate hue palettes by the outline gray they would produce and say which palette entry sets that gray, and it should show how far each hue level's color is from setting the outline. All results must match what boxplot/violinplot actually compute, including the effects of saturation, fill=False, hue_order and tie-breaking. Numbers are plain Python floats rounded to 4 decimals, and negative zero never appears.\n\nCreate the file `seaborn/categorical_outline.py`, importable as `seaborn.categorical_outline`, with these functions:\n\n- `explain_linecolor(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True, linecolor=\"auto\")`\n  Behavior: Resolve the line color exactly as boxplot/violinplot would, using the same plotter, fill/saturation handling and default-color logic. linecolor values None, 'auto', 'gray' and seaborn's `default` sentinel are automatic; 'gray' still emits seaborn's FutureWarning. Any other linecolor gives ('explicit', None, None). For an automatic color, source is 'none' if no basis color exists, 'hue' when hue is assigned (`color` is then ignored), 'color' when a single color was given, and 'cycle' otherwise. For 'hue', also report the hue level whose mapped color sets the outline gray, taking the earliest level in mapping order on ties.\n  Returns: A 3-tuple (source: str, gray: float | None, level: hue-level object | None). source is one of 'explicit', 'hue', 'color', 'cycle', 'none'. gray is the automatic outline gray rounded to 4 decimals (a plain float, never -0.0), or None for 'explicit'/'none'. level is the limiting hue level (a str for string hue columns) when source is 'hue', otherwise None.\n\n- `rank_palette_edges(palettes, saturation=0.75)`\n  Behavior: For each name -> list of colors, treat the list as the palette of a hue-mapped box/violin plot with one level per color, keeping the levels in list order. Compute the automatic outline gray at the given saturation, find which palette entry limits it, and report it. Duplicate colors must not change the gray.\n  Returns: A list of (name: str, gray: float, index: int) tuples, sorted by unrounded outline gray ascending and then by name, which is the same order as seaborn's existing palette line-color ranking. gray is rounded to 4 decimals. index is the 0-based position in that palette's color list of the entry that sets the gray (the earliest one on ties). Returns [] for an empty mapping.\n\n- `lightness_margins(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True)`\n  Behavior: Map hue the way the categorical functions do: use saturation only when fill is True, and assign list palettes in hue_order order. Get the automatic outline gray from the hue mapping. For each mapped level, compare the gray that level's color would produce with the actual outline gray.\n  Returns: A list of (level, margin: float) tuples in hue-mapping order (hue_order if given, otherwise seaborn's default categorical order). margin is the amount (rounded to 4 decimals, never -0.0) by which that level's color would raise the outline gray above its current value if it alone were the darkest, so it is 0.0 for the limiting level(s) and never negative. Returns [] when hue is None or no hue lookup table exists.",
       "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter.map_hue",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.HueMapping"
+          ]
+        },
         {
           "name": "seaborn.categorical._CategoricalPlotter._complement_color",
           "kind": "repo",
@@ -713,133 +390,496 @@
           ]
         },
         {
-          "name": "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
-          "kind": "repo",
-          "callees": []
-        },
-        {
-          "name": "seaborn.categorical._CategoricalPlotter._violin_scale_backcompat",
-          "kind": "repo",
+          "name": "seaborn.categorical_colors.palette_line_colors",
+          "kind": "self",
           "callees": [
-            "warnings.warn"
+            "pandas.DataFrame",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._complement_color"
           ]
         },
         {
-          "name": "seaborn.pointplot_spec.modern_kwargs",
+          "name": "seaborn.categorical_colors.resolve_line_color",
           "kind": "self",
           "callees": [
-            "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
-            "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
+            "matplotlib.figure.Figure",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._complement_color",
+            "seaborn.utils._default_color",
             "warnings.catch_warnings",
             "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.categorical_edges.limiting_hue_level",
+          "kind": "self",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._complement_color"
           ]
         }
       ],
       "read_targets": [
         {
-          "path": "seaborn/pointplot_spec.py",
-          "start": 50,
-          "end": 75,
-          "why": "modern_kwargs returns only the substitutions, not merged kwargs. Numerics are already rounded to 4 decimals and keys are inserted in sorted order, and capsize=None has already become 0.0, so its output can be update()-merged and passed through without converting again."
+          "path": "seaborn/categorical_edges.py",
+          "start": 1,
+          "end": 35,
+          "why": "limiting_hue_level: it walks the lookup table in insertion (mapping) order and uses strict '<' on HLS lightness, so ties go to the earliest level. It returns None when hue is None or there is no lookup table, and it asserts that gray == 0.6 * minimum lightness."
+        },
+        {
+          "path": "seaborn/categorical_colors.py",
+          "start": 1,
+          "end": 45,
+          "why": "resolve_line_color only converts automatic results (None/'auto'/'gray') to plain floats; it returns explicit linecolors unchanged, uses saturation only when fill is True, and its warnings block does not suppress the 'gray' FutureWarning. palette_line_colors builds synthetic levels 'L{i}' in list order and sorts by (gray, name) on the unrounded gray."
         },
         {
           "path": "seaborn/categorical.py",
-          "start": 470,
-          "end": 500,
-          "why": "_point_kwargs_backcompat applies scale/join with kwargs.update, so deprecated values override the user's linewidth/markeredgewidth/markersize/linestyle. scale gives markersize = 2*lw, not sqrt(2*pi)*lw. join=True adds nothing, but still warns."
+          "start": 290,
+          "end": 340,
+          "why": "_CategoricalPlotter._complement_color: 'gray' and None/default mean 'auto'. The basis is the hue lookup table if it exists (base_color is ignored), otherwise base_color; it returns None if neither exists. It takes np.unique over the colors, so duplicates are ignored, and returns min(HLS lightness) * .6 as numpy scalars."
         },
         {
-          "path": "seaborn/categorical.py",
-          "start": 500,
-          "end": 530,
-          "why": "_err_kws_backcompat writes err_kws[key]=val, so errwidth/errcolor override err_kws, while errcolor=None is skipped before the deprecated check. capsize=None becomes 0."
+          "path": "seaborn/_base.py",
+          "start": 60,
+          "end": 260,
+          "why": "HueMapping: map_type inference makes list/dict palettes categorical. categorical_mapping zips the levels from categorical_order(order) with the palette list, so the lookup_table insertion order is the hue_order. Colors are desaturated only when saturation < 1."
         },
         {
-          "path": "seaborn/categorical.py",
-          "start": 440,
-          "end": 470,
-          "why": "_violin_scale_backcompat sets common_norm = scale_hue literally, even though its warning text recommends common_norm={not scale_hue}. Each warning message starts with the backticked parameter name, which is what the regex extracts."
+          "path": "seaborn/utils.py",
+          "start": 40,
+          "end": 180,
+          "why": "_default_color returns None whenever hue is assigned, uses a scout fill_between call to read the next cycle color, and desaturates only when saturation < 1. desaturate scales only HLS saturation, so lightness (and therefore the outline gray) does not change with saturation."
         },
         {
-          "path": "seaborn/categorical.py",
-          "start": 280,
-          "end": 325,
-          "why": "_complement_color maps 'gray' (with a FutureWarning), None and the default sentinel to 'auto'. It reads hue_map.lookup_table (None means use base_color), takes np.unique over the RGB rows, and returns 0.6 times the minimum HLS lightness as a gray triple. Any other value comes back unchanged and self is never used. _map_prop_with_hue pops the value from plot_kws when it is default, decides hue vs no-hue from 'hue' in self.variables, pairs lists with zip (so short lists leave missing keys), broadcasts non-lists, and returns {None: value} without hue."
-        },
-        {
-          "path": "seaborn/_core/typing.py",
-          "start": 30,
-          "end": 50,
-          "why": "default and deprecated are identity-compared sentinel singletons, so they must be imported from here and passed through rather than replaced with None."
+          "path": "seaborn/_base.py",
+          "start": 1720,
+          "end": 1790,
+          "why": "categorical_order: string levels keep their order of first appearance and numeric levels are sorted. This sets the default mapping order used for tie-breaking."
         }
       ],
       "calls": [
         {
-          "code": "modernize_pointplot()  # {'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {}, 'err_kws': {}, 'capsize': 0.0}"
+          "code": "explain_linecolor({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', hue='g', palette=['red', 'black', 'white'])  # ('hue', 0.0, 'b')",
+          "expected": "('hue', 0.0, 'b')"
         },
         {
-          "code": "modernize_pointplot(scale=2, plot_kws={'linewidth': 1, 'alpha': 0.5})  # {'plot_kws': {'alpha': 0.5, 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {'alpha': 0.5, 'linewidth': 5.4, 'markeredgewidth': 4.05, 'markersize': 10.8}, 'err_kws': {}, 'capsize': 0.0}"
+          "code": "explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', hue='g', palette=['red', 'blue'], fill=False)  # ('hue', 0.3, 'a')",
+          "expected": "('hue', 0.3, 'a')"
         },
         {
-          "code": "modernize_pointplot(join=False, plot_kws={'linestyle': '--', 'marker': 's'})  # {'plot_kws': {'linestyle': '', 'marker': 's'}, 'err_kws': {}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {'linestyle': '', 'marker': 's'}, 'err_kws': {}, 'capsize': 0.0}"
+          "code": "explain_linecolor({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', hue='g', palette=['white', '#808080', 'white'], color='black')  # ('hue', 0.3012, 'b')",
+          "expected": "('hue', 0.3012, 'b')"
         },
         {
-          "code": "modernize_pointplot(join=True, plot_kws={'linestyle': '--'})  # {'plot_kws': {'linestyle': '--'}, 'err_kws': {}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {'linestyle': '--'}, 'err_kws': {}, 'capsize': 0.0}"
+          "code": "explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='red', linecolor='k')  # ('explicit', None, None)",
+          "expected": "('explicit', None, None)"
         },
         {
-          "code": "modernize_pointplot(errcolor=None, errwidth=3, capsize=None, err_kws={'color': 'k', 'linewidth': 1})  # {'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 3.0}, 'capsize': 0.0}",
-          "expected": "{'plot_kws': {}, 'err_kws': {'color': 'k', 'linewidth': 3.0}, 'capsize': 0.0}"
+          "code": "explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='red')  # ('color', 0.3, None)",
+          "expected": "('color', 0.3, None)"
         },
         {
-          "code": "modernize_pointplot(errcolor='red', capsize=0.2, err_kws={'color': 'k'})  # {'plot_kws': {}, 'err_kws': {'color': 'red'}, 'capsize': 0.2}",
-          "expected": "{'plot_kws': {}, 'err_kws': {'color': 'red'}, 'capsize': 0.2}"
+          "code": "explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v')  # ('cycle', 0.2482, None)",
+          "expected": "('cycle', 0.2482, None)"
         },
         {
-          "code": "violin_norm_args()  # ('area', False, ())",
-          "expected": "('area', False, ())"
+          "code": "rank_palette_edges({'warm': ['#ffff80', 'red'], 'mono': ['white', 'gray'], 'dark': ['black', 'navy']})  # [('dark', 0.0, 0), ('warm', 0.3, 1), ('mono', 0.3012, 1)]",
+          "expected": "[('dark', 0.0, 0), ('warm', 0.3, 1), ('mono', 0.3012, 1)]"
         },
         {
-          "code": "violin_norm_args(scale='count', scale_hue=True)  # ('count', True, ('scale', 'scale_hue'))",
-          "expected": "('count', True, ('scale', 'scale_hue'))"
+          "code": "rank_palette_edges({'b': ['red', 'red'], 'a': ['#ff0000']})  # [('a', 0.3, 0), ('b', 0.3, 0)]",
+          "expected": "[('a', 0.3, 0), ('b', 0.3, 0)]"
         },
         {
-          "code": "violin_norm_args(scale_hue=False, common_norm=True)  # ('area', False, ('scale_hue',))",
-          "expected": "('area', False, ('scale_hue',))"
+          "code": "rank_palette_edges({})  # []",
+          "expected": "[]"
         },
         {
-          "code": "hue_error_styles(['a', 'b', 'c'], palette=['red', 'blue', 'red'], markers=['o', 's'])  # [('a', 'o', '-', (0.3, 0.3, 0.3)), ('b', 's', '-', (0.3, 0.3, 0.3)), ('c', None, '-', (0.3, 0.3, 0.3))]",
-          "expected": "[('a', 'o', '-', (0.3, 0.3, 0.3)), ('b', 's', '-', (0.3, 0.3, 0.3)), ('c', None, '-', (0.3, 0.3, 0.3))]"
+          "code": "lightness_margins({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', 'g', palette=['red', 'black', 'white'])  # [('a', 0.3), ('b', 0.0), ('c', 0.6)]",
+          "expected": "[('a', 0.3), ('b', 0.0), ('c', 0.6)]"
         },
         {
-          "code": "hue_error_styles(None, color='black', plot_kws={'marker': '^', 'linestyle': ':'})  # [(None, '^', ':', (0.0, 0.0, 0.0))]",
-          "expected": "[(None, '^', ':', (0.0, 0.0, 0.0))]"
+          "code": "lightness_margins({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', 'g', palette=['red', 'black', 'white'], hue_order=['c', 'a', 'b'])  # [('c', 0.3), ('a', 0.0), ('b', 0.6)]",
+          "expected": "[('c', 0.3), ('a', 0.0), ('b', 0.6)]"
         },
         {
-          "code": "hue_error_styles(['x', 'y'], palette={'x': 'white', 'y': 'navy'}, linestyles=('--', ':'), errcolor='gray')  # [('x', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506)), ('y', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506))]",
-          "expected": "[('x', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506)), ('y', 'o', ('--', ':'), (0.1506, 0.1506, 0.1506))]"
+          "code": "lightness_margins({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', 'g', palette=['red', 'blue'], fill=False)  # [('a', 0.0), ('b', 0.0)]",
+          "expected": "[('a', 0.0), ('b', 0.0)]"
         },
         {
-          "code": "hue_error_styles(['x'], palette=['blue'], errcolor='C1')  # [('x', 'o', '-', 'C1')]",
-          "expected": "[('x', 'o', '-', 'C1')]"
-        },
-        {
-          "code": "hue_error_styles(['x', 'y'], errcolor=None)  # [('x', 'o', '-', None), ('y', 'o', '-', None)]",
-          "expected": "[('x', 'o', '-', None), ('y', 'o', '-', None)]"
+          "code": "lightness_margins({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', None)  # []",
+          "expected": "[]"
         }
       ],
       "evidence": [
-        "seaborn.pointplot_spec.modern_kwargs",
-        "seaborn.categorical._CategoricalPlotter._point_kwargs_backcompat",
-        "seaborn.categorical._CategoricalPlotter._err_kws_backcompat",
+        "seaborn.categorical_edges.limiting_hue_level",
         "seaborn.categorical._CategoricalPlotter._complement_color",
-        "seaborn.categorical._CategoricalPlotter._map_prop_with_hue",
-        "seaborn.categorical._CategoricalPlotter._violin_scale_backcompat"
+        "seaborn.categorical_colors.palette_line_colors",
+        "seaborn._base.VectorPlotter.map_hue",
+        "seaborn.categorical_colors.resolve_line_color",
+        "seaborn.categorical.swarmplot"
       ],
-      "reference": "import re\nimport warnings\nfrom types import SimpleNamespace\n\nimport numpy as np\n\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.pointplot_spec import modern_kwargs\n\n\ndef modernize_pointplot(scale=deprecated, join=deprecated, errcolor=None, errwidth=deprecated,\n                        capsize=0, plot_kws=None, err_kws=None):\n    subs = modern_kwargs(scale=scale, join=join, errcolor=errcolor, errwidth=errwidth, capsize=capsize)\n    plot = {} if plot_kws is None else dict(plot_kws)\n    err = {} if err_kws is None else dict(err_kws)\n    plot.update(subs[\"plot_kws\"])\n    err.update(subs[\"err_kws\"])\n    result = {}\n    for name, src in ((\"plot_kws\", plot), (\"err_kws\", err)):\n        clean = {}\n        for key in sorted(src):\n            val = src[key]\n            if isinstance(val, (int, float, np.number)) and not isinstance(val, bool):\n                val = round(float(val), 4)\n            clean[key] = val\n        result[name] = clean\n    result[\"capsize\"] = subs[\"capsize\"]\n    return result\n\n\ndef violin_norm_args(scale=deprecated, scale_hue=deprecated, density_norm=\"area\", common_norm=False):\n    with warnings.catch_warnings(record=True) as caught:\n        warnings.simplefilter(\"always\")\n        dn, cn = _CategoricalPlotter._violin_scale_backcompat(\n            None, scale, scale_hue, density_norm, common_norm\n        )\n    replaced = []\n    for w in caught:\n        match = re.search(r\"`(\\w+)`\", str(w.message))\n        if match:\n            replaced.append(match.group(1))\n    return (dn, cn, tuple(replaced))\n\n\ndef hue_error_styles(levels, palette=None, color=None, markers=default, linestyles=default,\n                     errcolor=\"auto\", plot_kws=None):\n    kws = {} if plot_kws is None else dict(plot_kws)\n    if levels is None:\n        keys = [None]\n        hue_map = SimpleNamespace(levels=None, lookup_table=None)\n        fake = SimpleNamespace(variables={}, _hue_map=hue_map)\n    else:\n        keys = list(levels)\n        if palette is None:\n            lookup = None\n        elif isinstance(palette, dict):\n            lookup = {k: palette[k] for k in keys}\n        else:\n            lookup = dict(zip(keys, palette))\n        hue_map = SimpleNamespace(levels=keys, lookup_table=lookup or None)\n        fake = SimpleNamespace(variables={\"hue\": \"hue\"}, _hue_map=hue_map)\n    marker_map = _CategoricalPlotter._map_prop_with_hue(fake, \"marker\", markers, \"o\", kws)\n    style_map = _CategoricalPlotter._map_prop_with_hue(fake, \"linestyle\", linestyles, \"-\", kws)\n    is_auto = errcolor is None or errcolor is default or (\n        isinstance(errcolor, str) and errcolor in (\"auto\", \"gray\")\n    )\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", FutureWarning)\n        resolved = _CategoricalPlotter._complement_color(fake, errcolor, color, hue_map)\n    if is_auto and resolved is not None:\n        resolved = tuple(round(float(v), 4) for v in resolved)\n    return [(k, marker_map.get(k), style_map.get(k), resolved) for k in keys]\n"
+      "reference": "from colorsys import rgb_to_hls\n\nimport matplotlib as mpl\n\nfrom seaborn._core.typing import default\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.categorical_colors import palette_line_colors, resolve_line_color\nfrom seaborn.categorical_edges import limiting_hue_level\n\n\ndef explain_linecolor(data, x, y, hue=None, palette=None, color=None,\n                      saturation=0.75, fill=True, linecolor=\"auto\"):\n    automatic = linecolor is None or linecolor is default or (\n        isinstance(linecolor, str) and linecolor in (\"auto\", \"gray\")\n    )\n    out = resolve_line_color(\n        data, x, y, hue=hue, palette=palette, color=color,\n        saturation=saturation, fill=fill, linecolor=linecolor,\n    )\n    if not automatic:\n        return (\"explicit\", None, None)\n    if out is None:\n        return (\"none\", None, None)\n    gray = round(float(out[0]), 4) + 0.0\n    if hue is not None:\n        level = limiting_hue_level(\n            data, x, y, hue, palette=palette,\n            saturation=saturation, fill=fill,\n        )\n        return (\"hue\", gray, level)\n    if color is not None:\n        return (\"color\", gray, None)\n    return (\"cycle\", gray, None)\n\n\ndef rank_palette_edges(palettes, saturation=0.75):\n    ranked = palette_line_colors(palettes, saturation=saturation)\n    out = []\n    for name, gray in ranked:\n        colors = list(palettes[name])\n        levels = [f\"L{i}\" for i in range(len(colors))]\n        data = {\"cat\": levels, \"val\": list(range(len(levels))), \"h\": levels}\n        level = limiting_hue_level(\n            data, \"cat\", \"val\", \"h\", palette=colors, hue_order=levels,\n            saturation=saturation, fill=True,\n        )\n        out.append((name, round(float(gray), 4) + 0.0, levels.index(level)))\n    return out\n\n\ndef lightness_margins(data, x, y, hue, palette=None, hue_order=None,\n                      saturation=0.75, fill=True):\n    if hue is None:\n        return []\n    limiting = limiting_hue_level(\n        data, x, y, hue, palette=palette, hue_order=hue_order,\n        saturation=saturation, fill=fill,\n    )\n    if limiting is None:\n        return []\n    p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))\n    p.map_hue(palette=palette, order=hue_order,\n              saturation=saturation if fill else 1)\n    gray = float(p._complement_color(\"auto\", None, p._hue_map)[0])\n    out = []\n    for level, c in p._hue_map.lookup_table.items():\n        light = rgb_to_hls(*mpl.colors.to_rgb(c))[1]\n        margin = max(0.0, round(.6 * light - gray, 4))\n        out.append((level, margin + 0.0))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn.categorical_contrast",
+      "path": "seaborn/categorical_contrast.py",
+      "goal": "Users tuning box/violin plot colors want to check, without drawing anything, how well the automatic outline stands out against each fill. Add a headless module that reports, for every fill color a categorical plot would draw, the fill's lightness and how far that lightness is above the automatic outline gray. It should also sort a batch of plot-argument variants by where their automatic line color comes from. Finally, it should list the order in which hue levels would take over as the darkest level if each one were removed in turn, keeping every level's originally mapped color. All results must match what boxplot/violinplot compute, including how they handle saturation, fill=False, hue_order with list palettes, `color` being ignored when hue is set, the axes color cycle, and tie-breaking. Every number is a plain Python float rounded to 4 decimals and is never -0.0.",
+      "functions": [
+        {
+          "name": "fill_edge_contrast",
+          "signature": "fill_edge_contrast(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True)",
+          "returns": "list of (key, fill_lightness: float, contrast: float) tuples. When hue is assigned there is one tuple per hue level, in hue-mapping order (seaborn's default categorical order), and key is the level object (a str for string hue columns). Without hue there is exactly one tuple and its key is None. Both floats are rounded to 4 decimals. Returns [] when no automatic line color can be derived.",
+          "behavior": "Find the automatic (linecolor='auto') outline gray exactly as boxplot/violinplot would, using saturation only when fill is True. List the fill colors the plot would draw: with hue, the mapped hue colors (color is then ignored); without hue, the single default fill color, which is `color` (desaturated) or, if no color is given, the first color of a fresh headless Axes' color cycle as picked up through fill_between. For each fill, report its HLS lightness and the contrast (fill lightness minus outline gray), both computed unrounded and then rounded."
+        },
+        {
+          "name": "group_linecolor_specs",
+          "signature": "group_linecolor_specs(data, x, y, specs)",
+          "returns": "dict mapping source str ('color', 'cycle', 'explicit', 'hue', 'none') to a list of int indices into specs. Keys are inserted in ascending alphabetical order, each index list is ascending, and only sources that occur are included. Returns {} for empty specs.",
+          "behavior": "Each entry of specs is a dict of keyword arguments (any of hue, palette, color, saturation, fill, linecolor) for a categorical plot of data/x/y. Raise ValueError if a spec contains 'data', 'x' or 'y'. Classify each spec by the source of its line color, the same way seaborn's existing line-color explanation does: an explicit linecolor, the hue mapping (which wins over color), the single color, the axes cycle, or none. Group the spec indices by that source."
+        },
+        {
+          "name": "outline_succession",
+          "signature": "outline_succession(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True)",
+          "returns": "list of (level, gray: float) tuples, one per mapped hue level, in succession order. level is the hue level object and gray is the outline gray rounded to 4 decimals. Returns [] when hue is None or there is no hue lookup table.",
+          "behavior": "Map hue as the categorical functions do: use saturation only when fill is True, and assign list palettes positionally in hue_order order. Then repeat: record the level that currently sets the automatic outline gray (the earliest remaining level in mapping order on ties) together with the outline gray the plot would show while that level is limiting, then remove it. Remaining levels keep their originally mapped colors; a list palette is never re-assigned to the levels that are left."
+        }
+      ],
+      "requirement": "Users tuning box/violin plot colors want to check, without drawing anything, how well the automatic outline stands out against each fill. Add a headless module that reports, for every fill color a categorical plot would draw, the fill's lightness and how far that lightness is above the automatic outline gray. It should also sort a batch of plot-argument variants by where their automatic line color comes from. Finally, it should list the order in which hue levels would take over as the darkest level if each one were removed in turn, keeping every level's originally mapped color. All results must match what boxplot/violinplot compute, including how they handle saturation, fill=False, hue_order with list palettes, `color` being ignored when hue is set, the axes color cycle, and tie-breaking. Every number is a plain Python float rounded to 4 decimals and is never -0.0.\n\nCreate the file `seaborn/categorical_contrast.py`, importable as `seaborn.categorical_contrast`, with these functions:\n\n- `fill_edge_contrast(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True)`\n  Behavior: Find the automatic (linecolor='auto') outline gray exactly as boxplot/violinplot would, using saturation only when fill is True. List the fill colors the plot would draw: with hue, the mapped hue colors (color is then ignored); without hue, the single default fill color, which is `color` (desaturated) or, if no color is given, the first color of a fresh headless Axes' color cycle as picked up through fill_between. For each fill, report its HLS lightness and the contrast (fill lightness minus outline gray), both computed unrounded and then rounded.\n  Returns: list of (key, fill_lightness: float, contrast: float) tuples. When hue is assigned there is one tuple per hue level, in hue-mapping order (seaborn's default categorical order), and key is the level object (a str for string hue columns). Without hue there is exactly one tuple and its key is None. Both floats are rounded to 4 decimals. Returns [] when no automatic line color can be derived.\n\n- `group_linecolor_specs(data, x, y, specs)`\n  Behavior: Each entry of specs is a dict of keyword arguments (any of hue, palette, color, saturation, fill, linecolor) for a categorical plot of data/x/y. Raise ValueError if a spec contains 'data', 'x' or 'y'. Classify each spec by the source of its line color, the same way seaborn's existing line-color explanation does: an explicit linecolor, the hue mapping (which wins over color), the single color, the axes cycle, or none. Group the spec indices by that source.\n  Returns: dict mapping source str ('color', 'cycle', 'explicit', 'hue', 'none') to a list of int indices into specs. Keys are inserted in ascending alphabetical order, each index list is ascending, and only sources that occur are included. Returns {} for empty specs.\n\n- `outline_succession(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True)`\n  Behavior: Map hue as the categorical functions do: use saturation only when fill is True, and assign list palettes positionally in hue_order order. Then repeat: record the level that currently sets the automatic outline gray (the earliest remaining level in mapping order on ties) together with the outline gray the plot would show while that level is limiting, then remove it. Remaining levels keep their originally mapped colors; a list palette is never re-assigned to the levels that are left.\n  Returns: list of (level, gray: float) tuples, one per mapped hue level, in succession order. level is the hue level object and gray is the outline gray rounded to 4 decimals. Returns [] when hue is None or there is no hue lookup table.",
+      "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter.map_hue",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.HueMapping"
+          ]
+        },
+        {
+          "name": "seaborn.categorical_colors.resolve_line_color",
+          "kind": "self",
+          "callees": [
+            "matplotlib.figure.Figure",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._complement_color",
+            "seaborn.utils._default_color",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.categorical_edges.limiting_hue_level",
+          "kind": "self",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._complement_color"
+          ]
+        },
+        {
+          "name": "seaborn.categorical_outline.explain_linecolor",
+          "kind": "self",
+          "callees": [
+            "seaborn.categorical_colors.resolve_line_color",
+            "seaborn.categorical_edges.limiting_hue_level"
+          ]
+        },
+        {
+          "name": "seaborn.utils._default_color",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.cbook.normalize_kwargs",
+            "matplotlib.colors.to_rgb",
+            "numpy.atleast_1d",
+            "numpy.full",
+            "numpy.unique",
+            "seaborn.utils.desaturate"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/categorical.py",
+          "start": 330,
+          "end": 365,
+          "why": "_CategoricalPlotter._complement_color: treats None, the default sentinel and 'gray' (which warns) as 'auto'. The automatic gray is 0.6 x the minimum HLS lightness over the unique hue lookup colors, or over the single base color. The hue table takes precedence over base_color. The result is an (l, l, l) tuple. (Line range is approximate.)"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 55,
+          "end": 130,
+          "why": "_default_color: returns None whenever hue is assigned, which is why color is ignored. Without a color, the fill_between branch takes facecolor[0] from a scout PolyCollection, i.e. the first color of the Axes cycle. It desaturates only when saturation < 1. (Line range is approximate.)"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 140,
+          "end": 175,
+          "why": "desaturate: scales only the HLS saturation channel, so HLS lightness, and therefore the outline gray, does not change with saturation. Grays (s=0) pass through exactly. (Line range is approximate.)"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 60,
+          "end": 270,
+          "why": "HueMapping: list palettes are zipped positionally onto categorical_order(levels, order), so hue_order changes which color each level gets. Dict palettes map by key. Saturation < 1 desaturates the lookup_table values. Default levels follow appearance order for string data. (Line range is approximate.)"
+        },
+        {
+          "path": "seaborn/categorical_colors.py",
+          "start": 10,
+          "end": 25,
+          "why": "resolve_line_color: uses saturation only when fill is True, builds the base color with _default_color(fill_between), and converts automatic results to a tuple of plain floats; returns None when there is no basis."
+        },
+        {
+          "path": "seaborn/categorical_edges.py",
+          "start": 12,
+          "end": 30,
+          "why": "limiting_hue_level: keeps the first level with strictly minimal lightness, so ties resolve to the earliest level in mapping order. It asserts that this level's lightness x 0.6 equals the _complement_color gray."
+        },
+        {
+          "path": "seaborn/categorical_outline.py",
+          "start": 11,
+          "end": 33,
+          "why": "explain_linecolor: its source taxonomy is 'explicit', 'none', 'hue', 'color' and 'cycle'. Automatic spellings include the default sentinel, and hue is checked before color."
+        }
+      ],
+      "calls": [
+        {
+          "code": "fill_edge_contrast({'x': ['a', 'a', 'b', 'b'], 'y': [1, 2, 3, 4], 'h': ['p', 'q', 'p', 'q']}, 'x', 'y', hue='h', palette=['red', 'navy'])  # -> [('p', 0.5, 0.3494), ('q', 0.251, 0.1004)]",
+          "expected": "[('p', 0.5, 0.3494), ('q', 0.251, 0.1004)]"
+        },
+        {
+          "code": "fill_edge_contrast({'x': ['a', 'a', 'b', 'b'], 'y': [1, 2, 3, 4], 'h': ['p', 'q', 'p', 'q']}, 'x', 'y', hue='h', palette=['navy', 'navy'], color='white')  # -> [('p', 0.251, 0.1004), ('q', 0.251, 0.1004)]",
+          "expected": "[('p', 0.251, 0.1004), ('q', 0.251, 0.1004)]"
+        },
+        {
+          "code": "fill_edge_contrast({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', color='white')  # -> [(None, 1.0, 0.4)]",
+          "expected": "[(None, 1.0, 0.4)]"
+        },
+        {
+          "code": "fill_edge_contrast({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', color='navy', fill=False)  # -> [(None, 0.251, 0.1004)]",
+          "expected": "[(None, 0.251, 0.1004)]"
+        },
+        {
+          "code": "fill_edge_contrast({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y')  # -> [(None, 0.4137, 0.1655)]",
+          "expected": "[(None, 0.4137, 0.1655)]"
+        },
+        {
+          "code": "group_linecolor_specs({'x': ['a', 'a', 'b', 'b'], 'y': [1, 2, 3, 4], 'h': ['p', 'q', 'p', 'q']}, 'x', 'y', [{}, {'color': 'red'}, {'hue': 'h', 'color': 'red'}, {'linecolor': 'k'}, {'linecolor': None, 'color': 'navy'}])  # -> {'color': [1, 4], 'cycle': [0], 'explicit': [3], 'hue': [2]}",
+          "expected": "{'color': [1, 4], 'cycle': [0], 'explicit': [3], 'hue': [2]}"
+        },
+        {
+          "code": "group_linecolor_specs({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', [])  # -> {}",
+          "expected": "{}"
+        },
+        {
+          "code": "outline_succession({'x': ['a', 'b', 'c'], 'y': [1, 2, 3], 'h': ['p', 'q', 'r']}, 'x', 'y', 'h', palette=['red', 'navy', '#808080'])  # -> [('q', 0.1506), ('p', 0.3), ('r', 0.3012)]",
+          "expected": "[('q', 0.1506), ('p', 0.3), ('r', 0.3012)]"
+        },
+        {
+          "code": "outline_succession({'x': ['a', 'b', 'c'], 'y': [1, 2, 3], 'h': ['p', 'q', 'r']}, 'x', 'y', 'h', palette=['red', 'navy', '#808080'], hue_order=['r', 'q', 'p'])  # -> [('q', 0.1506), ('r', 0.3), ('p', 0.3012)]",
+          "expected": "[('q', 0.1506), ('r', 0.3), ('p', 0.3012)]"
+        },
+        {
+          "code": "outline_succession({'x': ['a', 'b', 'c'], 'y': [1, 2, 3], 'h': ['p', 'q', 'r']}, 'x', 'y', 'h', palette=['navy', 'navy', 'red'], fill=False)  # -> [('p', 0.1506), ('q', 0.1506), ('r', 0.3)]",
+          "expected": "[('p', 0.1506), ('q', 0.1506), ('r', 0.3)]"
+        },
+        {
+          "code": "outline_succession({'x': ['a', 'b'], 'y': [1, 2]}, 'x', 'y', None)  # -> []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "seaborn.categorical_outline.explain_linecolor",
+        "seaborn.categorical_colors.resolve_line_color",
+        "seaborn.categorical._CategoricalPlotter._complement_color",
+        "seaborn.categorical_edges.limiting_hue_level",
+        "seaborn._base.VectorPlotter.map_hue",
+        "seaborn.categorical.barplot"
+      ],
+      "reference": "from colorsys import rgb_to_hls\n\nimport matplotlib as mpl\nfrom matplotlib.figure import Figure\n\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.categorical_colors import resolve_line_color\nfrom seaborn.categorical_edges import limiting_hue_level\nfrom seaborn.categorical_outline import explain_linecolor\nfrom seaborn.utils import _default_color\n\n\ndef fill_edge_contrast(data, x, y, hue=None, palette=None, color=None,\n                       saturation=0.75, fill=True):\n    line = resolve_line_color(\n        data, x, y, hue=hue, palette=palette, color=color,\n        saturation=saturation, fill=fill, linecolor=\"auto\",\n    )\n    if line is None:\n        return []\n    gray = float(line[0])\n    sat = saturation if fill else 1\n    if hue is None:\n        ax = Figure().subplots()\n        base = _default_color(ax.fill_between, None, color, {}, saturation=sat)\n        fills = [(None, base)]\n    else:\n        p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))\n        p.map_hue(palette=palette, saturation=sat)\n        table = p._hue_map.lookup_table\n        fills = list(table.items()) if table is not None else []\n    out = []\n    for key, c in fills:\n        light = float(rgb_to_hls(*mpl.colors.to_rgb(c))[1])\n        out.append((key, round(light, 4) + 0.0, round(light - gray, 4) + 0.0))\n    return out\n\n\ndef group_linecolor_specs(data, x, y, specs):\n    groups = {}\n    for i, spec in enumerate(specs):\n        bad = {\"data\", \"x\", \"y\"} & set(spec)\n        if bad:\n            raise ValueError(f\"spec {i} may not set {sorted(bad)}\")\n        source, _, _ = explain_linecolor(data, x, y, **spec)\n        groups.setdefault(source, []).append(i)\n    return {k: sorted(groups[k]) for k in sorted(groups)}\n\n\ndef outline_succession(data, x, y, hue, palette=None, hue_order=None,\n                       saturation=0.75, fill=True):\n    if hue is None:\n        return []\n    p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))\n    p.map_hue(palette=palette, order=hue_order,\n              saturation=saturation if fill else 1)\n    table = p._hue_map.lookup_table\n    if table is None:\n        return []\n    remaining = {k: mpl.colors.to_rgb(v) for k, v in table.items()}\n    out = []\n    while remaining:\n        levels = list(remaining)\n        sub = {\"c\": list(range(len(levels))), \"v\": list(range(len(levels))),\n               \"h\": levels}\n        level = limiting_hue_level(\n            sub, \"c\", \"v\", \"h\", palette=dict(remaining), hue_order=levels,\n            saturation=1, fill=True,\n        )\n        light = rgb_to_hls(*remaining[level])[1]\n        out.append((level, round(float(.6 * light), 4) + 0.0))\n        del remaining[level]\n    return out\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn.categorical_readability",
+      "path": "seaborn/categorical_readability.py",
+      "goal": "Box and violin plot users keep ending up with fills that the automatic outline hardly shows up against, and they want to catch that without drawing anything. Add a headless readability checker with three tools. The first flags every fill whose lightness is too close to the automatic outline gray. The second summarizes a hue-mapped plot: its outline gray, the hue level that sets it, and which levels are flagged, and it must respect hue_order when a list palette is given. The third ranks candidate palettes by how legible their worst fill would be. Results must match what boxplot/violinplot actually draw, including saturation, fill=False, the ignored `color` when hue is set, the axes color cycle, dict-palette ordering and tie-breaking. Every number is a plain Python float rounded to 4 decimals and is never -0.0.",
+      "functions": [
+        {
+          "name": "low_contrast_fills",
+          "signature": "low_contrast_fills(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True, threshold=0.15)",
+          "returns": "list of (key, contrast: float) tuples, sorted ascending by contrast with ties kept in hue-mapping order. key is the hue level object (a str for string hue columns), or None when the plot has no hue. contrast is rounded to 4 decimals. Returns [] when nothing is flagged or when no automatic line color exists.",
+          "behavior": "Raise ValueError if threshold <= 0. Take every fill the plot would draw, exactly as seaborn's existing fill/edge contrast report computes it: hue colors when hue is set (`color` is ignored), otherwise the single default fill, which is `color` or the first color of a fresh Axes' cycle. Each fill's contrast is its HLS lightness minus the automatic outline gray. Keep the fills whose rounded contrast is strictly below threshold."
+        },
+        {
+          "name": "readability_summary",
+          "signature": "readability_summary(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True, threshold=0.15)",
+          "returns": "dict with keys inserted in this order: 'gray' (float, the automatic outline gray rounded to 4 decimals), 'limiting' (the hue level object that sets that gray, the earliest in mapping order on ties), and 'flagged' (list of hue level objects whose rounded fill-minus-gray contrast is < threshold, in hue-mapping order). Returns None when hue is None or there is no hue lookup table.",
+          "behavior": "Raise ValueError if threshold <= 0. Map hue the way the categorical functions do: use saturation only when fill is True, and assign list palettes positionally in hue_order order. Mapping order is the lookup-table order, which for dict palettes is the dict's own key order. The outline gray is the automatic edge color derived from the hue mapping. Find the limiting level with seaborn's existing helper, then flag each level by comparing its mapped color's lightness against the gray."
+        },
+        {
+          "name": "rank_palette_readability",
+          "signature": "rank_palette_readability(palettes, saturation=0.75)",
+          "returns": "list of (name: str, worst_contrast: float) tuples, sorted by worst_contrast descending and then by name ascending. worst_contrast is rounded to 4 decimals. Palettes with an empty color list are omitted. Returns [] for an empty mapping.",
+          "behavior": "For each name -> list of colors, treat the list as the palette of a hue-mapped box/violin plot with one level per color, keeping the levels in list order and using the given saturation. Compute the automatic outline gray, then the smallest fill-lightness-minus-gray contrast over the mapped colors. Duplicate colors must not change the result."
+        }
+      ],
+      "requirement": "Box and violin plot users keep ending up with fills that the automatic outline hardly shows up against, and they want to catch that without drawing anything. Add a headless readability checker with three tools. The first flags every fill whose lightness is too close to the automatic outline gray. The second summarizes a hue-mapped plot: its outline gray, the hue level that sets it, and which levels are flagged, and it must respect hue_order when a list palette is given. The third ranks candidate palettes by how legible their worst fill would be. Results must match what boxplot/violinplot actually draw, including saturation, fill=False, the ignored `color` when hue is set, the axes color cycle, dict-palette ordering and tie-breaking. Every number is a plain Python float rounded to 4 decimals and is never -0.0.\n\nCreate the file `seaborn/categorical_readability.py`, importable as `seaborn.categorical_readability`, with these functions:\n\n- `low_contrast_fills(data, x, y, hue=None, palette=None, color=None, saturation=0.75, fill=True, threshold=0.15)`\n  Behavior: Raise ValueError if threshold <= 0. Take every fill the plot would draw, exactly as seaborn's existing fill/edge contrast report computes it: hue colors when hue is set (`color` is ignored), otherwise the single default fill, which is `color` or the first color of a fresh Axes' cycle. Each fill's contrast is its HLS lightness minus the automatic outline gray. Keep the fills whose rounded contrast is strictly below threshold.\n  Returns: list of (key, contrast: float) tuples, sorted ascending by contrast with ties kept in hue-mapping order. key is the hue level object (a str for string hue columns), or None when the plot has no hue. contrast is rounded to 4 decimals. Returns [] when nothing is flagged or when no automatic line color exists.\n\n- `readability_summary(data, x, y, hue, palette=None, hue_order=None, saturation=0.75, fill=True, threshold=0.15)`\n  Behavior: Raise ValueError if threshold <= 0. Map hue the way the categorical functions do: use saturation only when fill is True, and assign list palettes positionally in hue_order order. Mapping order is the lookup-table order, which for dict palettes is the dict's own key order. The outline gray is the automatic edge color derived from the hue mapping. Find the limiting level with seaborn's existing helper, then flag each level by comparing its mapped color's lightness against the gray.\n  Returns: dict with keys inserted in this order: 'gray' (float, the automatic outline gray rounded to 4 decimals), 'limiting' (the hue level object that sets that gray, the earliest in mapping order on ties), and 'flagged' (list of hue level objects whose rounded fill-minus-gray contrast is < threshold, in hue-mapping order). Returns None when hue is None or there is no hue lookup table.\n\n- `rank_palette_readability(palettes, saturation=0.75)`\n  Behavior: For each name -> list of colors, treat the list as the palette of a hue-mapped box/violin plot with one level per color, keeping the levels in list order and using the given saturation. Compute the automatic outline gray, then the smallest fill-lightness-minus-gray contrast over the mapped colors. Duplicate colors must not change the result.\n  Returns: list of (name: str, worst_contrast: float) tuples, sorted by worst_contrast descending and then by name ascending. worst_contrast is rounded to 4 decimals. Palettes with an empty color list are omitted. Returns [] for an empty mapping.",
+      "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter.map_hue",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.HueMapping"
+          ]
+        },
+        {
+          "name": "seaborn.categorical._CategoricalPlotter._complement_color",
+          "kind": "repo",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "numpy.unique",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn.categorical_contrast.fill_edge_contrast",
+          "kind": "self",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "matplotlib.figure.Figure",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical_colors.resolve_line_color",
+            "seaborn.utils._default_color"
+          ]
+        },
+        {
+          "name": "seaborn.categorical_edges.limiting_hue_level",
+          "kind": "self",
+          "callees": [
+            "colorsys.rgb_to_hls",
+            "matplotlib.colors.to_rgb",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._complement_color"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/categorical.py",
+          "start": 300,
+          "end": 345,
+          "why": "_CategoricalPlotter._complement_color: automatic edge gray is 0.6 x the minimum HLS lightness over the de-duplicated (np.unique) hue colors, or over the single base color when there is no lookup table. It returns None when neither exists, and 'gray'/None/default all mean 'auto'. So the worst contrast is always 0.4 x Lmin."
+        },
+        {
+          "path": "seaborn/categorical_contrast.py",
+          "start": 1,
+          "end": 40,
+          "why": "fill_edge_contrast: (key, lightness, contrast) rows. key is None for the no-hue case, contrast is rounded with +0.0, and [] is returned when there is no line color. It maps hue WITHOUT hue_order, so it cannot be reused where hue_order reorders a list palette."
+        },
+        {
+          "path": "seaborn/categorical_colors.py",
+          "start": 1,
+          "end": 30,
+          "why": "resolve_line_color: saturation applies only when fill=True. The base color comes from _default_color(ax.fill_between, ...), which is None whenever hue is set, so `color` is ignored with hue. The automatic result is cast to plain floats."
+        },
+        {
+          "path": "seaborn/categorical_edges.py",
+          "start": 1,
+          "end": 40,
+          "why": "limiting_hue_level: it iterates lookup_table.items() and keeps the first strict minimum, so ties go to the earliest entry in table order. It honours hue_order, and saturation becomes 1 when fill=False."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 40,
+          "end": 185,
+          "why": "_default_color returns None when hue is set, takes the cycle color via a fill_between scout for no color, and desaturates only when saturation < 1. desaturate scales HLS saturation while keeping lightness, so saturation never changes the contrast numbers."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 70,
+          "end": 260,
+          "why": "HueMapping.categorical_mapping: list palettes are zipped onto categorical_order(data, order). A dict palette is used as-is, so lookup-table (mapping) order is the dict's key order, not hue_order. Saturation < 1 is applied by desaturating every table value."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 2000,
+          "end": 2075,
+          "why": "stripplot shows the canonical pipeline: map_hue, then _default_color, then _complement_color(edgecolor, color, p._hue_map), which the headless checks must reproduce."
+        }
+      ],
+      "calls": [
+        {
+          "code": "low_contrast_fills({'g': ['a', 'b', 'c'], 'v': [1, 2, 3], 'h': ['a', 'b', 'c']}, 'g', 'v', hue='h', palette={'a': '#cccccc', 'b': '#333333', 'c': '#ff0000'})  # -> [('b', 0.08)]",
+          "expected": "[('b', 0.08)]"
+        },
+        {
+          "code": "low_contrast_fills({'g': ['a', 'b', 'c'], 'v': [1, 2, 3], 'h': ['a', 'b', 'c']}, 'g', 'v', hue='h', palette={'a': '#cccccc', 'b': '#333333', 'c': '#ff0000'}, color='#ffffff', threshold=0.5)  # -> [('b', 0.08), ('c', 0.38)]",
+          "expected": "[('b', 0.08), ('c', 0.38)]"
+        },
+        {
+          "code": "low_contrast_fills({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='#666666', threshold=0.2)  # -> [(None, 0.16)]",
+          "expected": "[(None, 0.16)]"
+        },
+        {
+          "code": "low_contrast_fills({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='#666666', saturation=0.2, threshold=0.15)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "low_contrast_fills({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', threshold=0.2)  # -> [(None, 0.1655)]",
+          "expected": "[(None, 0.1655)]"
+        },
+        {
+          "code": "readability_summary({'g': ['a', 'b', 'c'], 'v': [1, 2, 3], 'h': ['a', 'b', 'c']}, 'g', 'v', 'h', palette=['#cccccc', '#333333', '#ff0000'], hue_order=['c', 'b', 'a'], threshold=0.5)  # -> {'gray': 0.12, 'limiting': 'b', 'flagged': ['b', 'a']}",
+          "expected": "{'gray': 0.12, 'limiting': 'b', 'flagged': ['b', 'a']}"
+        },
+        {
+          "code": "readability_summary({'g': ['a', 'b', 'c'], 'v': [1, 2, 3], 'h': ['a', 'b', 'c']}, 'g', 'v', 'h', palette={'c': '#cccccc', 'b': '#333333', 'a': '#333333'})  # -> {'gray': 0.12, 'limiting': 'b', 'flagged': ['b', 'a']}",
+          "expected": "{'gray': 0.12, 'limiting': 'b', 'flagged': ['b', 'a']}"
+        },
+        {
+          "code": "readability_summary({'g': ['a', 'b', 'c'], 'v': [1, 2, 3], 'h': ['a', 'b', 'c']}, 'g', 'v', 'h', palette=['#999999', '#cccccc', '#ffffff'], fill=False)  # -> {'gray': 0.36, 'limiting': 'a', 'flagged': []}",
+          "expected": "{'gray': 0.36, 'limiting': 'a', 'flagged': []}"
+        },
+        {
+          "code": "readability_summary({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', None)  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "rank_palette_readability({'light': ['#cccccc', '#999999'], 'dark': ['#333333', '#ffffff'], 'mid': ['#666666']})  # -> [('light', 0.24), ('mid', 0.16), ('dark', 0.08)]",
+          "expected": "[('light', 0.24), ('mid', 0.16), ('dark', 0.08)]"
+        },
+        {
+          "code": "rank_palette_readability({'b': ['#666666'], 'a': ['#666666', '#666666'], 'z': []})  # -> [('a', 0.16), ('b', 0.16)]",
+          "expected": "[('a', 0.16), ('b', 0.16)]"
+        },
+        {
+          "code": "rank_palette_readability({'r': ['#ff0000']}, saturation=0.3)  # -> [('r', 0.2)]",
+          "expected": "[('r', 0.2)]"
+        },
+        {
+          "code": "rank_palette_readability({})  # -> []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "seaborn.categorical_contrast.fill_edge_contrast",
+        "seaborn.categorical_colors.resolve_line_color",
+        "seaborn.categorical._CategoricalPlotter._complement_color",
+        "seaborn.categorical_edges.limiting_hue_level",
+        "seaborn.categorical.stripplot"
+      ],
+      "reference": "from colorsys import rgb_to_hls\n\nimport matplotlib as mpl\n\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.categorical_contrast import fill_edge_contrast\nfrom seaborn.categorical_edges import limiting_hue_level\n\n\ndef low_contrast_fills(data, x, y, hue=None, palette=None, color=None,\n                       saturation=0.75, fill=True, threshold=0.15):\n    if threshold <= 0:\n        raise ValueError(\"threshold must be positive\")\n    rows = fill_edge_contrast(\n        data, x, y, hue=hue, palette=palette, color=color,\n        saturation=saturation, fill=fill,\n    )\n    flagged = [(key, contrast) for key, _, contrast in rows if contrast < threshold]\n    flagged.sort(key=lambda r: r[1])\n    return flagged\n\n\ndef readability_summary(data, x, y, hue, palette=None, hue_order=None,\n                        saturation=0.75, fill=True, threshold=0.15):\n    if threshold <= 0:\n        raise ValueError(\"threshold must be positive\")\n    if hue is None:\n        return None\n    limiting = limiting_hue_level(\n        data, x, y, hue, palette=palette, hue_order=hue_order,\n        saturation=saturation, fill=fill,\n    )\n    if limiting is None:\n        return None\n    p = _CategoricalPlotter(data=data, variables=dict(x=x, y=y, hue=hue))\n    p.map_hue(palette=palette, order=hue_order,\n              saturation=saturation if fill else 1)\n    gray = float(p._complement_color(\"auto\", None, p._hue_map)[0])\n    flagged = []\n    for level, c in p._hue_map.lookup_table.items():\n        light = rgb_to_hls(*mpl.colors.to_rgb(c))[1]\n        if round(light - gray, 4) < threshold:\n            flagged.append(level)\n    return {\"gray\": round(gray, 4) + 0.0, \"limiting\": limiting, \"flagged\": flagged}\n\n\ndef rank_palette_readability(palettes, saturation=0.75):\n    scored = []\n    for name, colors in palettes.items():\n        colors = list(colors)\n        if not colors:\n            continue\n        levels = [f\"L{i}\" for i in range(len(colors))]\n        data = {\"cat\": levels, \"val\": list(range(len(levels))), \"h\": levels}\n        p = _CategoricalPlotter(data=data, variables=dict(x=\"cat\", y=\"val\", hue=\"h\"))\n        p.map_hue(palette=colors, order=levels, saturation=saturation)\n        gray = float(p._complement_color(\"auto\", None, p._hue_map)[0])\n        worst = min(\n            rgb_to_hls(*mpl.colors.to_rgb(c))[1] - gray\n            for c in p._hue_map.lookup_table.values()\n        )\n        scored.append((name, round(float(worst), 4) + 0.0))\n    scored.sort(key=lambda r: (-r[1], r[0]))\n    return scored\n"
     }
   ]
 }

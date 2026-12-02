@@ -146,3 +146,61 @@ def test_reexport_cycle_terminates():
 def test_every_node_has_edges_entry():
     g = graph_of({"m.py": "def f():\n    pass\n"})
     assert g.edges["m.f"] == set()
+
+
+OBJ = """\
+class Base:
+    def shared(self):
+        pass
+
+
+class P(Base):
+    def own(self):
+        pass
+"""
+
+
+def test_method_on_constructed_object():
+    g = graph_of({"pkg/p.py": OBJ})
+    src = ("from pkg.p import P\n"
+           "def f():\n    x = P(1)\n    x.own()\n    x.shared()\n    x.missing()\n"
+           "def g():\n    P().own()\n"
+           "def h():\n    y: P = P()\n    y.own()\n")
+    assert calls_in(src, "pkg.q", graph=g) == {"pkg.p.P", "pkg.p.P.own", "pkg.p.Base.shared"}
+
+
+def test_method_on_object_dropped_when_rebound_or_unknown():
+    g = graph_of({"pkg/p.py": OBJ})
+    src = ("from pkg.p import P\nimport ext\n"
+           "def f(x):\n    x = P()\n    x.own()\n"          # parameter
+           "def g():\n    x = P()\n    x = ext.Q()\n    x.own()\n"  # bound twice
+           "def h():\n    for x in []:\n        pass\n    x = P()\n    x.own()\n"
+           "def i():\n    x = ext.Q()\n    x.own()\n"     # third-party class
+           "def j():\n    x = P()\n    x.a.own()\n"       # attribute of the object
+           "def k():\n    P = ext.Q\n    x = P()\n    x.own()\n")  # class name shadowed
+    assert calls_in(src, "pkg.q", graph=g) - {"pkg.p.P", "ext.Q"} == set()
+
+
+def test_object_methods_become_edges(root):
+    g = build_graph(root, "pkg")
+    add_module(g, "from ._core import Child\ndef n():\n    c = Child()\n    c.go()\n    c.run()\n",
+               "pkg.new", "pkg/new.py")
+    assert g.edges["pkg.new.n"] == {"pkg._core.Child", "pkg._core.Child.go", "pkg._core.Base.run"}
+
+
+def test_object_type_only_from_own_scope_and_plain_locals():
+    g = graph_of({"pkg/p.py": OBJ})
+    src = ("from pkg.p import P\nimport ext\n"
+           "def a():\n    class K:\n        x = P()\n    x.own()\n"             # class-body binding
+           "def b():\n    def g():\n        x = P()\n    def h():\n        x.own()\n"  # sibling scope
+           "def c():\n    x = P()\n    import x\n    x.own()\n"                 # import rebind
+           "def d():\n    global x\n    x = P()\n    x.own()\n"               # module state
+           "def e():\n    x = P()\n    with ext.cm() as x:\n        x.own()\n"
+           "def f():\n    x = P()\n    del x\n    x.own()\n")
+    assert calls_in(src, "pkg.q", graph=g) - {"pkg.p.P", "ext.cm"} == set()
+
+
+def test_object_type_seen_in_closure():
+    g = graph_of({"pkg/p.py": OBJ})
+    src = "from pkg.p import P\ndef f():\n    x = P()\n    def h():\n        x.own()\n    h()\n"
+    assert calls_in(src, "pkg.q", graph=g) == {"pkg.p.P", "pkg.p.P.own"}

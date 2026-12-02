@@ -20,6 +20,10 @@ missing one, so anything that cannot be resolved is dropped. Rules:
   ``m`` (``super`` skips the class itself). Only the first parameter of a
   non-static method counts as self/cls.
 - ``Class(...)`` resolves to the class's dotted name, not its ``__init__``.
+- ``x.m`` resolves like ``self.m`` on a first-party class ``C`` when ``x`` is bound exactly
+  once in the enclosing function, by ``x = C(...)`` (or ``x: T = C(...)``), and is not a
+  parameter. ``C(...).m`` resolves the same way. Objects from arguments, returns or
+  attributes stay unresolved.
 - Builtins called by bare name never appear. Re-exports are followed: ``X.name`` with
   ``X`` a first-party module whose import table binds ``name`` to exactly one target
   resolves to that target, repeatedly, with a cycle guard. Re-exports only registered
@@ -133,7 +137,8 @@ class _Resolver:
 
         return walk(cls, skip_self)
 
-    def call(self, f: ast.expr, cls: str | None, selfname: str | None, loc: set[str]) -> str | None:
+    def call(self, f: ast.expr, cls: str | None, selfname: str | None, loc: set[str],
+             types: dict[str, str] | None = None) -> str | None:
         if isinstance(f, ast.Name):
             return None if f.id in loc else self.bare(f.id)
         if not isinstance(f, ast.Attribute):
@@ -148,13 +153,15 @@ class _Resolver:
             if (cls and len(chain) == 1 and isinstance(s, ast.Name) and s.id == "super"
                     and "super" not in loc and "super" not in self.imports):
                 return self.method(cls, chain[0], skip_self=True)
-            return None
+            c = self.call(s, cls, selfname, loc, types) if len(chain) == 1 else None
+            return self.method(c, chain[0]) if c in self.graph.classes else None
         if not isinstance(v, ast.Name):
             return None
         if cls and selfname and v.id == selfname:
             return self.method(cls, chain[0]) if len(chain) == 1 else None
         if v.id in loc:
-            return None
+            t = (types or {}).get(v.id)
+            return self.method(t, chain[0]) if t and len(chain) == 1 else None
         base = self.bare(v.id)
         if base is None or base in self.graph.nodes:
             return None
@@ -181,6 +188,44 @@ def _locals(fn: ast.AST) -> set[str]:
     return out
 
 
+def _own_scope(fn: ast.AST):
+    """Nodes of `fn` outside nested functions, lambdas and class bodies."""
+    todo = list(ast.iter_child_nodes(fn))
+    while todo:
+        n = todo.pop()
+        yield n
+        if not isinstance(n, (*_FUNCS, ast.Lambda, ast.ClassDef)):
+            todo.extend(ast.iter_child_nodes(n))
+
+
+def _typed(fn: ast.AST, r: _Resolver, cls: str | None, selfname: str | None, loc: set[str]) -> dict[str, str]:
+    """Locals bound exactly once in `fn`, by `name = FirstPartyClass(...)`: name -> class."""
+    stores: dict[str, int] = {}
+    other: set[str] = set()
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            stores[n.id] = stores.get(n.id, 0) + 1
+        elif isinstance(n, ast.arg):
+            other.add(n.arg)
+        elif isinstance(n, (*_FUNCS, ast.ClassDef, ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and n is not fn:
+            other.add(n.name)
+        elif isinstance(n, ast.MatchMapping):
+            other.add(n.rest)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            other.update(a.asname or a.name.split(".")[0] for a in n.names)
+        elif isinstance(n, (ast.Global, ast.Nonlocal)):
+            other.update(n.names)
+    out: dict[str, str] = {}
+    for n in _own_scope(fn):
+        tgt = n.targets[0] if isinstance(n, ast.Assign) and len(n.targets) == 1 else getattr(n, "target", None)
+        if (isinstance(n, (ast.Assign, ast.AnnAssign)) and isinstance(tgt, ast.Name)
+                and isinstance(n.value, ast.Call) and stores[tgt.id] == 1 and tgt.id not in other):
+            c = r.call(n.value.func, cls, selfname, loc)
+            if c in r.graph.classes:
+                out[tgt.id] = c
+    return out
+
+
 class _Scan(ast.NodeVisitor):
     """Collects resolved calls overall and per top-level function/method."""
 
@@ -191,6 +236,7 @@ class _Scan(ast.NodeVisitor):
         self.unit: str | None = None
         self.loc: set[str] = set()
         self.selfname: str | None = None
+        self.types: dict[str, str] = {}
         self.all: set[str] = set()
         self.by_unit: dict[str, set[str]] = {}
 
@@ -223,15 +269,16 @@ class _Scan(ast.NodeVisitor):
         args = node.args.posonlyargs + node.args.args
         self.unit, self.loc = f"{prefix}.{node.name}", _locals(node)
         self.selfname = args[0].arg if self.cls and args and not static else None
+        self.types = _typed(node, self.r, prefix if self.cls else None, self.selfname, self.loc)
         self.depth = 1
         self._visit_skipping_decorators(node)
-        self.depth, self.unit, self.loc, self.selfname = 0, None, set(), None
+        self.depth, self.unit, self.loc, self.selfname, self.types = 0, None, set(), None, {}
 
     visit_AsyncFunctionDef = visit_FunctionDef
 
     def visit_Call(self, node: ast.Call) -> None:
         name = self.r.call(node.func, ".".join([self.r.module, *self.cls]) if self.cls else None,
-                           self.selfname, self.loc)
+                           self.selfname, self.loc, self.types)
         if name and name.split(".")[0] != "builtins":
             self.all.add(name)
             if self.unit:

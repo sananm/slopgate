@@ -1,8 +1,8 @@
 import importlib
 
-_mod = importlib.import_module('seaborn.pointplot_errbars')
+_mod = importlib.import_module('seaborn.categorical_outline')
 _ns = {'__name__': '__bench_prelude__', '__package__': _mod.__package__}
-for _line in 'import re\nimport warnings\nfrom types import SimpleNamespace\nimport numpy as np\nimport matplotlib as mpl\nfrom seaborn._core.typing import default, deprecated\nfrom seaborn.categorical import _CategoricalPlotter, normalize_kwargs\nfrom seaborn.pointplot_layout import resolved_line_kws\n'.splitlines():
+for _line in 'from colorsys import rgb_to_hls\nimport matplotlib as mpl\nfrom seaborn._core.typing import default\nfrom seaborn.categorical import _CategoricalPlotter\nfrom seaborn.categorical_colors import palette_line_colors, resolve_line_color\nfrom seaborn.categorical_edges import limiting_hue_level\n'.splitlines():
     try:
         exec(_line, _ns)
     except Exception:  # a failing import only fails the calls that need its name
@@ -15,43 +15,40 @@ def _run(call):
 
 
 def test_call_0():
-    assert _run("errorbar_kws() == ([('linewidth', 2.7)], 0.0)") == 'True'
+    assert _run("explain_linecolor({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', hue='g', palette=['red', 'black', 'white'])  # ('hue', 0.0, 'b')") == "('hue', 0.0, 'b')"
 
 def test_call_1():
-    assert _run("errorbar_kws(err_kws={'lw': 3}, errwidth=1) == ([('linewidth', 1.0)], 0.0)") == 'True'
+    assert _run("explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', hue='g', palette=['red', 'blue'], fill=False)  # ('hue', 0.3, 'a')") == "('hue', 0.3, 'a')"
 
 def test_call_2():
-    assert _run("errorbar_kws(err_kws={'c': 'k'}, errcolor='red', capsize=None) == ([('color', 'red'), ('linewidth', 2.7)], 0.0)") == 'True'
+    assert _run("explain_linecolor({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', hue='g', palette=['white', '#808080', 'white'], color='black')  # ('hue', 0.3012, 'b')") == "('hue', 0.3012, 'b')"
 
 def test_call_3():
-    assert _run("errorbar_kws(capsize=0.2, scale=2) == ([('linewidth', 5.4)], 0.2)") == 'True'
+    assert _run("explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='red', linecolor='k')  # ('explicit', None, None)") == "('explicit', None, None)"
 
 def test_call_4():
-    assert _run("errorbar_kws(err_kws={'alpha': 0.5}, plot_kws={'lw': 2}) == ([('alpha', 0.5), ('linewidth', 2.0)], 0.0)") == 'True'
+    assert _run("explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', color='red')  # ('color', 0.3, None)") == "('color', 0.3, None)"
 
 def test_call_5():
-    assert _run("errbar_colors(['a', 'b'], ['red', 'C0']) == [('a', (1.0, 0.0, 0.0)), ('b', (0.1216, 0.4667, 0.7059))]") == 'True'
+    assert _run("explain_linecolor({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v')  # ('cycle', 0.2482, None)") == "('cycle', 0.2482, None)"
 
 def test_call_6():
-    assert _run("errbar_colors(['a', 'b'], ['red', 'C0'], errcolor='auto') == [('a', (0.2482, 0.2482, 0.2482)), ('b', (0.2482, 0.2482, 0.2482))]") == 'True'
+    assert _run("rank_palette_edges({'warm': ['#ffff80', 'red'], 'mono': ['white', 'gray'], 'dark': ['black', 'navy']})  # [('dark', 0.0, 0), ('warm', 0.3, 1), ('mono', 0.3012, 1)]") == "[('dark', 0.0, 0), ('warm', 0.3, 1), ('mono', 0.3012, 1)]"
 
 def test_call_7():
-    assert _run("errbar_colors(None, color='white', errcolor=None) == [(None, (0.6, 0.6, 0.6))]") == 'True'
+    assert _run("rank_palette_edges({'b': ['red', 'red'], 'a': ['#ff0000']})  # [('a', 0.3, 0), ('b', 0.3, 0)]") == "[('a', 0.3, 0), ('b', 0.3, 0)]"
 
 def test_call_8():
-    assert _run("errbar_colors(['x'], ['yellow'], color='black', errcolor='gray') == [('x', (0.3, 0.3, 0.3))]") == 'True'
+    assert _run('rank_palette_edges({})  # []') == '[]'
 
 def test_call_9():
-    assert _run("errbar_colors(['a', 'b'], {'a': 'red', 'b': 'blue'}, errcolor='k') == [('a', 'k'), ('b', 'k')]") == 'True'
+    assert _run("lightness_margins({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', 'g', palette=['red', 'black', 'white'])  # [('a', 0.3), ('b', 0.0), ('c', 0.6)]") == "[('a', 0.3), ('b', 0.0), ('c', 0.6)]"
 
 def test_call_10():
-    assert _run("errbar_colors(None, errcolor='auto') == [(None, None)]") == 'True'
+    assert _run("lightness_margins({'g': ['a', 'b', 'c'], 'v': [1, 2, 3]}, 'g', 'v', 'g', palette=['red', 'black', 'white'], hue_order=['c', 'a', 'b'])  # [('c', 0.3), ('a', 0.0), ('b', 0.6)]") == "[('c', 0.3), ('a', 0.0), ('b', 0.6)]"
 
 def test_call_11():
-    assert _run('deprecation_report() == []') == 'True'
+    assert _run("lightness_margins({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', 'g', palette=['red', 'blue'], fill=False)  # [('a', 0.0), ('b', 0.0)]") == "[('a', 0.0), ('b', 0.0)]"
 
 def test_call_12():
-    assert _run("deprecation_report(scale=1, join=True, errwidth=2, capsize=None) == [('scale', 'UserWarning'), ('join', 'UserWarning'), ('errwidth', 'FutureWarning'), ('capsize', 'FutureWarning')]") == 'True'
-
-def test_call_13():
-    assert _run("deprecation_report(join=False, errcolor='gray') == [('join', 'UserWarning'), ('errcolor', 'FutureWarning')]") == 'True'
+    assert _run("lightness_margins({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', None)  # []") == '[]'

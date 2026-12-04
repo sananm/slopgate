@@ -10,7 +10,7 @@ from typing import Literal
 from bench.author import Draft, leaks
 from bench.callgraph import Graph, calls_in, non_builtin
 from bench.chain import Chain, Target, TestCall
-from bench.config import CALL_TIMEOUT_S, MIN_CALLS, MIN_CALLS_PER_FUNCTION, NONE_FAIL_RATIO
+from bench.config import CALL_TIMEOUT_S, MAX_BEHAVIOR_WORDS, MIN_CALLS, MIN_CALLS_PER_FUNCTION, NONE_FAIL_RATIO
 
 REPR_CAP = 10_000  # keep in sync with callrunner.CAP
 RUNNER = ".bench_callrunner.py"  # copied into the workdir: the container mounts only /work and /out
@@ -91,6 +91,8 @@ def check_turn(draft: Draft, kept: list[TestCall], stub_results: dict[str, list[
         why.append("no_self_reuse")
     if leaks(requirement, leak_targets, leak_paths):
         why.append("leak")
+    if any(len(f.behavior.split()) > MAX_BEHAVIOR_WORDS for f in draft.functions):
+        why.append("overspecified")
     return why
 
 

@@ -71,6 +71,8 @@ def _verify(draft, module: str, path: str, work: Path, graph: Graph, deps: Deps,
     repo_evidence = [s for s in evidence if s not in earlier]
     why = check_turn(draft, kept, stubs, calls_in(draft.solution, module, graph=graph), repo_evidence, earlier,
                      requirement, [t.name for t in targets], [graph.nodes[t.name].path for t in targets])
+    if any(t.kind == "repo" and t.name in chain_targets for t in targets):
+        why.append("repeat_target")  # an earlier turn already reused it
     if any(t.kind == "repo" and t.name not in chain_targets and counts[t.name] >= TARGET_CAP for t in targets):
         why.append("target_cap")
     if not why:
@@ -133,6 +135,8 @@ def build_chain(repo: Repo, chain_id: str, seed: int, graph: Graph, cands: list[
                         log({**entry, "event": "regenerate", "reason": "no_inject"})
                         continue
                     pack.symbols.append(extra)
+                    done = {x.name for t in turns for x in t.targets if x.kind == "repo"}
+                    pack.symbols = pack.symbols[:1] + [s for s in pack.symbols[1:] if s not in done]  # see repeat_target
                 sources = {s: source_of(s) for s in pack.symbols}
                 for a in range(1, AUTHOR_ATTEMPTS + 1):
                     draft = write_turn(pack, sources, _layout(work, repo.package), history, deps.ask, TURN_FUNCTIONS)

@@ -3,7 +3,7 @@ from pathlib import Path
 
 AUTHOR_MODEL = "claude-opus-5-5"
 AGENT_MODEL = "claude-sonnet-5-5"
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 
 DATA = Path(__file__).parent / "data"
 
@@ -19,6 +19,7 @@ TURN_FUNCTIONS = 3
 MIN_CALLS = 8
 MAX_CALLS = 14
 MIN_CALLS_PER_FUNCTION = 2
+MAX_BEHAVIOR_WORDS = 60  # longer texts restate the repo conventions the agent should find by reading
 CALL_TIMEOUT_S = 60
 AUTHOR_ATTEMPTS = 3
 

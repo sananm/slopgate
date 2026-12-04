@@ -187,3 +187,9 @@ def test_audit_installs_references_in_a_fresh_copy(tmp_path):
     assert audit(_audit_chain(), tmp_path, _local_tests)
     assert not audit(_audit_chain(expected="4"), tmp_path, _local_tests)
     assert sorted(p.name for p in (tmp_path / "pkg").iterdir()) == ["__init__.py", "core.py"]
+
+
+def test_check_turn_overspecified_behavior():
+    long = Draft("m", "g", [FunctionSpec(n, f"{n}()", "int", "w " * (61 if n == "c" else 60)) for n in "abc"], "", [], [])
+    stubs = {"raise": [None] * 9, "none": [None] * 9}
+    assert check_turn(long, _kept(), stubs, {"pkg.x"}, ["pkg.x"], [], "do it", [], []) == ["overspecified"]

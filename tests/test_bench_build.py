@@ -181,3 +181,23 @@ def test_real_execute_bounds_each_call_and_gets_no_token(tmp_path, monkeypatch):
     assert deps.run_tests(work, [work / "t_test.py"])
     assert seen[1][0][:2] == ["timeout", "1"] and seen[1][1] == 1 + b.START_S
     assert all("with_token" not in kw and "with_agy" not in kw and kw["env"] == b.NO_INSTALL for _, _, kw in seen)
+
+
+def test_repo_targets_never_repeat_in_a_chain(tree):
+    chain, _ = _build(tree, Author())
+    repo = [x.name for t in chain.turns for x in t.targets if x.kind == "repo"]
+    assert len(repo) == len(set(repo))
+
+
+def test_repeated_repo_target_is_rejected(tree):
+    import bench.build as b
+
+    class Repeat(Author):  # always also calls f39, the first turn's deepest symbol
+        def __call__(self, prompt, schema):
+            r = super().__call__(prompt, schema)
+            if schema is not EVIDENCE_SCHEMA:
+                r["solution"] = "from fpkg.core import f39 as _r\n" + r["solution"].replace(" + 1\n", " + _r(x) + 1\n", 1)
+            return r
+
+    chain, log = _build(tree, Repeat())
+    assert chain is None and any("repeat_target" in e.get("reason", "") for e in log)

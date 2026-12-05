@@ -183,21 +183,33 @@ def test_real_execute_bounds_each_call_and_gets_no_token(tmp_path, monkeypatch):
     assert all("with_token" not in kw and "with_agy" not in kw and kw["env"] == b.NO_INSTALL for _, _, kw in seen)
 
 
-def test_repo_targets_never_repeat_in_a_chain(tree):
+def test_every_later_turn_reuses_new_repo_code(tree):
     chain, _ = _build(tree, Author())
-    repo = [x.name for t in chain.turns for x in t.targets if x.kind == "repo"]
-    assert len(repo) == len(set(repo))
+    seen = set()
+    for t in chain.turns:
+        repo = {x.name for x in t.targets if x.kind == "repo"}
+        assert repo - seen
+        seen |= {x.name for x in t.targets}
 
 
-def test_repeated_repo_target_is_rejected(tree):
-    import bench.build as b
+def test_turn_with_only_earlier_repo_code_is_rejected(tree):
+    first = []
 
-    class Repeat(Author):  # always also calls f39, the first turn's deepest symbol
+    class Repeat(Author):  # from turn 2 on, the reference calls only turn 1's repo symbols and the previous module
         def __call__(self, prompt, schema):
             r = super().__call__(prompt, schema)
-            if schema is not EVIDENCE_SCHEMA:
-                r["solution"] = "from fpkg.core import f39 as _r\n" + r["solution"].replace(" + 1\n", " + _r(x) + 1\n", 1)
+            if schema is EVIDENCE_SCHEMA:
+                return r
+            if not first:
+                first.extend(re.findall(r"from (fpkg\.core) import (f\d+)", r["solution"]))
+                return r
+            k = self.n
+            imports = "".join(f"from {m} import {f} as _r{i}\n" for i, (m, f) in enumerate(first))
+            body = " + ".join(f"_r{i}(x)" for i in range(len(first)))
+            prev = re.search(r"from (fpkg\.m\d+) import (a\d+)", r["solution"])
+            r["solution"] = (f"{imports}from {prev[1]} import {prev[2]} as _p\n\n\ndef a{k}(x):\n    return {body} + _p(x)\n\n\n"
+                             f"def b{k}(x):\n    return a{k}(x) * 2\n\n\ndef c{k}(x):\n    return a{k}(x) - x\n")
             return r
 
     chain, log = _build(tree, Repeat())
-    assert chain is None and any("repeat_target" in e.get("reason", "") for e in log)
+    assert chain is None and any("no_new_target" in e.get("reason", "") for e in log)

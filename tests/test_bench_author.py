@@ -56,3 +56,12 @@ def test_place_module_next_to_evidence():
     assert place_module("seaborn", "m", "seaborn/utils.py") == ("seaborn.m", "seaborn/m.py")
     assert place_module("seaborn", "m", "seaborn/_core/sub/__init__.py") == (
         "seaborn._core.sub.m", "seaborn/_core/sub/m.py")
+
+
+def test_write_turn_names_new_evidence_only_when_given():
+    seen = []
+    pack, src = Pack(["pkg.m.f", "pkg.m.g"], "sketch"), {"pkg.m.f": "def f(): ...", "pkg.m.g": "def g(): ..."}
+    write_turn(pack, src, "pkg/", "", lambda p, s: seen.append(p))
+    write_turn(pack, src, "pkg/", "", lambda p, s: seen.append(p), new=["pkg.m.g"])
+    assert "Required new reuse" not in seen[0]
+    assert "## Required new reuse" in seen[1] and "- pkg.m.g\n" in seen[1] and "- pkg.m.f" not in seen[1]

@@ -213,3 +213,19 @@ def test_turn_with_only_earlier_repo_code_is_rejected(tree):
 
     chain, log = _build(tree, Repeat())
     assert chain is None and any("no_new_target" in e.get("reason", "") for e in log)
+
+
+def test_author_is_told_only_unused_repo_evidence(tree):
+    prompts = []
+
+    class Spy(Author):
+        def __call__(self, prompt, schema):
+            if schema is not EVIDENCE_SCHEMA:
+                prompts.append(prompt)
+            return super().__call__(prompt, schema)
+
+    chain, _ = _build(tree, Spy())
+    assert "Required new reuse" not in prompts[0]
+    for t, p, prev in zip(chain.turns[1:], prompts[1:], chain.turns):
+        listed = re.findall(r"^- (\S+)$", _section(p, "## Required new reuse", "## Package layout"), re.M)
+        assert t.evidence[-1] in listed and not any(s.startswith(prev.module + ".") for s in listed)

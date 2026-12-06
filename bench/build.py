@@ -136,8 +136,10 @@ def build_chain(repo: Repo, chain_id: str, seed: int, graph: Graph, cands: list[
                         continue
                     pack.symbols.append(extra)
                 sources = {s: source_of(s) for s in pack.symbols}
+                done = {x.name for t in turns for x in t.targets}  # see no_new_target
+                new = [s for s in pack.symbols if s not in done and s not in earlier_nodes] if turns else []
                 for a in range(1, AUTHOR_ATTEMPTS + 1):
-                    draft = write_turn(pack, sources, _layout(work, repo.package), history, deps.ask, TURN_FUNCTIONS)
+                    draft = write_turn(pack, sources, _layout(work, repo.package), history, deps.ask, TURN_FUNCTIONS, new)
                     if draft is None:
                         log({**entry, "attempt": a, "event": "regenerate", "reason": "author"})
                         continue

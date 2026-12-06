@@ -83,10 +83,14 @@ def _parse(reply: dict, nfun: int) -> Draft | None:
 
 
 def write_turn(pack: Pack, sources: dict[str, str], layout: str, history: str,
-               ask: Callable[[str, dict], dict | None], nfun: int = 3) -> Draft | None:
+               ask: Callable[[str, dict], dict | None], nfun: int = 3, new: list[str] = ()) -> Draft | None:
+    """`new`: evidence symbols in repository code no earlier round reused; the solution must call one."""
     evidence = "\n\n".join(f"### {n}\n{sources[n]}" for n in pack.symbols)
+    must = ("## Required new reuse\nThe solution must call at least one of these evidence symbols, which no earlier "
+            "round reused (it may also call repository code earlier rounds used):\n"
+            + "".join(f"- {n}\n" for n in new) + "\n") if new else ""
     prompt = (f"{_PROMPT.format(nfun=nfun)}\n\n## Evidence pack\n{evidence}\n\n"
-              f"## Suggested direction\n{pack.sketch}\n\n## Package layout\n{layout}\n\n"
+              f"## Suggested direction\n{pack.sketch}\n\n{must}## Package layout\n{layout}\n\n"
               f"## Previous-round artifacts\n{history or '(none)'}\n")
     reply = ask(prompt, AUTHOR_SCHEMA)
     return _parse(reply, nfun) if isinstance(reply, dict) else None

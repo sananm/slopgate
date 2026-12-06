@@ -3,7 +3,7 @@ from pathlib import Path
 
 AUTHOR_MODEL = "claude-opus-5-5"
 AGENT_MODEL = "claude-sonnet-5-5"
-PROMPT_VERSION = 2
+PROMPT_VERSION = 3
 
 DATA = Path(__file__).parent / "data"
 

@@ -65,3 +65,4 @@ def test_write_turn_names_new_evidence_only_when_given():
     write_turn(pack, src, "pkg/", "", lambda p, s: seen.append(p), new=["pkg.m.g"])
     assert "Required new reuse" not in seen[0]
     assert "## Required new reuse" in seen[1] and "- pkg.m.g\n" in seen[1] and "- pkg.m.f" not in seen[1]
+    assert "must also call pkg.m.f," in seen[1]

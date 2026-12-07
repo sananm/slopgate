@@ -212,3 +212,12 @@ def test_hidden_nodes_never_offered(root):
     assert "pkg._core._helper" not in candidates(g, root, "pkg")
     assert "pkg._core.Base.run" not in neighbors(g, "pkg._core.Child.go")
     assert "pkg._core.Base.run" in g.edges["pkg._core.Child.go"]  # still resolved for scoring
+
+
+def test_too_deep_module_is_skipped(tmp_path):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text("")
+    (tmp_path / "pkg" / "deep.py").write_text("def d():\n    x = " + "+".join(["1"] * 5000) + "\n")
+    (tmp_path / "pkg" / "ok.py").write_text("import pkg.deep\ndef f():\n    pkg.deep.d()\n")
+    g = build_graph(tmp_path, "pkg")
+    assert g.edges["pkg.ok.f"] == {"pkg.deep.d"}

@@ -346,7 +346,10 @@ def build_graph(root: Path, package: str) -> Graph:
         module, is_pkg = _module_name(rel)
         parsed.append((tree, _register(graph, tree, module, is_pkg, rel.as_posix())))
     for tree, r in parsed:
-        _edges(graph, tree, r)
+        try:
+            _edges(graph, tree, r)
+        except RecursionError:  # generated tables (e.g. sympy resolvent_lookup) nest too deep; keep defs, drop edges
+            continue
     return graph
 
 

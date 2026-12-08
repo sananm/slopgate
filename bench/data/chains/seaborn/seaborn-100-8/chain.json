@@ -1,0 +1,863 @@
+{
+  "chain_id": "seaborn-100-8",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn.swatch_tools",
+      "path": "seaborn/swatch_tools.py",
+      "goal": "Notebook users and our docs build want to check palette swatches as data, not just look at them. Add a small module that reports where on a matplotlib colormap a named palette takes its samples, lays out a palette as the swatch strip the package's HTML display draws (position plus hex code), and reads such a strip of HTML back into integer RGB colors. The results must match what the palette machinery and its rich display actually produce, including its handling of qualitative colormaps, dark \"_d\" variants, and cycling.",
+      "functions": [
+        {
+          "name": "sample_positions",
+          "signature": "def sample_positions(name: str, n_colors: int = 6) -> list",
+          "returns": "list of float, each rounded to 4 decimals, in the order the colors come out of the package's matplotlib-palette helper; empty list when n_colors < 1",
+          "behavior": "Return the colormap coordinates in [0, 1] where the package's matplotlib-palette helper samples `name` to get `n_colors` colors. Follow that helper's own rules for qualitative colormaps, continuous colormaps and suffixed names, including how many colors come back. Round each coordinate to 4 decimals as a Python float."
+        },
+        {
+          "name": "swatch_layout",
+          "signature": "def swatch_layout(palette, n_colors=None) -> list",
+          "returns": "list of (int, str) tuples \u2014 (left x offset in pixels, lowercase '#rrggbb' hex) \u2014 one per swatch, left to right",
+          "behavior": "Resolve `palette`/`n_colors` the same way the package's main palette constructor does (defaults, cycling, string specs), then report each swatch's horizontal offset and hex fill exactly as the palette's HTML rich display places them. Offsets are ints and hex strings use the package's own hex conversion."
+        },
+        {
+          "name": "palette_from_swatches",
+          "signature": "def palette_from_swatches(html: str) -> list",
+          "returns": "list of (int, int, int) tuples with 0-255 channels, ordered by increasing swatch x offset; empty list if there are no swatches",
+          "behavior": "Parse SVG markup in the format produced by the palette's HTML rich display and return the fill color of every swatch rectangle as 8-bit integer RGB triples. Sort swatches by their x offset, not by where they appear in the markup."
+        }
+      ],
+      "requirement": "Notebook users and our docs build want to check palette swatches as data, not just look at them. Add a small module that reports where on a matplotlib colormap a named palette takes its samples, lays out a palette as the swatch strip the package's HTML display draws (position plus hex code), and reads such a strip of HTML back into integer RGB colors. The results must match what the palette machinery and its rich display actually produce, including its handling of qualitative colormaps, dark \"_d\" variants, and cycling.\n\nCreate the file `seaborn/swatch_tools.py`, importable as `seaborn.swatch_tools`, with these functions:\n\n- `def sample_positions(name: str, n_colors: int = 6) -> list`\n  Behavior: Return the colormap coordinates in [0, 1] where the package's matplotlib-palette helper samples `name` to get `n_colors` colors. Follow that helper's own rules for qualitative colormaps, continuous colormaps and suffixed names, including how many colors come back. Round each coordinate to 4 decimals as a Python float.\n  Returns: list of float, each rounded to 4 decimals, in the order the colors come out of the package's matplotlib-palette helper; empty list when n_colors < 1\n\n- `def swatch_layout(palette, n_colors=None) -> list`\n  Behavior: Resolve `palette`/`n_colors` the same way the package's main palette constructor does (defaults, cycling, string specs), then report each swatch's horizontal offset and hex fill exactly as the palette's HTML rich display places them. Offsets are ints and hex strings use the package's own hex conversion.\n  Returns: list of (int, str) tuples \u2014 (left x offset in pixels, lowercase '#rrggbb' hex) \u2014 one per swatch, left to right\n\n- `def palette_from_swatches(html: str) -> list`\n  Behavior: Parse SVG markup in the format produced by the palette's HTML rich display and return the fill color of every swatch rectangle as 8-bit integer RGB triples. Sort swatches by their x offset, not by where they appear in the markup.\n  Returns: list of (int, int, int) tuples with 0-255 channels, ordered by increasing swatch x offset; empty list if there are no swatches",
+      "targets": [
+        {
+          "name": "seaborn.palettes.color_palette",
+          "kind": "repo",
+          "callees": [
+            "itertools.cycle",
+            "seaborn.palettes._ColorPalette",
+            "seaborn.palettes._parse_cubehelix_args",
+            "seaborn.palettes.blend_palette",
+            "seaborn.palettes.cubehelix_palette",
+            "seaborn.palettes.dark_palette",
+            "seaborn.palettes.hls_palette",
+            "seaborn.palettes.husl_palette",
+            "seaborn.palettes.light_palette",
+            "seaborn.palettes.mpl_palette",
+            "seaborn.utils.desaturate",
+            "seaborn.utils.get_color_cycle"
+          ]
+        },
+        {
+          "name": "seaborn.palettes.mpl_palette",
+          "kind": "repo",
+          "callees": [
+            "numpy.linspace",
+            "seaborn._compat.get_colormap",
+            "seaborn.palettes._ColorPalette",
+            "seaborn.palettes.blend_palette",
+            "seaborn.palettes.color_palette"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/palettes.py",
+          "start": 38,
+          "end": 55,
+          "why": "MPL_QUAL_PALS gives the number of stops per qualitative colormap, and QUAL_PALETTE_SIZES gives the default n_colors per named palette."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 58,
+          "end": 105,
+          "why": "_ColorPalette.as_hex converts with rgb2hex, which gives lowercase #rrggbb. _repr_html_ fixes the swatch size at 55 px, sets x = i*55, and writes the SVG/rect/style fill markup."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 120,
+          "end": 265,
+          "why": "color_palette: n_colors defaults to len(sequence) or QUAL_PALETTE_SIZES/6, string specs are dispatched (blend:, light:, ...), colors cycle up to n_colors, and output is coerced to rgb."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 368,
+          "end": 435,
+          "why": "mpl_palette: '_d' names blend the first two colors with #333333. Continuous maps use linspace(0,1,n+2)[1:-1], dropping the extremes. Qualitative maps index exact stops via linspace(0,1,size)[:n], which can return fewer colors than requested."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 660,
+          "end": 700,
+          "why": "blend_palette builds a 256-entry LinearSegmentedColormap and samples it with linspace(0,1,n) including the endpoints. That is why the midpoint of a black/white blend is #808080."
+        }
+      ],
+      "calls": [
+        {
+          "code": "sample_positions(\"viridis\", 3)  # -> [0.25, 0.5, 0.75]",
+          "expected": "[0.25, 0.5, 0.75]"
+        },
+        {
+          "code": "sample_positions(\"Blues\", 4)  # -> [0.2, 0.4, 0.6, 0.8]",
+          "expected": "[0.2, 0.4, 0.6, 0.8]"
+        },
+        {
+          "code": "sample_positions(\"Set1\", 3)  # -> [0.0, 0.125, 0.25]",
+          "expected": "[0.0, 0.125, 0.25]"
+        },
+        {
+          "code": "sample_positions(\"Set1\", 12)  # -> [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0]",
+          "expected": "[0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0]"
+        },
+        {
+          "code": "sample_positions(\"tab10\", 2)  # -> [0.0, 0.1111]",
+          "expected": "[0.0, 0.1111]"
+        },
+        {
+          "code": "sample_positions(\"Set1_d\", 2)  # -> [0.3333, 0.6667]",
+          "expected": "[0.3333, 0.6667]"
+        },
+        {
+          "code": "sample_positions(\"viridis\", 0)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "swatch_layout(\"deep\", 3)  # -> [(0, '#4c72b0'), (55, '#dd8452'), (110, '#55a868')]",
+          "expected": "[(0, '#4c72b0'), (55, '#dd8452'), (110, '#55a868')]"
+        },
+        {
+          "code": "swatch_layout([\"red\", \"blue\"], 3)  # -> [(0, '#ff0000'), (55, '#0000ff'), (110, '#ff0000')]",
+          "expected": "[(0, '#ff0000'), (55, '#0000ff'), (110, '#ff0000')]"
+        },
+        {
+          "code": "swatch_layout(\"blend:#000000,#ffffff\", 3)  # -> [(0, '#000000'), (55, '#808080'), (110, '#ffffff')]",
+          "expected": "[(0, '#000000'), (55, '#808080'), (110, '#ffffff')]"
+        },
+        {
+          "code": "swatch_layout(\"Set1\", 2)  # -> [(0, '#e41a1c'), (55, '#377eb8')]",
+          "expected": "[(0, '#e41a1c'), (55, '#377eb8')]"
+        },
+        {
+          "code": "swatch_layout([])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "palette_from_swatches('<svg  width=\"110\" height=\"55\"><rect x=\"55\" y=\"0\" width=\"55\" height=\"55\" style=\"fill:#0000ff;stroke-width:2;stroke:rgb(255,255,255)\"/><rect x=\"0\" y=\"0\" width=\"55\" height=\"55\" style=\"fill:#ff0000;stroke-width:2;stroke:rgb(255,255,255)\"/></svg>')  # -> [(255, 0, 0), (0, 0, 255)]",
+          "expected": "[(255, 0, 0), (0, 0, 255)]"
+        },
+        {
+          "code": "palette_from_swatches('<svg  width=\"0\" height=\"55\"></svg>')  # -> []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "seaborn.palettes._ColorPalette._repr_html_",
+        "seaborn.palettes.color_palette",
+        "seaborn.palettes.mpl_palette",
+        "seaborn.palettes.blend_palette",
+        "seaborn.palettes._ColorPalette.as_hex"
+      ],
+      "reference": "import re\n\nimport numpy as np\n\nfrom seaborn.palettes import MPL_QUAL_PALS, color_palette, mpl_palette\n\n\ndef sample_positions(name, n_colors=6):\n    n_colors = int(n_colors)\n    if n_colors < 1:\n        return []\n    if name in MPL_QUAL_PALS:\n        # qualitative maps are indexed at their exact stops, possibly fewer than asked\n        bins = np.linspace(0, 1, MPL_QUAL_PALS[name])[:n_colors]\n    else:\n        # continuous maps (and \"_d\" blends) skip both extremes\n        bins = np.linspace(0, 1, n_colors + 2)[1:-1]\n    drawn = mpl_palette(name, n_colors)\n    if len(drawn) != len(bins):\n        raise RuntimeError(\"sample count disagrees with mpl_palette\")\n    return [round(float(b), 4) for b in bins]\n\n\ndef swatch_layout(palette, n_colors=None):\n    pal = color_palette(palette, n_colors)\n    html = pal._repr_html_()\n    rects = re.findall(r'<rect x=\"(\\d+)\"[^>]*?fill:(#[0-9a-fA-F]{6});', html)\n    layout = [(int(x), c.lower()) for x, c in rects]\n    expected = list(pal.as_hex())\n    if [c for _, c in layout] != expected:\n        raise RuntimeError(\"rich display disagrees with as_hex\")\n    return sorted(layout, key=lambda item: item[0])\n\n\ndef palette_from_swatches(html):\n    rects = re.findall(r'<rect x=\"(\\d+)\"[^>]*?fill:#([0-9a-fA-F]{6});', html)\n    swatches = []\n    for x, hexcode in rects:\n        rgb = tuple(int(hexcode[i:i + 2], 16) for i in (0, 2, 4))\n        swatches.append((int(x), rgb))\n    swatches.sort(key=lambda item: item[0])\n    return [rgb for _, rgb in swatches]\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn.swatch_geometry",
+      "path": "seaborn/swatch_geometry.py",
+      "goal": "Docs and notebook tooling need to answer questions about palette strips in pixel terms, not just color terms. Add a module that reports how big the palette's HTML rich display draws a strip, which swatch color sits under a given horizontal pixel, and where the base color of a light sequential ramp ends up in that strip. Results must match what the palette constructor, the light-ramp builder, and the rich display actually produce, including cycling, reversed ramps and degenerate sizes.",
+      "functions": [
+        {
+          "name": "strip_size",
+          "signature": "def strip_size(palette, n_colors=None) -> tuple",
+          "returns": "tuple (int width_px, int height_px) of the SVG strip, e.g. (550, 55)",
+          "behavior": "Resolve palette/n_colors as the package's main palette constructor does, then return the pixel width and height the palette's HTML rich display declares for its SVG. Check that the declared width matches the swatch count times the drawn swatch width. Both values are plain ints."
+        },
+        {
+          "name": "swatch_at",
+          "signature": "def swatch_at(palette, x, n_colors=None)",
+          "returns": "str lowercase '#rrggbb' hex of the swatch under pixel x, or None when x falls outside the strip",
+          "behavior": "Resolve the palette as the package's main palette constructor does. Return the hex fill of the swatch whose horizontal extent, using the offsets and swatch width that the rich display draws, contains integer pixel x. Left edges count as inside and right edges do not. Returns None outside the strip."
+        },
+        {
+          "name": "anchor_offset",
+          "signature": "def anchor_offset(color, n_colors=6, reverse=False)",
+          "returns": "int left x offset in pixels of the swatch equal to `color`, or None if no swatch equals it",
+          "behavior": "Build the package's light sequential ramp toward `color` (honouring n_colors and reverse exactly as that builder does), lay it out as the rich display draws it, and return the left pixel offset of the first swatch whose hex equals the package's hex for `color`. Returns None if no swatch matches."
+        }
+      ],
+      "requirement": "Docs and notebook tooling need to answer questions about palette strips in pixel terms, not just color terms. Add a module that reports how big the palette's HTML rich display draws a strip, which swatch color sits under a given horizontal pixel, and where the base color of a light sequential ramp ends up in that strip. Results must match what the palette constructor, the light-ramp builder, and the rich display actually produce, including cycling, reversed ramps and degenerate sizes.\n\nCreate the file `seaborn/swatch_geometry.py`, importable as `seaborn.swatch_geometry`, with these functions:\n\n- `def strip_size(palette, n_colors=None) -> tuple`\n  Behavior: Resolve palette/n_colors as the package's main palette constructor does, then return the pixel width and height the palette's HTML rich display declares for its SVG. Check that the declared width matches the swatch count times the drawn swatch width. Both values are plain ints.\n  Returns: tuple (int width_px, int height_px) of the SVG strip, e.g. (550, 55)\n\n- `def swatch_at(palette, x, n_colors=None)`\n  Behavior: Resolve the palette as the package's main palette constructor does. Return the hex fill of the swatch whose horizontal extent, using the offsets and swatch width that the rich display draws, contains integer pixel x. Left edges count as inside and right edges do not. Returns None outside the strip.\n  Returns: str lowercase '#rrggbb' hex of the swatch under pixel x, or None when x falls outside the strip\n\n- `def anchor_offset(color, n_colors=6, reverse=False)`\n  Behavior: Build the package's light sequential ramp toward `color` (honouring n_colors and reverse exactly as that builder does), lay it out as the rich display draws it, and return the left pixel offset of the first swatch whose hex equals the package's hex for `color`. Returns None if no swatch matches.\n  Returns: int left x offset in pixels of the swatch equal to `color`, or None if no swatch equals it",
+      "targets": [
+        {
+          "name": "seaborn.palettes.color_palette",
+          "kind": "repo",
+          "callees": [
+            "itertools.cycle",
+            "seaborn.palettes._ColorPalette",
+            "seaborn.palettes._parse_cubehelix_args",
+            "seaborn.palettes.blend_palette",
+            "seaborn.palettes.cubehelix_palette",
+            "seaborn.palettes.dark_palette",
+            "seaborn.palettes.hls_palette",
+            "seaborn.palettes.husl_palette",
+            "seaborn.palettes.light_palette",
+            "seaborn.palettes.mpl_palette",
+            "seaborn.utils.desaturate",
+            "seaborn.utils.get_color_cycle"
+          ]
+        },
+        {
+          "name": "seaborn.palettes.light_palette",
+          "kind": "repo",
+          "callees": [
+            "seaborn.external.husl.rgb_to_husl",
+            "seaborn.palettes._color_to_rgb",
+            "seaborn.palettes.blend_palette"
+          ]
+        },
+        {
+          "name": "seaborn.swatch_tools.swatch_layout",
+          "kind": "self",
+          "callees": [
+            "re.findall",
+            "seaborn.palettes.color_palette"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/swatch_tools.py",
+          "start": 1,
+          "end": 45,
+          "why": "swatch_layout returns (x offset, lowercase hex) pairs sorted left to right, and checks them against as_hex."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 55,
+          "end": 110,
+          "why": "_ColorPalette._repr_html_ draws fixed 55px square swatches at x=i*55 and declares svg width n*55 and height 55. as_hex uses mpl rgb2hex, which gives lowercase hex."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 120,
+          "end": 260,
+          "why": "color_palette: a sequence keeps its own length unless n_colors is given, extra colors cycle, named seaborn palettes default to their qualitative size (deep has 10), and an empty list gives an empty palette."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 440,
+          "end": 500,
+          "why": "light_palette puts the husl-derived light gray first and the base color last, and reverse swaps them."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 680,
+          "end": 720,
+          "why": "blend_palette samples linspace(0, 1, n), so the endpoints land exactly on the input colors. With n=1 only position 0 (the gray) is drawn and the base color disappears."
+        }
+      ],
+      "calls": [
+        {
+          "code": "swatch_at(['red', 'blue'], 0)  # -> '#ff0000'",
+          "expected": "'#ff0000'"
+        },
+        {
+          "code": "swatch_at(['red', 'blue'], 54)  # -> '#ff0000'",
+          "expected": "'#ff0000'"
+        },
+        {
+          "code": "swatch_at(['red', 'blue'], 55)  # -> '#0000ff'",
+          "expected": "'#0000ff'"
+        },
+        {
+          "code": "swatch_at(['red', 'blue'], 110)  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "swatch_at(['red', 'blue'], 115, n_colors=3)  # -> '#ff0000'",
+          "expected": "'#ff0000'"
+        },
+        {
+          "code": "swatch_at('deep', 60)  # -> '#dd8452'",
+          "expected": "'#dd8452'"
+        },
+        {
+          "code": "strip_size('deep')  # -> (550, 55)",
+          "expected": "(550, 55)"
+        },
+        {
+          "code": "strip_size(['red', 'blue', 'green'], 2)  # -> (110, 55)",
+          "expected": "(110, 55)"
+        },
+        {
+          "code": "strip_size([])  # -> (0, 55)",
+          "expected": "(0, 55)"
+        },
+        {
+          "code": "anchor_offset('red')  # -> 275",
+          "expected": "275"
+        },
+        {
+          "code": "anchor_offset('red', reverse=True)  # -> 0",
+          "expected": "0"
+        },
+        {
+          "code": "anchor_offset('#0000ff', n_colors=3)  # -> 110",
+          "expected": "110"
+        },
+        {
+          "code": "anchor_offset('red', n_colors=1)  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "seaborn.swatch_tools.swatch_layout",
+        "seaborn.palettes.color_palette",
+        "seaborn.palettes.mpl_palette",
+        "seaborn.palettes._ColorPalette._repr_html_",
+        "seaborn.palettes._ColorPalette.as_hex",
+        "seaborn.palettes.light_palette"
+      ],
+      "reference": "import re\n\nfrom seaborn.palettes import color_palette, light_palette\nfrom seaborn.swatch_tools import swatch_layout\n\n\ndef strip_size(palette, n_colors=None):\n    pal = color_palette(palette, n_colors)\n    html = pal._repr_html_()\n    match = re.search(r'<svg\\s+width=\"(\\d+)\"\\s+height=\"(\\d+)\"', html)\n    if match is None:\n        raise RuntimeError(\"rich display produced no svg header\")\n    width, height = int(match.group(1)), int(match.group(2))\n    rect_widths = [int(w) for w in re.findall(r'<rect [^>]*?width=\"(\\d+)\"', html)]\n    if sum(rect_widths) != width or len(rect_widths) != len(pal):\n        raise RuntimeError(\"svg width disagrees with drawn swatches\")\n    return (width, height)\n\n\ndef swatch_at(palette, x, n_colors=None):\n    pal = color_palette(palette, n_colors)\n    html = pal._repr_html_()\n    widths = [int(w) for w in re.findall(r'<rect [^>]*?width=\"(\\d+)\"', html)]\n    layout = swatch_layout(palette, n_colors)\n    if len(widths) != len(layout):\n        raise RuntimeError(\"layout disagrees with rich display\")\n    for (left, hexcode), width in zip(layout, widths):\n        if left <= x < left + width:\n            return hexcode\n    return None\n\n\ndef anchor_offset(color, n_colors=6, reverse=False):\n    ramp = light_palette(color, n_colors, reverse=reverse)\n    target = color_palette([color]).as_hex()[0].lower()\n    layout = swatch_layout(ramp)\n    if len(layout) != len(ramp.as_hex()):\n        raise RuntimeError(\"layout lost swatches\")\n    for left, hexcode in layout:\n        if hexcode == target:\n            return left\n    return None\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn.color_codes",
+      "path": "seaborn/color_codes.py",
+      "goal": "Theme authors keep asking what the matplotlib shorthand colors (\"b\", \"g\", ... \"k\") turn into under a seaborn palette, and whether those colors actually show up in that palette's swatch strip. Add a module that reports the shorthand remapping a palette would install, locates each shorthand color in the palette's HTML swatch strip, and reports the strip that the active color cycle draws once a full theme has been applied. Every function must leave matplotlib's global state (shorthand codes, rcParams) exactly as it found it.",
+      "functions": [
+        {
+          "name": "shorthand_hex",
+          "signature": "def shorthand_hex(palette=\"deep\") -> list",
+          "returns": "list of 7 (str, str) tuples (shorthand code, lowercase '#rrggbb' hex), in the code order the package's color-code remapper assigns them",
+          "behavior": "Report the color each matplotlib shorthand code resolves to after the package's color-code remapper is applied with `palette`, following that remapper's own rules for which palette variant, extra colors and special names it uses. Hex strings come from matplotlib's to_hex. Errors propagate unchanged. The global shorthand mapping is restored afterward."
+        },
+        {
+          "name": "code_offsets",
+          "signature": "def code_offsets(palette) -> list",
+          "returns": "list of 7 (str, int or None) tuples (shorthand code, left x offset in pixels), in the same code order as shorthand_hex",
+          "behavior": "For each shorthand code, find the color the remapper would assign under `palette` in that palette's own swatch strip (resolved as the main palette constructor does, laid out as the rich display draws it). Report the left offset of the first exactly-matching hex swatch, or None if absent."
+        },
+        {
+          "name": "themed_strip",
+          "signature": "def themed_strip(palette) -> tuple",
+          "returns": "tuple (int width_px, int height_px, str lowercase '#rrggbb' hex of shorthand 'b')",
+          "behavior": "Apply the package's full theme with `palette` (all other theme arguments left at their defaults), then report the rich-display strip size of the resulting active color cycle and what shorthand 'b' resolves to under that theme. rcParams and the shorthand mapping are restored before returning."
+        }
+      ],
+      "requirement": "Theme authors keep asking what the matplotlib shorthand colors (\"b\", \"g\", ... \"k\") turn into under a seaborn palette, and whether those colors actually show up in that palette's swatch strip. Add a module that reports the shorthand remapping a palette would install, locates each shorthand color in the palette's HTML swatch strip, and reports the strip that the active color cycle draws once a full theme has been applied. Every function must leave matplotlib's global state (shorthand codes, rcParams) exactly as it found it.\n\nCreate the file `seaborn/color_codes.py`, importable as `seaborn.color_codes`, with these functions:\n\n- `def shorthand_hex(palette=\"deep\") -> list`\n  Behavior: Report the color each matplotlib shorthand code resolves to after the package's color-code remapper is applied with `palette`, following that remapper's own rules for which palette variant, extra colors and special names it uses. Hex strings come from matplotlib's to_hex. Errors propagate unchanged. The global shorthand mapping is restored afterward.\n  Returns: list of 7 (str, str) tuples (shorthand code, lowercase '#rrggbb' hex), in the code order the package's color-code remapper assigns them\n\n- `def code_offsets(palette) -> list`\n  Behavior: For each shorthand code, find the color the remapper would assign under `palette` in that palette's own swatch strip (resolved as the main palette constructor does, laid out as the rich display draws it). Report the left offset of the first exactly-matching hex swatch, or None if absent.\n  Returns: list of 7 (str, int or None) tuples (shorthand code, left x offset in pixels), in the same code order as shorthand_hex\n\n- `def themed_strip(palette) -> tuple`\n  Behavior: Apply the package's full theme with `palette` (all other theme arguments left at their defaults), then report the rich-display strip size of the resulting active color cycle and what shorthand 'b' resolves to under that theme. rcParams and the shorthand mapping are restored before returning.\n  Returns: tuple (int width_px, int height_px, str lowercase '#rrggbb' hex of shorthand 'b')",
+      "targets": [
+        {
+          "name": "seaborn.palettes.set_color_codes",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.colors.colorConverter.to_rgb"
+          ]
+        },
+        {
+          "name": "seaborn.rcmod.set_theme",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.rcParams.update",
+            "seaborn.rcmod.set_context",
+            "seaborn.rcmod.set_palette",
+            "seaborn.rcmod.set_style"
+          ]
+        },
+        {
+          "name": "seaborn.swatch_geometry.strip_size",
+          "kind": "self",
+          "callees": [
+            "re.findall",
+            "re.search",
+            "seaborn.palettes.color_palette"
+          ]
+        },
+        {
+          "name": "seaborn.swatch_tools.swatch_layout",
+          "kind": "self",
+          "callees": [
+            "re.findall",
+            "seaborn.palettes.color_palette"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/palettes.py",
+          "start": 1,
+          "end": 70,
+          "why": "SEABORN_PALETTES defines the 10-color variants and the separate '6' variants, whose hex values differ slightly (deep '#8172B3' vs deep6 '#8172B2'). MPL_QUAL_PALS/QUAL_PALETTE_SIZES set how many colors a named palette gets by default (seaborn names 10, Set2 8, others 6)"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 70,
+          "end": 110,
+          "why": "_ColorPalette.__enter__/__exit__ swap the cycle through set_palette. as_hex uses rgb2hex, and _repr_html_ fixes 55px swatches, the x offsets, and the declared SVG width"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 110,
+          "end": 260,
+          "why": "color_palette: palette=None reads the current cycle and keeps its full length; a list keeps its own length; named palettes take their default size from QUAL_PALETTE_SIZES"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 980,
+          "end": 1045,
+          "why": "set_color_codes always switches to the '6' variant, adds (.1,.1,.1) for 'k', treats 'reset' as a special case with fixed base colors, raises TypeError for non-strings and ValueError for non-seaborn names, and writes straight into the global colorConverter.colors (it is never restored)"
+        },
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 80,
+          "end": 130,
+          "why": "set_theme defaults color_codes=True and passes palette to set_palette without n_colors, so the palette's default length is used"
+        },
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 460,
+          "end": 515,
+          "why": "set_palette writes axes.prop_cycle and quietly ignores ValueError/TypeError from set_color_codes, so palettes that are not seaborn palettes leave the shorthand codes unchanged"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 55,
+          "end": 80,
+          "why": "get_color_cycle reads the colors of axes.prop_cycle, so its length after set_theme sets how many swatches the None palette draws"
+        },
+        {
+          "path": "seaborn/swatch_geometry.py",
+          "start": 1,
+          "end": 20,
+          "why": "strip_size gets width and height from the SVG header and checks them against the drawn rects"
+        },
+        {
+          "path": "seaborn/swatch_tools.py",
+          "start": 1,
+          "end": 45,
+          "why": "swatch_layout returns (x, lowercase hex) pairs sorted by x offset and checks them against as_hex"
+        }
+      ],
+      "calls": [
+        {
+          "code": "shorthand_hex() == [('b', '#4c72b0'), ('g', '#55a868'), ('r', '#c44e52'), ('m', '#8172b2'), ('y', '#ccb974'), ('c', '#64b5cd'), ('k', '#1a1a1a')]",
+          "expected": "False"
+        },
+        {
+          "code": "shorthand_hex('muted6') == [('b', '#4878d0'), ('g', '#6acc64'), ('r', '#d65f5f'), ('m', '#956cb4'), ('y', '#d5bb67'), ('c', '#82c6e2'), ('k', '#1a1a1a')]",
+          "expected": "True"
+        },
+        {
+          "code": "shorthand_hex('reset') == [('b', '#0000ff'), ('g', '#008000'), ('r', '#ff0000'), ('m', '#bf00bf'), ('y', '#bfbf00'), ('c', '#00bfbf'), ('k', '#000000')]",
+          "expected": "True"
+        },
+        {
+          "code": "shorthand_hex('dark')[0] == ('b', '#001c7f')",
+          "expected": "True"
+        },
+        {
+          "code": "code_offsets('deep') == [('b', 0), ('g', 110), ('r', 165), ('m', None), ('y', 440), ('c', 495), ('k', None)]",
+          "expected": "False"
+        },
+        {
+          "code": "code_offsets('muted') == [('b', 0), ('g', 110), ('r', 165), ('m', 220), ('y', 440), ('c', 495), ('k', None)]",
+          "expected": "True"
+        },
+        {
+          "code": "code_offsets('colorblind6') == [('b', 0), ('g', 55), ('r', 110), ('m', 165), ('y', 220), ('c', 275), ('k', None)]",
+          "expected": "True"
+        },
+        {
+          "code": "themed_strip('deep') == (550, 55, '#4c72b0')",
+          "expected": "True"
+        },
+        {
+          "code": "themed_strip('husl') == (330, 55, '#0000ff')",
+          "expected": "True"
+        },
+        {
+          "code": "themed_strip(['red', 'blue']) == (110, 55, '#0000ff')",
+          "expected": "True"
+        },
+        {
+          "code": "themed_strip('Set2') == (440, 55, '#0000ff')",
+          "expected": "True"
+        },
+        {
+          "code": "themed_strip('pastel6') == (330, 55, '#a1c9f4')",
+          "expected": "True"
+        },
+        {
+          "code": "themed_strip('colorblind') == (550, 55, '#0173b2')",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn.swatch_geometry.strip_size",
+        "seaborn.palettes.color_palette",
+        "seaborn.palettes._ColorPalette.__enter__",
+        "seaborn.rcmod.set_palette",
+        "seaborn.palettes.set_color_codes",
+        "seaborn.rcmod.set_theme"
+      ],
+      "reference": "import matplotlib as mpl\n\nfrom seaborn.palettes import set_color_codes\nfrom seaborn.rcmod import set_theme\nfrom seaborn.swatch_geometry import strip_size\nfrom seaborn.swatch_tools import swatch_layout\n\n\ndef shorthand_hex(palette=\"deep\"):\n    codes = \"bgrmyck\"\n    mapping = mpl.colors.colorConverter.colors\n    saved = {code: mapping[code] for code in codes}\n    try:\n        set_color_codes(palette)\n        result = [(code, mpl.colors.to_hex(code)) for code in codes]\n    finally:\n        for code, value in saved.items():\n            mapping[code] = value\n    return result\n\n\ndef code_offsets(palette):\n    assigned = shorthand_hex(palette)\n    layout = swatch_layout(palette)\n    if not layout:\n        raise RuntimeError(\"palette produced an empty strip\")\n    result = []\n    for code, hexcode in assigned:\n        left = next((x for x, h in layout if h == hexcode), None)\n        result.append((code, left))\n    return result\n\n\ndef themed_strip(palette):\n    mapping = mpl.colors.colorConverter.colors\n    saved = {code: mapping[code] for code in \"bgrmyck\"}\n    try:\n        with mpl.rc_context():\n            set_theme(palette=palette)\n            width, height = strip_size(None)\n            blue = mpl.colors.to_hex(\"b\")\n    finally:\n        for code, value in saved.items():\n            mapping[code] = value\n    return (width, height, blue)\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn.cycle_probe",
+      "path": "seaborn/cycle_probe.py",
+      "goal": "Theme authors want to check, as data, what the package's palette-setting entry points actually do to matplotlib's global state. Add a module that reports the color cycle installed by the palette setter, which matplotlib shorthand codes that setter really remaps when asked to (compared with matplotlib's original shorthand colors), and what a figure style plus a temporary palette context leave active inside the context. Every function must leave rcParams and the shorthand mapping as it found them.",
+      "functions": [
+        {
+          "name": "cycle_hex",
+          "signature": "def cycle_hex(palette, n_colors=None, desat=None) -> list",
+          "returns": "list of str, lowercase '#rrggbb' hex (matplotlib to_hex), in the order of the installed axes.prop_cycle",
+          "behavior": "Apply the package's palette setter with these arguments and return the colors of the resulting matplotlib color cycle. Defaults, cycling and palette resolution are whatever that setter does. rcParams are restored before returning."
+        },
+        {
+          "name": "remapped_codes",
+          "signature": "def remapped_codes(palette, n_colors=None) -> list",
+          "returns": "list of (str, str) tuples (shorthand code, lowercase '#rrggbb' hex), in the code order the package's color-code remapper uses; empty list when nothing is remapped",
+          "behavior": "Call the package's palette setter with color-code remapping requested, then list each shorthand code whose resolved hex differs from what the remapper's own reset option assigns. Which palettes actually remap, and which variant is used, follow the setter's own behaviour. rcParams and shorthand mapping are restored."
+        },
+        {
+          "name": "styled_context",
+          "signature": "def styled_context(style, palette) -> tuple",
+          "returns": "tuple (str lowercase '#rrggbb' axes facecolor hex, int number of colors in the active cycle, str lowercase '#rrggbb' hex of shorthand 'b')",
+          "behavior": "Apply the package's style setter with `style`, then enter the palette object's context manager for `palette` (resolved as the main palette constructor does) and report, inside the context, the axes facecolor, active cycle length, and what shorthand 'b' resolves to. Verify the cycle is restored on exit; restore all state."
+        }
+      ],
+      "requirement": "Theme authors want to check, as data, what the package's palette-setting entry points actually do to matplotlib's global state. Add a module that reports the color cycle installed by the palette setter, which matplotlib shorthand codes that setter really remaps when asked to (compared with matplotlib's original shorthand colors), and what a figure style plus a temporary palette context leave active inside the context. Every function must leave rcParams and the shorthand mapping as it found them.\n\nCreate the file `seaborn/cycle_probe.py`, importable as `seaborn.cycle_probe`, with these functions:\n\n- `def cycle_hex(palette, n_colors=None, desat=None) -> list`\n  Behavior: Apply the package's palette setter with these arguments and return the colors of the resulting matplotlib color cycle. Defaults, cycling and palette resolution are whatever that setter does. rcParams are restored before returning.\n  Returns: list of str, lowercase '#rrggbb' hex (matplotlib to_hex), in the order of the installed axes.prop_cycle\n\n- `def remapped_codes(palette, n_colors=None) -> list`\n  Behavior: Call the package's palette setter with color-code remapping requested, then list each shorthand code whose resolved hex differs from what the remapper's own reset option assigns. Which palettes actually remap, and which variant is used, follow the setter's own behaviour. rcParams and shorthand mapping are restored.\n  Returns: list of (str, str) tuples (shorthand code, lowercase '#rrggbb' hex), in the code order the package's color-code remapper uses; empty list when nothing is remapped\n\n- `def styled_context(style, palette) -> tuple`\n  Behavior: Apply the package's style setter with `style`, then enter the palette object's context manager for `palette` (resolved as the main palette constructor does) and report, inside the context, the axes facecolor, active cycle length, and what shorthand 'b' resolves to. Verify the cycle is restored on exit; restore all state.\n  Returns: tuple (str lowercase '#rrggbb' axes facecolor hex, int number of colors in the active cycle, str lowercase '#rrggbb' hex of shorthand 'b')",
+      "targets": [
+        {
+          "name": "seaborn.color_codes.shorthand_hex",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "seaborn.palettes.set_color_codes"
+          ]
+        },
+        {
+          "name": "seaborn.palettes.color_palette",
+          "kind": "repo",
+          "callees": [
+            "itertools.cycle",
+            "seaborn.palettes._ColorPalette",
+            "seaborn.palettes._parse_cubehelix_args",
+            "seaborn.palettes.blend_palette",
+            "seaborn.palettes.cubehelix_palette",
+            "seaborn.palettes.dark_palette",
+            "seaborn.palettes.hls_palette",
+            "seaborn.palettes.husl_palette",
+            "seaborn.palettes.light_palette",
+            "seaborn.palettes.mpl_palette",
+            "seaborn.utils.desaturate",
+            "seaborn.utils.get_color_cycle"
+          ]
+        },
+        {
+          "name": "seaborn.rcmod.set_palette",
+          "kind": "repo",
+          "callees": [
+            "cycler.cycler",
+            "seaborn.palettes.color_palette",
+            "seaborn.palettes.set_color_codes"
+          ]
+        },
+        {
+          "name": "seaborn.rcmod.set_style",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.rcParams.update",
+            "seaborn.rcmod.axes_style"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 1,
+          "end": 1,
+          "why": "set_palette: builds cycle via color_palette(palette, n_colors, desat) and silently swallows ValueError/TypeError from set_color_codes, so non-seaborn names and lists never remap shorthand codes"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 1,
+          "end": 1,
+          "why": "set_color_codes: 'reset' special name restores matplotlib originals; named palettes are forced to their '6' variant (deep6 'm' differs from deep) plus (.1,.1,.1) for 'k'; codes assigned in 'bgrmyck' order; non-str raises TypeError, unknown names ValueError"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 1,
+          "end": 1,
+          "why": "_ColorPalette.__enter__/__exit__: context calls set_palette(self) without color_codes, so shorthand 'b' is NOT remapped inside the context; exit restores the cycle captured at entry"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 1,
+          "end": 1,
+          "why": "color_palette: seaborn named palettes return their full length (deep=10), other strings default to 6 colors, n_colors larger than the list cycles; mpl_palette samples qualitative maps at exact stops"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 1,
+          "end": 1,
+          "why": "SEABORN_PALETTES: exact deep/deep6/muted6 color values, including '6' keys accepted directly by color_palette"
+        },
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 1,
+          "end": 1,
+          "why": "set_style/axes_style: style dict sets axes.facecolor (darkgrid '#EAEAF2', whitegrid/ticks white) but never touches axes.prop_cycle"
+        },
+        {
+          "path": "seaborn/color_codes.py",
+          "start": 1,
+          "end": 1,
+          "why": "shorthand_hex: reusable save/restore of shorthand mapping; shorthand_hex('reset') yields matplotlib's original code colors as baseline"
+        }
+      ],
+      "calls": [
+        {
+          "code": "cycle_hex('deep6')  # ['#4c72b0', '#55a868', '#c44e52', '#8172b2', '#ccb974', '#64b5cd']",
+          "expected": "['#4c72b0', '#55a868', '#c44e52', '#8172b3', '#ccb974', '#64b5cd']"
+        },
+        {
+          "code": "cycle_hex('deep', 12)  # ['#4c72b0', '#dd8452', '#55a868', '#c44e52', '#8172b3', '#937860', '#da8bc3', '#8c8c8c', '#ccb974', '#64b5cd', '#4c72b0', '#dd8452']",
+          "expected": "['#4c72b0', '#dd8452', '#55a868', '#c44e52', '#8172b3', '#937860', '#da8bc3', '#8c8c8c', '#ccb974', '#64b5cd', '#4c72b0', '#dd8452']"
+        },
+        {
+          "code": "cycle_hex(['red', 'blue'], 3)  # ['#ff0000', '#0000ff', '#ff0000']",
+          "expected": "['#ff0000', '#0000ff', '#ff0000']"
+        },
+        {
+          "code": "cycle_hex('Set2')  # ['#66c2a5', '#fc8d62', '#8da0cb', '#e78ac3', '#a6d854', '#ffd92f']",
+          "expected": "['#66c2a5', '#fc8d62', '#8da0cb', '#e78ac3', '#a6d854', '#ffd92f', '#e5c494', '#b3b3b3']"
+        },
+        {
+          "code": "len(cycle_hex('husl'))  # 6",
+          "expected": "6"
+        },
+        {
+          "code": "remapped_codes('deep')  # [('b', '#4c72b0'), ('g', '#55a868'), ('r', '#c44e52'), ('m', '#8172b2'), ('y', '#ccb974'), ('c', '#64b5cd'), ('k', '#1a1a1a')]",
+          "expected": "[('b', '#4c72b0'), ('g', '#55a868'), ('r', '#c44e52'), ('m', '#8172b3'), ('y', '#ccb974'), ('c', '#64b5cd'), ('k', '#1a1a1a')]"
+        },
+        {
+          "code": "remapped_codes('muted6')  # [('b', '#4878d0'), ('g', '#6acc64'), ('r', '#d65f5f'), ('m', '#956cb4'), ('y', '#d5bb67'), ('c', '#82c6e2'), ('k', '#1a1a1a')]",
+          "expected": "[('b', '#4878d0'), ('g', '#6acc64'), ('r', '#d65f5f'), ('m', '#956cb4'), ('y', '#d5bb67'), ('c', '#82c6e2'), ('k', '#1a1a1a')]"
+        },
+        {
+          "code": "remapped_codes('husl')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "remapped_codes('Set2')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "remapped_codes(['red', 'blue'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "styled_context('darkgrid', 'deep')  # ('#eaeaf2', 10, '#0000ff')",
+          "expected": "('#eaeaf2', 10, '#0000ff')"
+        },
+        {
+          "code": "styled_context('ticks', 'husl')  # ('#ffffff', 6, '#0000ff')",
+          "expected": "('#ffffff', 6, '#0000ff')"
+        },
+        {
+          "code": "styled_context('whitegrid', ['red'])  # ('#ffffff', 1, '#0000ff')",
+          "expected": "('#ffffff', 1, '#0000ff')"
+        }
+      ],
+      "evidence": [
+        "seaborn.color_codes.shorthand_hex",
+        "seaborn.palettes.set_color_codes",
+        "seaborn.rcmod.set_palette",
+        "seaborn.palettes._ColorPalette.__enter__",
+        "seaborn.palettes._ColorPalette.__exit__",
+        "seaborn.rcmod.set_style"
+      ],
+      "reference": "import matplotlib as mpl\n\nfrom seaborn.color_codes import shorthand_hex\nfrom seaborn.palettes import color_palette\nfrom seaborn.rcmod import set_palette, set_style\n\n\ndef cycle_hex(palette, n_colors=None, desat=None):\n    with mpl.rc_context():\n        set_palette(palette, n_colors, desat)\n        cycle = mpl.rcParams[\"axes.prop_cycle\"].by_key()[\"color\"]\n        result = [mpl.colors.to_hex(c).lower() for c in cycle]\n    if not result:\n        raise RuntimeError(\"palette setter installed an empty cycle\")\n    return result\n\n\ndef remapped_codes(palette, n_colors=None):\n    baseline = dict(shorthand_hex(\"reset\"))\n    mapping = mpl.colors.colorConverter.colors\n    saved = {code: mapping[code] for code in \"bgrmyck\"}\n    try:\n        with mpl.rc_context():\n            set_palette(palette, n_colors, color_codes=True)\n            current = [(code, mpl.colors.to_hex(code).lower()) for code in \"bgrmyck\"]\n    finally:\n        for code, value in saved.items():\n            mapping[code] = value\n    return [(code, hexcode) for code, hexcode in current if hexcode != baseline[code]]\n\n\ndef styled_context(style, palette):\n    mapping = mpl.colors.colorConverter.colors\n    saved = {code: mapping[code] for code in \"bgrmyck\"}\n    try:\n        with mpl.rc_context():\n            set_style(style)\n            before = list(mpl.rcParams[\"axes.prop_cycle\"].by_key()[\"color\"])\n            with color_palette(palette):\n                face = mpl.colors.to_hex(mpl.rcParams[\"axes.facecolor\"]).lower()\n                n = len(mpl.rcParams[\"axes.prop_cycle\"].by_key()[\"color\"])\n                blue = mpl.colors.to_hex(\"b\").lower()\n            after = [mpl.colors.to_hex(c) for c in mpl.rcParams[\"axes.prop_cycle\"].by_key()[\"color\"]]\n            if after != [mpl.colors.to_hex(c) for c in before]:\n                raise RuntimeError(\"palette context did not restore the cycle\")\n    finally:\n        for code, value in saved.items():\n            mapping[code] = value\n    return (face, n, blue)\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn.theme_report",
+      "path": "seaborn/theme_report.py",
+      "goal": "Theme authors want the package's style and context presets reported as data instead of having to read rcParams by hand. Add a module that lists where two figure styles differ (with optional style overrides), reports the font sizes a plotting context produces for a given font_scale and rc overrides, and probes what a full theme followed by a temporary style-and-palette context leaves active. Results must match what the package's own style/context getters and theme setter produce, and the probe must leave matplotlib's global state (rcParams and shorthand color codes) as it found it.",
+      "functions": [
+        {
+          "name": "style_diff",
+          "signature": "def style_diff(style, other, rc=None) -> list",
+          "returns": "list of (str, object, object) tuples (rcParam key, value under `style` with `rc`, value under `other`) \u2014 values exactly as the style getter stores them (e.g. '.15', '#EAEAF2', True) \u2014 in the key order the package's style getter emits for `style`; empty list when nothing differs",
+          "behavior": "Compare the style parameters the package's style getter returns for `style` (with `rc` overrides applied to it only, accepted or ignored as that getter decides) against those for `other`, listing every key whose values differ. Values are left exactly as the getter returns them; a key missing from `other` is paired with None."
+        },
+        {
+          "name": "font_sizes",
+          "signature": "def font_sizes(context, font_scale=1, rc=None) -> list",
+          "returns": "list of (str, float) tuples (rcParam key, size rounded to 2 decimals as Python float), in the key order the package's context getter emits; empty list when the getter applies no font scaling (e.g. dict contexts)",
+          "behavior": "Report the final value, after `font_scale` and `rc` overrides, of each parameter that the package's context getter scales with font_scale for this context. Which keys count, how scaling and overrides combine, and which rc keys are accepted all follow that getter. Round each value to 2 decimals as a float."
+        },
+        {
+          "name": "themed_probe",
+          "signature": "def themed_probe(style, palette, context=\"notebook\", font_scale=1) -> tuple",
+          "returns": "tuple (str lowercase '#rrggbb' axes facecolor hex, int active cycle length, str lowercase '#rrggbb' hex of shorthand 'b', float font.size rounded to 2 decimals)",
+          "behavior": "Apply the package's legacy theme alias with these context, style, palette and font_scale values (other arguments left at its defaults), record the resulting font.size, then report the existing style-plus-palette-context probe's result for `style`/`palette` under that theme. Restore rcParams and the shorthand mapping, and check that font.size is back to its original value."
+        }
+      ],
+      "requirement": "Theme authors want the package's style and context presets reported as data instead of having to read rcParams by hand. Add a module that lists where two figure styles differ (with optional style overrides), reports the font sizes a plotting context produces for a given font_scale and rc overrides, and probes what a full theme followed by a temporary style-and-palette context leaves active. Results must match what the package's own style/context getters and theme setter produce, and the probe must leave matplotlib's global state (rcParams and shorthand color codes) as it found it.\n\nCreate the file `seaborn/theme_report.py`, importable as `seaborn.theme_report`, with these functions:\n\n- `def style_diff(style, other, rc=None) -> list`\n  Behavior: Compare the style parameters the package's style getter returns for `style` (with `rc` overrides applied to it only, accepted or ignored as that getter decides) against those for `other`, listing every key whose values differ. Values are left exactly as the getter returns them; a key missing from `other` is paired with None.\n  Returns: list of (str, object, object) tuples (rcParam key, value under `style` with `rc`, value under `other`) \u2014 values exactly as the style getter stores them (e.g. '.15', '#EAEAF2', True) \u2014 in the key order the package's style getter emits for `style`; empty list when nothing differs\n\n- `def font_sizes(context, font_scale=1, rc=None) -> list`\n  Behavior: Report the final value, after `font_scale` and `rc` overrides, of each parameter that the package's context getter scales with font_scale for this context. Which keys count, how scaling and overrides combine, and which rc keys are accepted all follow that getter. Round each value to 2 decimals as a float.\n  Returns: list of (str, float) tuples (rcParam key, size rounded to 2 decimals as Python float), in the key order the package's context getter emits; empty list when the getter applies no font scaling (e.g. dict contexts)\n\n- `def themed_probe(style, palette, context=\"notebook\", font_scale=1) -> tuple`\n  Behavior: Apply the package's legacy theme alias with these context, style, palette and font_scale values (other arguments left at its defaults), record the resulting font.size, then report the existing style-plus-palette-context probe's result for `style`/`palette` under that theme. Restore rcParams and the shorthand mapping, and check that font.size is back to its original value.\n  Returns: tuple (str lowercase '#rrggbb' axes facecolor hex, int active cycle length, str lowercase '#rrggbb' hex of shorthand 'b', float font.size rounded to 2 decimals)",
+      "targets": [
+        {
+          "name": "seaborn.cycle_probe.styled_context",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "matplotlib.rc_context",
+            "seaborn.palettes.color_palette",
+            "seaborn.rcmod.set_style"
+          ]
+        },
+        {
+          "name": "seaborn.rcmod.axes_style",
+          "kind": "repo",
+          "callees": [
+            "seaborn.rcmod._AxesStyle"
+          ]
+        },
+        {
+          "name": "seaborn.rcmod.plotting_context",
+          "kind": "repo",
+          "callees": [
+            "seaborn.rcmod._PlottingContext"
+          ]
+        },
+        {
+          "name": "seaborn.rcmod.set",
+          "kind": "repo",
+          "callees": [
+            "seaborn.rcmod.set_theme"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 146,
+          "end": 301,
+          "why": "axes_style: emission order of keys (common block, then grid, then facecolor/edgecolor/grid.color/spines, then tick visibility), raw string values like '.15'/'#EAEAF2', filtering to _style_keys, and rc overrides updating in place (non-style keys silently dropped)"
+        },
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 14,
+          "end": 76,
+          "why": "_style_keys and _context_keys: the whitelists deciding which rc override keys survive (font.size is not a style key; bogus keys vanish)"
+        },
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 337,
+          "end": 433,
+          "why": "plotting_context: base keys emitted before text keys, per-context scaling factors, font_scale applied only to the text keys, rc applied afterwards unscaled, and dict contexts bypassing scaling entirely"
+        },
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 78,
+          "end": 130,
+          "why": "set_theme/set: legacy alias forwards to set_theme, whose defaults include color_codes=True, so shorthand codes get remapped for named seaborn palettes before the probe runs"
+        },
+        {
+          "path": "seaborn/rcmod.py",
+          "start": 436,
+          "end": 544,
+          "why": "set_context/set_style write via rcParams.update; set_palette swallows ValueError/TypeError from set_color_codes, so non-seaborn palettes leave 'b' at matplotlib's default"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 60,
+          "end": 245,
+          "why": "_ColorPalette __enter__/__exit__ calls set_palette without color codes (so 'b' inside the context reflects the theme), and color_palette resolution gives 10 colors for 'deep'/'dark', 6 for 'husl'/'deep6'"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 780,
+          "end": 840,
+          "why": "set_color_codes: appends '6' to seaborn palette names, raises for unknown names or non-strings, which decides the hex 'b' resolves to"
+        },
+        {
+          "path": "seaborn/cycle_probe.py",
+          "start": 34,
+          "end": 52,
+          "why": "styled_context: runs inside its own rc_context and restores the shorthand mapping to its entry state, returning (facecolor hex, cycle length, 'b' hex) as lowercase strings"
+        }
+      ],
+      "calls": [
+        {
+          "code": "style_diff(\"white\", \"ticks\")  # -> [('xtick.bottom', False, True), ('ytick.left', False, True)]",
+          "expected": "[('xtick.bottom', False, True), ('ytick.left', False, True)]"
+        },
+        {
+          "code": "style_diff(\"darkgrid\", \"whitegrid\")  # -> [('axes.facecolor', '#EAEAF2', 'white'), ('axes.edgecolor', 'white', '.8'), ('grid.color', 'white', '.8')]",
+          "expected": "[('axes.facecolor', '#EAEAF2', 'white'), ('axes.edgecolor', 'white', '.8'), ('grid.color', 'white', '.8')]"
+        },
+        {
+          "code": "style_diff(\"whitegrid\", \"ticks\")  # -> [('axes.grid', True, False), ('axes.edgecolor', '.8', '.15'), ('xtick.bottom', False, True), ('ytick.left', False, True)]",
+          "expected": "[('axes.grid', True, False), ('axes.edgecolor', '.8', '.15'), ('xtick.bottom', False, True), ('ytick.left', False, True)]"
+        },
+        {
+          "code": "style_diff(\"white\", \"white\", rc={\"axes.grid\": True, \"font.size\": 20})  # -> [('axes.grid', True, False)]",
+          "expected": "[('axes.grid', True, False)]"
+        },
+        {
+          "code": "style_diff(\"white\", \"ticks\", rc={\"xtick.bottom\": True})  # -> [('ytick.left', False, True)]",
+          "expected": "[('ytick.left', False, True)]"
+        },
+        {
+          "code": "font_sizes(\"paper\")  # -> [('font.size', 9.6), ('axes.labelsize', 9.6), ('axes.titlesize', 9.6), ('xtick.labelsize', 8.8), ('ytick.labelsize', 8.8), ('legend.fontsize', 8.8), ('legend.title_fontsize', 9.6)]",
+          "expected": "[('font.size', 9.6), ('axes.labelsize', 9.6), ('axes.titlesize', 9.6), ('xtick.labelsize', 8.8), ('ytick.labelsize', 8.8), ('legend.fontsize', 8.8), ('legend.title_fontsize', 9.6)]"
+        },
+        {
+          "code": "font_sizes(\"talk\", font_scale=0.5)  # -> [('font.size', 9.0), ('axes.labelsize', 9.0), ('axes.titlesize', 9.0), ('xtick.labelsize', 8.25), ('ytick.labelsize', 8.25), ('legend.fontsize', 8.25), ('legend.title_fontsize', 9.0)]",
+          "expected": "[('font.size', 9.0), ('axes.labelsize', 9.0), ('axes.titlesize', 9.0), ('xtick.labelsize', 8.25), ('ytick.labelsize', 8.25), ('legend.fontsize', 8.25), ('legend.title_fontsize', 9.0)]"
+        },
+        {
+          "code": "font_sizes(\"poster\", rc={\"font.size\": 30, \"axes.linewidth\": 5, \"bogus.key\": 1})  # -> [('font.size', 30.0), ('axes.labelsize', 24.0), ('axes.titlesize', 24.0), ('xtick.labelsize', 22.0), ('ytick.labelsize', 22.0), ('legend.fontsize', 22.0), ('legend.title_fontsize', 24.0)]",
+          "expected": "[('font.size', 30.0), ('axes.labelsize', 24.0), ('axes.titlesize', 24.0), ('xtick.labelsize', 22.0), ('ytick.labelsize', 22.0), ('legend.fontsize', 22.0), ('legend.title_fontsize', 24.0)]"
+        },
+        {
+          "code": "font_sizes({\"font.size\": 10})  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "themed_probe(\"darkgrid\", \"deep\")  # -> ('#eaeaf2', 10, '#4c72b0', 12.0)",
+          "expected": "('#eaeaf2', 10, '#4c72b0', 12.0)"
+        },
+        {
+          "code": "themed_probe(\"white\", \"husl\", context=\"talk\")  # -> ('#ffffff', 6, '#0000ff', 18.0)",
+          "expected": "('#ffffff', 6, '#0000ff', 18.0)"
+        },
+        {
+          "code": "themed_probe(\"ticks\", \"dark\", context=\"paper\", font_scale=2)  # -> ('#ffffff', 10, '#001c7f', 19.2)",
+          "expected": "('#ffffff', 10, '#001c7f', 19.2)"
+        },
+        {
+          "code": "themed_probe(\"dark\", \"deep6\")  # -> ('#eaeaf2', 6, '#4c72b0', 12.0)",
+          "expected": "('#eaeaf2', 6, '#4c72b0', 12.0)"
+        },
+        {
+          "code": "themed_probe(\"whitegrid\", [\"#ff0000\", \"#00ff00\"])  # -> ('#ffffff', 2, '#0000ff', 12.0)",
+          "expected": "('#ffffff', 2, '#0000ff', 12.0)"
+        }
+      ],
+      "evidence": [
+        "seaborn.cycle_probe.styled_context",
+        "seaborn.rcmod.set_style",
+        "seaborn.rcmod.axes_style",
+        "seaborn.rcmod.plotting_context",
+        "seaborn.rcmod.set_context",
+        "seaborn.rcmod.set"
+      ],
+      "reference": "import matplotlib as mpl\n\nfrom seaborn import rcmod\nfrom seaborn.cycle_probe import styled_context\nfrom seaborn.rcmod import axes_style, plotting_context\n\n\ndef style_diff(style, other, rc=None):\n    first = axes_style(style, rc)\n    second = axes_style(other)\n    if not first:\n        raise RuntimeError(\"style getter returned no parameters\")\n    rows = []\n    for key, value in first.items():\n        theirs = second.get(key)\n        if value != theirs:\n            rows.append((key, value, theirs))\n    return rows\n\n\ndef font_sizes(context, font_scale=1, rc=None):\n    # the getter only exposes which keys font_scale touches through its output\n    plain = plotting_context(context, 1)\n    doubled = plotting_context(context, 2)\n    font_keys = [key for key in plain if doubled[key] != plain[key]]\n    final = plotting_context(context, font_scale, rc)\n    if any(key not in final for key in font_keys):\n        raise RuntimeError(\"context getter dropped a font key\")\n    return [(key, float(round(final[key], 2))) for key in font_keys]\n\n\ndef themed_probe(style, palette, context=\"notebook\", font_scale=1):\n    mapping = mpl.colors.colorConverter.colors\n    saved = {code: mapping[code] for code in \"bgrmyck\"}\n    size_before = mpl.rcParams[\"font.size\"]\n    try:\n        with mpl.rc_context():\n            rcmod.set(context=context, style=style, palette=palette, font_scale=font_scale)\n            themed_size = mpl.rcParams[\"font.size\"]\n            face, n, blue = styled_context(style, palette)\n            if mpl.rcParams[\"font.size\"] != themed_size:\n                raise RuntimeError(\"style probe leaked context changes\")\n    finally:\n        for code, value in saved.items():\n            mapping[code] = value\n    if mpl.rcParams[\"font.size\"] != size_before:\n        raise RuntimeError(\"theme was not undone\")\n    return (face, n, blue, float(round(themed_size, 2)))\n"
+    }
+  ]
+}

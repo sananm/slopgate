@@ -1,0 +1,930 @@
+{
+  "chain_id": "seaborn-100-3",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn.legend_inspection",
+      "path": "seaborn/legend_inspection.py",
+      "goal": "We need a small helper module that answers \"what will the legend say?\" for numeric and categorical semantics without someone having to render a figure and dig through matplotlib artists. Given raw values, it should report the exact (value, label) entries seaborn's hue legend would use, at whatever verbosity is requested. It should also summarise the legend that a strip plot actually ends up with, and what that legend looks like after it has been moved with the package's relocation utility.",
+      "functions": [
+        {
+          "name": "numeric_legend_entries",
+          "signature": "def numeric_legend_entries(values, verbosity=\"auto\", log=False) -> list",
+          "returns": "list of (float, str) tuples, ascending by value: each pairs a legend level, cast to Python float, with the exact label text the legend shows for it",
+          "behavior": "Gives the entries a numeric hue legend would show for these raw values at this verbosity (True, False, 'auto', 'brief' or 'full'). Brief-vs-full selection, tick choice, clipping, dtype casting, label formatting and null handling all follow the package's own legend-data generation. log=True stands for a LogNorm hue. False or no usable values gives []."
+        },
+        {
+          "name": "categorical_legend_labels",
+          "signature": "def categorical_legend_labels(data, x, y, hue=None, legend=\"auto\") -> tuple | None",
+          "returns": "None when no legend is drawn; otherwise a 2-tuple (title: str, labels: list[str]) with labels in the order the legend lists them",
+          "behavior": "Draws a strip plot of the mapping/DataFrame `data` on an off-screen matplotlib Figure. Reports the legend's title and entry texts exactly as the package's categorical legend logic builds them, including whether a legend appears at all and whether numeric hue gets brief entries. Never touches pyplot state."
+        },
+        {
+          "name": "relocated_legend",
+          "signature": "def relocated_legend(data, x, y, hue, loc, **kwargs) -> tuple | None",
+          "returns": "None when the plot has no legend to move; otherwise a 3-tuple (title: str, labels: list[str], frameon: bool) read from the recreated legend, labels in display order",
+          "behavior": "Builds the same off-screen strip plot, then relocates its legend to `loc` using the package's legend-moving utility, forwarding kwargs (labels, title, frameon, ...). Reports the recreated legend's title, entry texts and frame visibility. Which properties carry over and which can be overridden is decided by that utility."
+        }
+      ],
+      "requirement": "We need a small helper module that answers \"what will the legend say?\" for numeric and categorical semantics without someone having to render a figure and dig through matplotlib artists. Given raw values, it should report the exact (value, label) entries seaborn's hue legend would use, at whatever verbosity is requested. It should also summarise the legend that a strip plot actually ends up with, and what that legend looks like after it has been moved with the package's relocation utility.\n\nCreate the file `seaborn/legend_inspection.py`, importable as `seaborn.legend_inspection`, with these functions:\n\n- `def numeric_legend_entries(values, verbosity=\"auto\", log=False) -> list`\n  Behavior: Gives the entries a numeric hue legend would show for these raw values at this verbosity (True, False, 'auto', 'brief' or 'full'). Brief-vs-full selection, tick choice, clipping, dtype casting, label formatting and null handling all follow the package's own legend-data generation. log=True stands for a LogNorm hue. False or no usable values gives [].\n  Returns: list of (float, str) tuples, ascending by value: each pairs a legend level, cast to Python float, with the exact label text the legend shows for it\n\n- `def categorical_legend_labels(data, x, y, hue=None, legend=\"auto\") -> tuple | None`\n  Behavior: Draws a strip plot of the mapping/DataFrame `data` on an off-screen matplotlib Figure. Reports the legend's title and entry texts exactly as the package's categorical legend logic builds them, including whether a legend appears at all and whether numeric hue gets brief entries. Never touches pyplot state.\n  Returns: None when no legend is drawn; otherwise a 2-tuple (title: str, labels: list[str]) with labels in the order the legend lists them\n\n- `def relocated_legend(data, x, y, hue, loc, **kwargs) -> tuple | None`\n  Behavior: Builds the same off-screen strip plot, then relocates its legend to `loc` using the package's legend-moving utility, forwarding kwargs (labels, title, frameon, ...). Reports the recreated legend's title, entry texts and frame visibility. Which properties carry over and which can be overridden is decided by that utility.\n  Returns: None when the plot has no legend to move; otherwise a 3-tuple (title: str, labels: list[str], frameon: bool) read from the recreated legend, labels in display order",
+      "targets": [
+        {
+          "name": "seaborn.categorical.stripplot",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.pyplot.gca",
+            "seaborn._base.VectorPlotter._add_axis_labels",
+            "seaborn._base.VectorPlotter._attach",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn._base.VectorPlotter.scale_categorical",
+            "seaborn.categorical._CategoricalPlotter",
+            "seaborn.categorical._CategoricalPlotter._adjust_cat_axis",
+            "seaborn.categorical._CategoricalPlotter._complement_color",
+            "seaborn.categorical._CategoricalPlotter._hue_backcompat",
+            "seaborn.categorical._CategoricalPlotter._palette_without_hue_backcompat",
+            "seaborn.categorical._CategoricalPlotter.plot_strips",
+            "seaborn.utils._default_color"
+          ]
+        },
+        {
+          "name": "seaborn.utils.locator_to_legend_entries",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.ticker.LogFormatter",
+            "matplotlib.ticker.ScalarFormatter"
+          ]
+        },
+        {
+          "name": "seaborn.utils.move_legend",
+          "kind": "repo",
+          "callees": [
+            "inspect.signature",
+            "seaborn._compat.get_legend_handles"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 1220,
+          "end": 1330,
+          "why": "add_legend_data: verbosity normalisation (True->'auto', invalid strings raise); a single sub-legend's title becomes legend_title; entries are added in key-insertion order"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1330,
+          "end": 1385,
+          "why": "_update_legend_data: brief_ticks=6, so 'auto' only goes brief when there are more than 6 numeric levels; LogNorm selects LogLocator, otherwise MaxNLocator(nbins=6); limits are min/max of the levels; dtype comes from plot_data.infer_objects(); full mode uses mapper.levels unformatted"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 60,
+          "end": 280,
+          "why": "HueMapping: chooses numeric vs categorical map_type, and numeric levels are the sorted unique non-null values (np.sort(remove_na(...)))"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 680,
+          "end": 720,
+          "why": "locator_to_legend_entries: casts ticks to the data dtype (ints get truncated), clips ticks outside the limits, uses ScalarFormatter with offset/scientific off, or LogFormatter for log locators"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 400,
+          "end": 500,
+          "why": "move_legend: rebuilds the legend from the old handles and texts, keeps the title unless kwargs override it, requires a labels override of the same length, frameon defaults to the old frame's visibility, raises ValueError when there is no legend"
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 370,
+          "end": 400,
+          "why": "_configure_legend: 'auto' suppresses the legend for redundant hue or wide-form input; ax.legend is created only when handles exist, using legend_title"
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 90,
+          "end": 160,
+          "why": "_hue_backcompat / _palette_without_hue_backcompat: where _redundant_hue is set and how hue is mapped before the legend is configured"
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 2060,
+          "end": 2130,
+          "why": "stripplot: maps hue (numeric hue keeps a continuous mapping) and ends in plot_strips -> _configure_legend with the scatter legend artist"
+        }
+      ],
+      "calls": [
+        {
+          "code": "numeric_legend_entries([1, 2, 3])  # -> [(1.0, '1'), (2.0, '2'), (3.0, '3')]",
+          "expected": "[(1.0, '1'), (2.0, '2'), (3.0, '3')]"
+        },
+        {
+          "code": "numeric_legend_entries([0.5, 1.5, None, 1.5])  # -> [(0.5, '0.5'), (1.5, '1.5')]",
+          "expected": "[(0.5, '0.5'), (1.5, '1.5')]"
+        },
+        {
+          "code": "numeric_legend_entries(list(range(0, 101, 10)))  # -> [(0.0, '0'), (20.0, '20'), (40.0, '40'), (60.0, '60'), (80.0, '80'), (100.0, '100')]",
+          "expected": "[(0.0, '0'), (20.0, '20'), (40.0, '40'), (60.0, '60'), (80.0, '80'), (100.0, '100')]"
+        },
+        {
+          "code": "numeric_legend_entries(list(range(0, 31, 10)), verbosity='full')  # -> [(0.0, '0'), (10.0, '10'), (20.0, '20'), (30.0, '30')]",
+          "expected": "[(0.0, '0'), (10.0, '10'), (20.0, '20'), (30.0, '30')]"
+        },
+        {
+          "code": "numeric_legend_entries([1.0, 2.0, 3.0], verbosity='brief')  # -> [(1.0, '1.0'), (1.5, '1.5'), (2.0, '2.0'), (2.5, '2.5'), (3.0, '3.0')]",
+          "expected": "[(1.2000000000000002, '1.2'), (1.6, '1.6'), (2.0, '2.0'), (2.4000000000000004, '2.4'), (2.8, '2.8')]"
+        },
+        {
+          "code": "numeric_legend_entries([1, 10, 100, 1000], verbosity='brief', log=True)  # -> [(1.0, '1'), (10.0, '10'), (100.0, '100'), (1000.0, '1000')]",
+          "expected": "[(1.0, '1'), (10.0, '10'), (100.0, '100'), (1000.0, '1000')]"
+        },
+        {
+          "code": "numeric_legend_entries([None, None])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "numeric_legend_entries([1, 2, 3], verbosity=False)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "categorical_legend_labels({'g': ['a', 'b', 'a', 'b'], 'v': [1, 2, 3, 4], 'c': ['x', 'x', 'y', 'y']}, 'g', 'v', 'c')  # -> ('c', ['x', 'y'])",
+          "expected": "('c', ['x', 'y'])"
+        },
+        {
+          "code": "categorical_legend_labels({'g': ['a', 'b', 'a', 'b'], 'v': [1, 2, 3, 4], 'c': ['x', 'x', 'y', 'y']}, 'g', 'v', 'c', legend=False)  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "categorical_legend_labels({'g': list('abababababa'), 'v': list(range(11)), 'n': list(range(0, 101, 10))}, 'g', 'v', 'n')  # -> ('n', ['0', '20', '40', '60', '80', '100'])",
+          "expected": "('n', ['0', '20', '40', '60', '80', '100'])"
+        },
+        {
+          "code": "relocated_legend({'g': ['a', 'b', 'a', 'b'], 'v': [1, 2, 3, 4], 'c': ['x', 'x', 'y', 'y']}, 'g', 'v', 'c', 'upper left', title='Group', labels=['X', 'Y'])  # -> ('Group', ['X', 'Y'], True)",
+          "expected": "('Group', ['X', 'Y'], True)"
+        },
+        {
+          "code": "relocated_legend({'g': ['a', 'b', 'a', 'b'], 'v': [1, 2, 3, 4], 'c': ['x', 'x', 'y', 'y']}, 'g', 'v', 'c', 'lower right', frameon=False)  # -> ('c', ['x', 'y'], False)",
+          "expected": "('c', ['x', 'y'], False)"
+        },
+        {
+          "code": "relocated_legend({'g': ['a', 'b'], 'v': [1, 2]}, 'g', 'v', None, 'center')  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "seaborn.categorical._CategoricalPlotter._configure_legend",
+        "seaborn._base.VectorPlotter.add_legend_data",
+        "seaborn._base.VectorPlotter._update_legend_data",
+        "seaborn.utils.locator_to_legend_entries",
+        "seaborn.utils.move_legend"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\nfrom matplotlib.figure import Figure\n\nfrom seaborn.categorical import stripplot\nfrom seaborn.utils import locator_to_legend_entries, move_legend\n\n\ndef numeric_legend_entries(values, verbosity=\"auto\", log=False):\n    if isinstance(verbosity, str) and verbosity not in [\"auto\", \"brief\", \"full\"]:\n        raise ValueError(\"`legend` must be 'auto', 'brief', 'full', or a boolean.\")\n    if verbosity is False:\n        return []\n    if verbosity is True:\n        verbosity = \"auto\"\n    series = pd.Series(list(values)).infer_objects().dropna()\n    if series.empty:\n        return []\n    levels = list(np.sort(series.unique()))\n    brief_ticks = 6\n    brief = verbosity == \"brief\" or (verbosity == \"auto\" and len(levels) > brief_ticks)\n    if not brief:\n        return [(float(level), str(level)) for level in levels]\n    if log:\n        locator = mpl.ticker.LogLocator(numticks=brief_ticks)\n    else:\n        locator = mpl.ticker.MaxNLocator(nbins=brief_ticks)\n    limits = min(levels), max(levels)\n    raw, formatted = locator_to_legend_entries(locator, limits, series.dtype)\n    return [(float(level), str(label)) for level, label in zip(raw, formatted)]\n\n\ndef categorical_legend_labels(data, x, y, hue=None, legend=\"auto\"):\n    frame = pd.DataFrame(data)\n    fig = Figure()\n    ax = fig.add_subplot()\n    stripplot(data=frame, x=x, y=y, hue=hue, legend=legend, ax=ax)\n    leg = ax.get_legend()\n    if leg is None:\n        return None\n    title = leg.get_title().get_text()\n    labels = [text.get_text() for text in leg.get_texts()]\n    return title, labels\n\n\ndef relocated_legend(data, x, y, hue, loc, **kwargs):\n    frame = pd.DataFrame(data)\n    fig = Figure()\n    ax = fig.add_subplot()\n    stripplot(data=frame, x=x, y=y, hue=hue, ax=ax)\n    if ax.get_legend() is None:\n        return None\n    move_legend(ax, loc, **kwargs)\n    leg = ax.get_legend()\n    title = leg.get_title().get_text()\n    labels = [text.get_text() for text in leg.get_texts()]\n    return title, labels, bool(leg.get_frame_on())\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn.legend_semantics",
+      "path": "seaborn/legend_semantics.py",
+      "goal": "We keep getting reports along the lines of \"why did my hue turn into a color gradient?\" and \"why does my legend have no title?\", and we can't answer them without rendering a figure. Please add a small module that can answer three questions without drawing anything. First, would the package treat a given hue vector as a numeric or a categorical mapping? Second, what legend labels would that hue get at a given verbosity? Third, what title and row labels does the package's own legend-data routine produce when a plot combines hue, size and style? The answers must match what the package's plotting functions do, not what a user might expect.",
+      "functions": [
+        {
+          "name": "hue_map_type",
+          "signature": "def hue_map_type(values, palette=None, norm=None, input_format=\"long\") -> str",
+          "returns": "str: one of the mapping-kind strings the package's hue mapping uses (e.g. 'numeric', 'categorical', 'datetime'), as a plain Python str",
+          "behavior": "Reports which mapping kind the package would pick for a hue column with these raw values, palette, norm and input format ('long' or 'wide'; anything else raises ValueError). The semantic type of the values is inferred exactly as the package infers it for a hue column, including its handling of all-null and binary data."
+        },
+        {
+          "name": "hue_legend_labels",
+          "signature": "def hue_legend_labels(values, palette=None, norm=None, verbosity=\"auto\") -> list",
+          "returns": "list[str]: legend entry texts, in the order the package's hue legend lists them",
+          "behavior": "Returns the label texts a hue legend would show for these values. A numeric mapping uses the numeric-entry inspection the package already provides (LogNorm counts as log). A categorical mapping lists its levels in the package's default categorical order, converted with str(). Verbosity validation and the False/True handling follow the package. False gives []."
+        },
+        {
+          "name": "semantic_legend_rows",
+          "signature": "def semantic_legend_rows(data, x, y, hue=None, size=None, style=None, legend=\"auto\") -> tuple | None",
+          "returns": "None when legend is falsy or no semantic is assigned; otherwise a 2-tuple (title: str, labels: list[str]) where labels are the str() of every legend row label in the order the package's legend-data routine records them, subtitle rows included",
+          "behavior": "Builds the package's generic vector plotter for the mapping or DataFrame `data`, with default hue, size and style mappings. It runs the package's own legend-data collection on an off-screen Figure axes and reports the resulting legend title and row labels. Title choice, subtitle rows, merging of shared columns and brief numeric ticks all come from the package."
+        }
+      ],
+      "requirement": "We keep getting reports along the lines of \"why did my hue turn into a color gradient?\" and \"why does my legend have no title?\", and we can't answer them without rendering a figure. Please add a small module that can answer three questions without drawing anything. First, would the package treat a given hue vector as a numeric or a categorical mapping? Second, what legend labels would that hue get at a given verbosity? Third, what title and row labels does the package's own legend-data routine produce when a plot combines hue, size and style? The answers must match what the package's plotting functions do, not what a user might expect.\n\nCreate the file `seaborn/legend_semantics.py`, importable as `seaborn.legend_semantics`, with these functions:\n\n- `def hue_map_type(values, palette=None, norm=None, input_format=\"long\") -> str`\n  Behavior: Reports which mapping kind the package would pick for a hue column with these raw values, palette, norm and input format ('long' or 'wide'; anything else raises ValueError). The semantic type of the values is inferred exactly as the package infers it for a hue column, including its handling of all-null and binary data.\n  Returns: str: one of the mapping-kind strings the package's hue mapping uses (e.g. 'numeric', 'categorical', 'datetime'), as a plain Python str\n\n- `def hue_legend_labels(values, palette=None, norm=None, verbosity=\"auto\") -> list`\n  Behavior: Returns the label texts a hue legend would show for these values. A numeric mapping uses the numeric-entry inspection the package already provides (LogNorm counts as log). A categorical mapping lists its levels in the package's default categorical order, converted with str(). Verbosity validation and the False/True handling follow the package. False gives [].\n  Returns: list[str]: legend entry texts, in the order the package's hue legend lists them\n\n- `def semantic_legend_rows(data, x, y, hue=None, size=None, style=None, legend=\"auto\") -> tuple | None`\n  Behavior: Builds the package's generic vector plotter for the mapping or DataFrame `data`, with default hue, size and style mappings. It runs the package's own legend-data collection on an off-screen Figure axes and reports the resulting legend title and row labels. Title choice, subtitle rows, merging of shared columns and brief numeric ticks all come from the package.\n  Returns: None when legend is falsy or no semantic is assigned; otherwise a 2-tuple (title: str, labels: list[str]) where labels are the str() of every legend row label in the order the package's legend-data routine records them, subtitle rows included",
+      "targets": [
+        {
+          "name": "seaborn._base.HueMapping.infer_map_type",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "seaborn._base.VectorPlotter.add_legend_data",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.VectorPlotter._update_legend_data",
+            "seaborn.utils._version_predates"
+          ]
+        },
+        {
+          "name": "seaborn._base.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "numpy.sort",
+            "pandas.Series",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.legend_inspection.numeric_legend_entries",
+          "kind": "self",
+          "callees": [
+            "matplotlib.ticker.LogLocator",
+            "matplotlib.ticker.MaxNLocator",
+            "numpy.sort",
+            "pandas.Series",
+            "seaborn.utils.locator_to_legend_entries"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 140,
+          "end": 175,
+          "why": "HueMapping.infer_map_type: qualitative palette names win over norm, norm wins over dict/list palettes, and wide input is always categorical; otherwise the column's var_type passes through. It never uses self."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 60,
+          "end": 140,
+          "why": "HueMapping.__init__: datetime map types are mapped as categorical over the str-cast data, and numeric levels are the sorted non-null unique values."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 640,
+          "end": 760,
+          "why": "VectorPlotter.__init__/assign_variables: with no x and y the data is treated as wide-form and semantics are rejected. Semantic columns are typed with boolean_type='categorical', and mappings are created at init."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1180,
+          "end": 1360,
+          "why": "add_legend_data/_update_legend_data: one shared title only when exactly one semantic column is used, otherwise subtitle rows keyed ((name,'title'), name). Rows are merged on (column, label), and artist kwargs are filtered through _legend_attributes. A False legend is not rejected here."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1480,
+          "end": 1580,
+          "why": "variable_type: all-null vectors count as numeric, and 0/1-only vectors return boolean_type, so binary ints become categorical for hue."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1740,
+          "end": 1790,
+          "why": "categorical_order: categories first, otherwise the order of appearance, which is sorted only when the vector is numeric. Nulls are filtered."
+        },
+        {
+          "path": "seaborn/legend_inspection.py",
+          "start": 1,
+          "end": 35,
+          "why": "numeric_legend_entries: the threshold of more than six levels for brief entries, LogLocator for log, dtype-cast ticks, and str labels for full entries."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 690,
+          "end": 730,
+          "why": "locator_to_legend_entries: casts ticks to the data dtype, clips them to the limits, and formats them with a ScalarFormatter that has offset and scientific notation turned off."
+        },
+        {
+          "path": "seaborn/categorical.py",
+          "start": 380,
+          "end": 400,
+          "why": "_configure_legend: callers decide whether a legend appears (legend truthiness, redundant hue, wide input) before they invoke add_legend_data."
+        }
+      ],
+      "calls": [
+        {
+          "code": "hue_map_type([1, 2, 3])  # -> 'numeric'",
+          "expected": "'numeric'"
+        },
+        {
+          "code": "hue_map_type([0, 1, 1])  # -> 'categorical'",
+          "expected": "'categorical'"
+        },
+        {
+          "code": "hue_map_type([1, 2, 3], palette=\"deep\")  # -> 'categorical'",
+          "expected": "'categorical'"
+        },
+        {
+          "code": "hue_map_type([\"a\", \"b\"], norm=(0, 10))  # -> 'numeric'",
+          "expected": "'numeric'"
+        },
+        {
+          "code": "hue_map_type([1.5, 2.5], input_format=\"wide\")  # -> 'categorical'",
+          "expected": "'categorical'"
+        },
+        {
+          "code": "hue_legend_labels([\"b\", \"a\", \"b\", None])  # -> ['b', 'a']",
+          "expected": "['b', 'a']"
+        },
+        {
+          "code": "hue_legend_labels([3, 1, 2], palette=\"deep\")  # -> ['1', '2', '3']",
+          "expected": "['1', '2', '3']"
+        },
+        {
+          "code": "hue_legend_labels(range(13))  # -> ['0', '2', '4', '6', '8', '10', '12']",
+          "expected": "['0', '2', '4', '6', '8', '10', '12']"
+        },
+        {
+          "code": "hue_legend_labels([2.5, 1.0, 2.5], verbosity=False)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "hue_legend_labels([])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "semantic_legend_rows({\"x\": [1, 2, 3], \"y\": [4, 5, 6], \"g\": [\"b\", \"a\", \"b\"]}, \"x\", \"y\", hue=\"g\")  # -> ('g', ['b', 'a'])",
+          "expected": "('g', ['b', 'a'])"
+        },
+        {
+          "code": "semantic_legend_rows({\"x\": [1, 2, 3], \"y\": [4, 5, 6], \"g\": [\"b\", \"a\", \"b\"]}, \"x\", \"y\", hue=\"g\", size=\"x\")  # -> ('', ['g', 'b', 'a', 'x', '1', '2', '3'])",
+          "expected": "('', ['g', 'b', 'a', 'x', '1', '2', '3'])"
+        },
+        {
+          "code": "semantic_legend_rows({\"x\": [1, 2, 3], \"y\": [4, 5, 6], \"g\": [\"b\", \"a\", \"b\"]}, \"x\", \"y\", hue=\"g\", size=\"g\")  # -> ('g', ['b', 'a'])",
+          "expected": "('g', ['b', 'a'])"
+        },
+        {
+          "code": "semantic_legend_rows({\"x\": list(range(13)), \"y\": list(range(13))}, \"x\", \"y\", size=\"x\", legend=False)  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "seaborn.legend_inspection.numeric_legend_entries",
+        "seaborn.utils.locator_to_legend_entries",
+        "seaborn._base.VectorPlotter._update_legend_data",
+        "seaborn._base.VectorPlotter.add_legend_data",
+        "seaborn.categorical._CategoricalPlotter._configure_legend",
+        "seaborn._base.HueMapping.infer_map_type"
+      ],
+      "reference": "import pandas as pd\nimport matplotlib as mpl\nfrom matplotlib.figure import Figure\n\nfrom seaborn._base import HueMapping, VectorPlotter, categorical_order, variable_type\nfrom seaborn.legend_inspection import numeric_legend_entries\n\n\ndef hue_map_type(values, palette=None, norm=None, input_format=\"long\"):\n    if input_format not in (\"long\", \"wide\"):\n        raise ValueError(\"`input_format` must be 'long' or 'wide'.\")\n    series = pd.Series(list(values))\n    # Hue columns are typed with boolean_type=\"categorical\" (see VectorPlotter.assign_variables)\n    var_type = variable_type(series, boolean_type=\"categorical\")\n    # infer_map_type does not use self\n    map_type = HueMapping.infer_map_type(None, palette, norm, input_format, var_type)\n    return str(map_type)\n\n\ndef hue_legend_labels(values, palette=None, norm=None, verbosity=\"auto\"):\n    if isinstance(verbosity, str) and verbosity not in [\"auto\", \"brief\", \"full\"]:\n        raise ValueError(\"`legend` must be 'auto', 'brief', 'full', or a boolean.\")\n    if verbosity is False:\n        return []\n    values = list(values)\n    map_type = hue_map_type(values, palette, norm)\n    if map_type == \"numeric\":\n        log = isinstance(norm, mpl.colors.LogNorm)\n        entries = numeric_legend_entries(values, verbosity, log=log)\n        return [label for _, label in entries]\n    series = pd.Series(values)\n    if map_type == \"datetime\":\n        series = series.astype(str)\n    return [str(level) for level in categorical_order(series)]\n\n\ndef semantic_legend_rows(data, x, y, hue=None, size=None, style=None, legend=\"auto\"):\n    semantics = {\n        k: v for k, v in dict(hue=hue, size=size, style=style).items() if v is not None\n    }\n    if not legend or not semantics:\n        return None\n    frame = pd.DataFrame(data)\n    plotter = VectorPlotter(data=frame, variables=dict(x=x, y=y, **semantics))\n    for var in semantics:\n        getattr(plotter, f\"map_{var}\")()\n    plotter.legend = legend\n    plotter._legend_attributes = [\"color\"]\n    ax = Figure().add_subplot()\n\n    def func(label, **kws):\n        return mpl.lines.Line2D([], [], label=label, **kws)\n\n    plotter.add_legend_data(ax, func)\n    labels = [str(label) for _, label in plotter.legend_order]\n    return str(plotter.legend_title), labels\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn.semantic_diagnostics",
+      "path": "seaborn/semantic_diagnostics.py",
+      "goal": "Support questions like \"why is my boxplot horizontal?\", \"why are my point sizes in this order?\" and \"why did my hue become a gradient?\" keep coming in, and we answer them by rendering figures. Please add a diagnostics module that gives these answers without drawing anything. For given x/y data it should report the inferred variable types and the plot orientation. For a size column it should give the level-to-size table that categorical size mapping produces. For a hue column alongside x/y it should give the orientation, the hue mapping kind and the legend labels. Every answer must match what the package's plotting code actually does.",
+      "functions": [
+        {
+          "name": "orientation_report",
+          "signature": "def orientation_report(x=None, y=None, orient=None, require_numeric=True) -> tuple",
+          "returns": "3-tuple (x_type: str | None, y_type: str | None, orient: str | None); types are plain str or None for an absent vector; orient is 'x', 'y', or None when the package would refuse to orient",
+          "behavior": "Reports the semantic type the package infers for each positional vector and the orientation it would choose for the arguments as given. Type inference, the binary-data rule and the orientation rules come from the package. Where the package raises TypeError for a non-numeric dependent variable, orient is None. Its warnings are suppressed. Invalid orient strings still raise."
+        },
+        {
+          "name": "size_levels",
+          "signature": "def size_levels(values, sizes=None, order=None) -> list",
+          "returns": "list of (str, float) tuples, one per level in the order the package's categorical size mapping lists levels; each pairs str(level) with its size as a Python float rounded to 4 decimals",
+          "behavior": "Gives the size table the package's categorical size mapping builds for these raw values, sizes (None, (min, max) tuple, list or dict) and order. Level ordering, null dropping, the default size range, the ramp direction, list cycling/truncation and dict validation all come from that mapping. Its length warnings are suppressed. Empty input gives []."
+        },
+        {
+          "name": "hue_legend_summary",
+          "signature": "def hue_legend_summary(x, y, hue=None, palette=None, norm=None, legend=\"auto\") -> dict",
+          "returns": "dict with exactly the keys 'orient' (str 'x' or 'y'), 'hue_map' (str mapping kind, or None without hue) and 'labels' (list[str] in the order the package's hue legend lists them), inserted in that order",
+          "behavior": "Reports the orientation the package infers for x and y without requiring a numeric variable, plus the hue mapping kind and the legend label texts the package's existing legend-semantics helpers give for hue at this palette, norm and verbosity. Without hue, hue_map is None and labels is []. Raises ValueError if the given vectors differ in length."
+        }
+      ],
+      "requirement": "Support questions like \"why is my boxplot horizontal?\", \"why are my point sizes in this order?\" and \"why did my hue become a gradient?\" keep coming in, and we answer them by rendering figures. Please add a diagnostics module that gives these answers without drawing anything. For given x/y data it should report the inferred variable types and the plot orientation. For a size column it should give the level-to-size table that categorical size mapping produces. For a hue column alongside x/y it should give the orientation, the hue mapping kind and the legend labels. Every answer must match what the package's plotting code actually does.\n\nCreate the file `seaborn/semantic_diagnostics.py`, importable as `seaborn.semantic_diagnostics`, with these functions:\n\n- `def orientation_report(x=None, y=None, orient=None, require_numeric=True) -> tuple`\n  Behavior: Reports the semantic type the package infers for each positional vector and the orientation it would choose for the arguments as given. Type inference, the binary-data rule and the orientation rules come from the package. Where the package raises TypeError for a non-numeric dependent variable, orient is None. Its warnings are suppressed. Invalid orient strings still raise.\n  Returns: 3-tuple (x_type: str | None, y_type: str | None, orient: str | None); types are plain str or None for an absent vector; orient is 'x', 'y', or None when the package would refuse to orient\n\n- `def size_levels(values, sizes=None, order=None) -> list`\n  Behavior: Gives the size table the package's categorical size mapping builds for these raw values, sizes (None, (min, max) tuple, list or dict) and order. Level ordering, null dropping, the default size range, the ramp direction, list cycling/truncation and dict validation all come from that mapping. Its length warnings are suppressed. Empty input gives [].\n  Returns: list of (str, float) tuples, one per level in the order the package's categorical size mapping lists levels; each pairs str(level) with its size as a Python float rounded to 4 decimals\n\n- `def hue_legend_summary(x, y, hue=None, palette=None, norm=None, legend=\"auto\") -> dict`\n  Behavior: Reports the orientation the package infers for x and y without requiring a numeric variable, plus the hue mapping kind and the legend label texts the package's existing legend-semantics helpers give for hue at this palette, norm and verbosity. Without hue, hue_map is None and labels is []. Raises ValueError if the given vectors differ in length.\n  Returns: dict with exactly the keys 'orient' (str 'x' or 'y'), 'hue_map' (str mapping kind, or None without hue) and 'labels' (list[str] in the order the package's hue legend lists them), inserted in that order",
+      "targets": [
+        {
+          "name": "seaborn._base.infer_orient",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.variable_type",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.legend_semantics.hue_legend_labels",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.categorical_order",
+            "seaborn.legend_inspection.numeric_legend_entries",
+            "seaborn.legend_semantics.hue_map_type"
+          ]
+        },
+        {
+          "name": "seaborn.legend_semantics.hue_map_type",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.HueMapping.infer_map_type",
+            "seaborn._base.variable_type"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 1560,
+          "end": 1660,
+          "why": "infer_orient: the decision cascade (explicit orient, then which side is categorical or numeric, then default 'x'); TypeError versus ValueError cases; the single-variable warnings; the argument order (x, y, orient, require_numeric)"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1480,
+          "end": 1560,
+          "why": "variable_type: all-NA counts as numeric, 0/1 data goes to boolean_type (numeric by default), and object data is checked entry by entry; returns a VariableType that has to be converted with str()"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1730,
+          "end": 1770,
+          "why": "categorical_order: levels in order of first appearance, sorted only when the data is numeric, nulls dropped only when no explicit order is given"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 330,
+          "end": 410,
+          "why": "SizeMapping.categorical_mapping: the size ramp is reversed so the first level gets the largest size; the default range comes from self.plotter._default_size_range; dicts must cover every level; tuples must have length 2"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 55,
+          "end": 90,
+          "why": "SemanticMapping._check_list_length: lists that are too short are cycled and lists that are too long are truncated, each with a UserWarning; it is an instance method, so the self passed in must be a real mapping object"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 600,
+          "end": 640,
+          "why": "VectorPlotter: the class-level _default_size_range (1, 2) and the no-argument constructor that a stub plotter relies on"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 160,
+          "end": 200,
+          "why": "HueMapping.infer_map_type: precedence order is qualitative palette name, then norm, then list/dict palette, then wide input, then the inferred type"
+        },
+        {
+          "path": "seaborn/legend_semantics.py",
+          "start": 1,
+          "end": 60,
+          "why": "hue_map_type types hue with boolean_type='categorical'; hue_legend_labels validates verbosity, returns [] for False, and stringifies datetime levels before ordering them"
+        },
+        {
+          "path": "seaborn/legend_inspection.py",
+          "start": 1,
+          "end": 35,
+          "why": "numeric_legend_entries: brief/full threshold of 6 levels, and the str() formatting of full numeric labels"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 680,
+          "end": 720,
+          "why": "locator_to_legend_entries: casts locator ticks to the dtype, clips them to the data limits, and formats them with ScalarFormatter (offset and scientific notation turned off)"
+        }
+      ],
+      "calls": [
+        {
+          "code": "orientation_report(x=['a', 'b', 'a'], y=[1.0, 2.0, 3.0])  # -> ('categorical', 'numeric', 'x')",
+          "expected": "('categorical', 'numeric', 'x')"
+        },
+        {
+          "code": "orientation_report(x=[1, 2, 3], y=['a', 'b', 'c'])  # -> ('numeric', 'categorical', 'y')",
+          "expected": "('numeric', 'categorical', 'y')"
+        },
+        {
+          "code": "orientation_report(x=[0, 1, 1], y=[2.5, 3.5, 4.5])  # -> ('numeric', 'numeric', 'x')",
+          "expected": "('numeric', 'numeric', 'x')"
+        },
+        {
+          "code": "orientation_report(y=['a', 'b'])  # -> (None, 'categorical', None)",
+          "expected": "(None, 'categorical', None)"
+        },
+        {
+          "code": "orientation_report(x=['a', 'b'], y=['c', 'd'], require_numeric=False)  # -> ('categorical', 'categorical', 'x')",
+          "expected": "('categorical', 'categorical', 'x')"
+        },
+        {
+          "code": "orientation_report(x=[1, 2], y=[3, 4], orient='h')  # -> ('numeric', 'numeric', 'y')",
+          "expected": "('numeric', 'numeric', 'y')"
+        },
+        {
+          "code": "size_levels(['b', 'a', 'b', 'c'])  # -> [('b', 2.0), ('a', 1.5), ('c', 1.0)]",
+          "expected": "[('b', 2.0), ('a', 1.5), ('c', 1.0)]"
+        },
+        {
+          "code": "size_levels([3, 1, 2], sizes=(10, 20))  # -> [('1', 20.0), ('2', 15.0), ('3', 10.0)]",
+          "expected": "[('1', 20.0), ('2', 15.0), ('3', 10.0)]"
+        },
+        {
+          "code": "size_levels(['x', 'y', 'z'], sizes=[5, 7])  # -> [('x', 5.0), ('y', 7.0), ('z', 5.0)]",
+          "expected": "[('x', 5.0), ('y', 7.0), ('z', 5.0)]"
+        },
+        {
+          "code": "size_levels(['a', None, 'b', 'c', 'd'])  # -> [('a', 2.0), ('b', 1.6667), ('c', 1.3333), ('d', 1.0)]",
+          "expected": "[('a', 2.0), ('b', 1.6667), ('c', 1.3333), ('d', 1.0)]"
+        },
+        {
+          "code": "size_levels(['a', 'a'])  # -> [('a', 1.0)]",
+          "expected": "[('a', 1.0)]"
+        },
+        {
+          "code": "hue_legend_summary(['a', 'b', 'c'], [1, 2, 3], ['u', 'v', 'u'])  # -> {'orient': 'x', 'hue_map': 'categorical', 'labels': ['u', 'v']}",
+          "expected": "{'orient': 'x', 'hue_map': 'categorical', 'labels': ['u', 'v']}"
+        },
+        {
+          "code": "hue_legend_summary([1, 2], [3, 4], [0, 1])  # -> {'orient': 'x', 'hue_map': 'categorical', 'labels': ['0', '1']}",
+          "expected": "{'orient': 'x', 'hue_map': 'categorical', 'labels': ['0', '1']}"
+        },
+        {
+          "code": "hue_legend_summary([1, 2, 3], ['a', 'b', 'c'], [0.5, 2.5, 1.5], legend=False)  # -> {'orient': 'y', 'hue_map': 'numeric', 'labels': []}",
+          "expected": "{'orient': 'y', 'hue_map': 'numeric', 'labels': []}"
+        }
+      ],
+      "evidence": [
+        "seaborn.legend_semantics.hue_legend_labels",
+        "seaborn._base.categorical_order",
+        "seaborn._base.variable_type",
+        "seaborn._base.infer_orient",
+        "seaborn._base.HueMapping.infer_map_type",
+        "seaborn._base.SizeMapping.categorical_mapping"
+      ],
+      "reference": "import warnings\n\nimport pandas as pd\n\nfrom seaborn._base import SizeMapping, VectorPlotter, infer_orient, variable_type\nfrom seaborn.legend_semantics import hue_legend_labels, hue_map_type\n\n\ndef orientation_report(x=None, y=None, orient=None, require_numeric=True):\n    types = []\n    for vector in (x, y):\n        types.append(None if vector is None else str(variable_type(vector)))\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", UserWarning)\n        try:\n            inferred = infer_orient(x, y, orient, require_numeric)\n        except TypeError:\n            inferred = None\n    return types[0], types[1], inferred\n\n\ndef size_levels(values, sizes=None, order=None):\n    data = pd.Series(list(values))\n    # categorical_mapping needs a SizeMapping (for _check_list_length) whose\n    # plotter supplies _default_size_range when sizes is None\n    mapping = SizeMapping.__new__(SizeMapping)\n    mapping.plotter = VectorPlotter()\n    if isinstance(sizes, list):\n        sizes = list(sizes)\n    elif isinstance(sizes, dict):\n        sizes = dict(sizes)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", UserWarning)\n        levels, lookup = mapping.categorical_mapping(data, sizes, order)\n    return [(str(level), round(float(lookup[level]), 4)) for level in levels]\n\n\ndef hue_legend_summary(x, y, hue=None, palette=None, norm=None, legend=\"auto\"):\n    lengths = {len(v) for v in (x, y, hue) if v is not None}\n    if len(lengths) > 1:\n        raise ValueError(\"`x`, `y` and `hue` must have the same length.\")\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", UserWarning)\n        orient = infer_orient(x, y, require_numeric=False)\n    if hue is None:\n        return {\"orient\": orient, \"hue_map\": None, \"labels\": []}\n    hue = list(hue)\n    map_type = hue_map_type(hue, palette, norm)\n    labels = hue_legend_labels(hue, palette, norm, legend)\n    return {\"orient\": orient, \"hue_map\": map_type, \"labels\": [str(l) for l in labels]}\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn.hue_color_diagnostics",
+      "path": "seaborn/hue_color_diagnostics.py",
+      "goal": "Support threads keep asking \"which color did my 'b' level get?\" and \"why isn't this column in my pair plot?\", and today we answer them by rendering figures. Please add a diagnostics module that answers these questions without drawing anything. For a hue vector and a palette it should give the color the package assigns to each level. For a DataFrame it should say which columns a pair grid would treat as numeric. It should also extend the existing hue/legend summary so that it includes each legend label's color. Every answer must match what the package's plotting code actually does.",
+      "functions": [
+        {
+          "name": "hue_color_table",
+          "signature": "def hue_color_table(values, palette, order=None) -> list",
+          "returns": "list of (str, str) tuples, one per level in the order the package's categorical hue mapping lists levels; each pairs str(level) with its assigned color as a lowercase '#rrggbb' hex string",
+          "behavior": "Gives the level-to-color table that the package's categorical hue mapping builds for these raw values, palette (named palette, list, dict or None) and order. Level ordering, null dropping, default palette choice, list cycling/truncation and dict validation all come from that mapping, and its length warnings are suppressed. Empty input gives []."
+        },
+        {
+          "name": "column_roles",
+          "signature": "def column_roles(data) -> list",
+          "returns": "list of (str, str, int | None) tuples in DataFrame column order: (str(column), role, n_levels). role is 'numeric' for columns a pair grid would plot, otherwise the plain-str semantic type; n_levels is None for numeric columns, otherwise the int count of levels",
+          "behavior": "Takes a mapping or DataFrame and decides which columns count as numeric the way the package's pair grid selects its default variables, including how it treats boolean, binary and all-null data. A non-numeric column reports the semantic type the package infers for it, plus the number of levels in the package's default categorical order."
+        },
+        {
+          "name": "hue_color_summary",
+          "signature": "def hue_color_summary(x, y, hue=None, palette=None, norm=None, legend=\"auto\") -> dict",
+          "returns": "dict with exactly the keys 'orient', 'hue_map', 'labels', 'colors', inserted in that order; the first three are as the package's existing hue legend summary reports them, and 'colors' is a list of (str label, str lowercase hex) tuples in label order",
+          "behavior": "Extends the package's existing hue legend summary for these arguments with a 'colors' entry. When the hue mapping kind is categorical, each legend label is paired with the color that categorical hue mapping assigns to it. When the kind is anything else, when there is no hue, or when there are no labels, colors is []."
+        }
+      ],
+      "requirement": "Support threads keep asking \"which color did my 'b' level get?\" and \"why isn't this column in my pair plot?\", and today we answer them by rendering figures. Please add a diagnostics module that answers these questions without drawing anything. For a hue vector and a palette it should give the color the package assigns to each level. For a DataFrame it should say which columns a pair grid would treat as numeric. It should also extend the existing hue/legend summary so that it includes each legend label's color. Every answer must match what the package's plotting code actually does.\n\nCreate the file `seaborn/hue_color_diagnostics.py`, importable as `seaborn.hue_color_diagnostics`, with these functions:\n\n- `def hue_color_table(values, palette, order=None) -> list`\n  Behavior: Gives the level-to-color table that the package's categorical hue mapping builds for these raw values, palette (named palette, list, dict or None) and order. Level ordering, null dropping, default palette choice, list cycling/truncation and dict validation all come from that mapping, and its length warnings are suppressed. Empty input gives [].\n  Returns: list of (str, str) tuples, one per level in the order the package's categorical hue mapping lists levels; each pairs str(level) with its assigned color as a lowercase '#rrggbb' hex string\n\n- `def column_roles(data) -> list`\n  Behavior: Takes a mapping or DataFrame and decides which columns count as numeric the way the package's pair grid selects its default variables, including how it treats boolean, binary and all-null data. A non-numeric column reports the semantic type the package infers for it, plus the number of levels in the package's default categorical order.\n  Returns: list of (str, str, int | None) tuples in DataFrame column order: (str(column), role, n_levels). role is 'numeric' for columns a pair grid would plot, otherwise the plain-str semantic type; n_levels is None for numeric columns, otherwise the int count of levels\n\n- `def hue_color_summary(x, y, hue=None, palette=None, norm=None, legend=\"auto\") -> dict`\n  Behavior: Extends the package's existing hue legend summary for these arguments with a 'colors' entry. When the hue mapping kind is categorical, each legend label is paired with the color that categorical hue mapping assigns to it. When the kind is anything else, when there is no hue, or when there are no labels, colors is [].\n  Returns: dict with exactly the keys 'orient', 'hue_map', 'labels', 'colors', inserted in that order; the first three are as the package's existing hue legend summary reports them, and 'colors' is a list of (str label, str lowercase hex) tuples in label order",
+      "targets": [
+        {
+          "name": "seaborn._base.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "numpy.sort",
+            "pandas.Series",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.axisgrid.PairGrid._find_numeric_cols",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn.semantic_diagnostics.hue_legend_summary",
+          "kind": "self",
+          "callees": [
+            "seaborn._base.infer_orient",
+            "seaborn.legend_semantics.hue_legend_labels",
+            "seaborn.legend_semantics.hue_map_type",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 0,
+          "end": 0,
+          "why": "HueMapping.categorical_mapping: levels come from categorical_order. A dict palette is validated for missing keys and passed through without conversion. A None palette uses the color cycle, or husl when there are more levels than cycle colors. Lists go through _check_list_length, and other palettes through color_palette. Colors are not converted to hex."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 0,
+          "end": 0,
+          "why": "SemanticMapping._check_list_length: a list palette that is too short is cycled and one that is too long is truncated, each with a UserWarning. It reads no instance state, so a bare HueMapping.__new__ instance works."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 0,
+          "end": 0,
+          "why": "categorical_order: uses explicit categories first. Otherwise levels follow order of appearance, except numeric vectors are np.sort-ed. Nulls are dropped, and numpy scalars are kept (so str() gives '1.0' for float-promoted data)."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 0,
+          "end": 0,
+          "why": "variable_type: all-null data counts as numeric, and 0/1 and boolean data use boolean_type (numeric by default). Object data counts as numeric only if every entry is a Number. Mixed data counts as categorical."
+        },
+        {
+          "path": "seaborn/axisgrid.py",
+          "start": 0,
+          "end": 0,
+          "why": "PairGrid._find_numeric_cols: selects columns with variable_type(...) == 'numeric' using the default boolean_type, so boolean and all-null columns are selected. It does not use self."
+        },
+        {
+          "path": "seaborn/semantic_diagnostics.py",
+          "start": 0,
+          "end": 0,
+          "why": "hue_legend_summary: checks lengths, infers orientation with require_numeric=False, and returns the dict key order orient/hue_map/labels. With no hue it short-circuits to None/[]. Its labels are str() of the levels."
+        },
+        {
+          "path": "seaborn/legend_semantics.py",
+          "start": 0,
+          "end": 0,
+          "why": "hue_map_type and hue_legend_labels: hue is typed with boolean_type='categorical'. A qualitative named palette, or a list/dict palette, forces the categorical kind. Categorical labels are str(level) in categorical_order, and legend=False gives []."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 0,
+          "end": 0,
+          "why": "HueMapping.infer_map_type: precedence is QUAL_PALETTES, then norm, then dict/list palette, then wide input, then the variable type. This is why numeric hue with palette='deep' becomes categorical."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 0,
+          "end": 0,
+          "why": "color_palette: named palettes such as 'deep' cycle to n_colors and are converted to RGB tuples. A None palette reads the current axes color cycle."
+        }
+      ],
+      "calls": [
+        {
+          "code": "hue_color_table(['b', 'a', 'b'], ['red', 'blue'])  # [('b', '#ff0000'), ('a', '#0000ff')]",
+          "expected": "[('b', '#ff0000'), ('a', '#0000ff')]"
+        },
+        {
+          "code": "hue_color_table([3, None, 1], 'deep')  # [('1.0', '#4c72b0'), ('3.0', '#dd8452')]",
+          "expected": "[('1.0', '#4c72b0'), ('3.0', '#dd8452')]"
+        },
+        {
+          "code": "hue_color_table(['x', 'y', 'z'], ['red', 'blue'])  # [('x', '#ff0000'), ('y', '#0000ff'), ('z', '#ff0000')]",
+          "expected": "[('x', '#ff0000'), ('y', '#0000ff'), ('z', '#ff0000')]"
+        },
+        {
+          "code": "hue_color_table(['a', 'b'], {'a': 'green', 'b': 'black', 'c': 'white'})  # [('a', '#008000'), ('b', '#000000')]",
+          "expected": "[('a', '#008000'), ('b', '#000000')]"
+        },
+        {
+          "code": "hue_color_table(['a', 'b', 'c'], ['red', 'blue', 'green'], order=['c', 'a'])  # [('c', '#ff0000'), ('a', '#0000ff')]",
+          "expected": "[('c', '#ff0000'), ('a', '#0000ff')]"
+        },
+        {
+          "code": "hue_color_table([], ['red'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "column_roles({'a': [1, 2, 3], 'b': ['u', 'v', 'u'], 'c': [True, False, True], 'd': [None, None, None]})  # [('a', 'numeric', None), ('b', 'categorical', 2), ('c', 'numeric', None), ('d', 'numeric', None)]",
+          "expected": "[('a', 'numeric', None), ('b', 'categorical', 2), ('c', 'numeric', None), ('d', 'numeric', None)]"
+        },
+        {
+          "code": "column_roles({'m': [1, 'a', None], 'n': [0.5, None, 2.0]})  # [('m', 'categorical', 2), ('n', 'numeric', None)]",
+          "expected": "[('m', 'categorical', 2), ('n', 'numeric', None)]"
+        },
+        {
+          "code": "hue_color_summary(['a', 'b', 'a'], [1, 2, 3], hue=['q', 'p', 'q'], palette=['red', 'blue'])  # {'orient': 'x', 'hue_map': 'categorical', 'labels': ['q', 'p'], 'colors': [('q', '#ff0000'), ('p', '#0000ff')]}",
+          "expected": "{'orient': 'x', 'hue_map': 'categorical', 'labels': ['q', 'p'], 'colors': [('q', '#ff0000'), ('p', '#0000ff')]}"
+        },
+        {
+          "code": "hue_color_summary([1, 2, 3], ['a', 'b', 'c'], hue=[2, 1, 2], palette='deep')  # {'orient': 'y', 'hue_map': 'categorical', 'labels': ['1', '2'], 'colors': [('1', '#4c72b0'), ('2', '#dd8452')]}",
+          "expected": "{'orient': 'y', 'hue_map': 'categorical', 'labels': ['1', '2'], 'colors': [('1', '#4c72b0'), ('2', '#dd8452')]}"
+        },
+        {
+          "code": "hue_color_summary([1, 2, 3], [4, 5, 6], hue=[0.1, 0.5, 0.9])  # {'orient': 'x', 'hue_map': 'numeric', 'labels': ['0.1', '0.5', '0.9'], 'colors': []}",
+          "expected": "{'orient': 'x', 'hue_map': 'numeric', 'labels': ['0.1', '0.5', '0.9'], 'colors': []}"
+        },
+        {
+          "code": "hue_color_summary([1, 2], [3, 4])  # {'orient': 'x', 'hue_map': None, 'labels': [], 'colors': []}",
+          "expected": "{'orient': 'x', 'hue_map': None, 'labels': [], 'colors': []}"
+        },
+        {
+          "code": "hue_color_summary(['a', 'b'], [1, 2], hue=['u', 'v'], palette={'u': 'black', 'v': 'white'}, legend=False)  # {'orient': 'x', 'hue_map': 'categorical', 'labels': [], 'colors': []}",
+          "expected": "{'orient': 'x', 'hue_map': 'categorical', 'labels': [], 'colors': []}"
+        },
+        {
+          "code": "hue_color_summary([1, 2, 3], [1, 2, 3], hue=[0, 1, 0], palette=['red', 'blue'])  # {'orient': 'x', 'hue_map': 'categorical', 'labels': ['0', '1'], 'colors': [('0', '#ff0000'), ('1', '#0000ff')]}",
+          "expected": "{'orient': 'x', 'hue_map': 'categorical', 'labels': ['0', '1'], 'colors': [('0', '#ff0000'), ('1', '#0000ff')]}"
+        }
+      ],
+      "evidence": [
+        "seaborn.semantic_diagnostics.hue_legend_summary",
+        "seaborn._base.infer_orient",
+        "seaborn._base.variable_type",
+        "seaborn._base.categorical_order",
+        "seaborn._base.HueMapping.categorical_mapping",
+        "seaborn.axisgrid.PairGrid._find_numeric_cols"
+      ],
+      "reference": "import warnings\n\nimport pandas as pd\nimport matplotlib as mpl\n\nfrom seaborn._base import HueMapping, categorical_order, variable_type\nfrom seaborn.axisgrid import PairGrid\nfrom seaborn.semantic_diagnostics import hue_legend_summary\n\n\ndef hue_color_table(values, palette, order=None):\n    data = pd.Series(list(values))\n    # categorical_mapping only needs self for _check_list_length (SemanticMapping)\n    mapping = HueMapping.__new__(HueMapping)\n    if isinstance(palette, list):\n        palette = list(palette)\n    elif isinstance(palette, dict):\n        palette = dict(palette)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", UserWarning)\n        levels, lookup = mapping.categorical_mapping(data, palette, order)\n    return [(str(level), mpl.colors.to_hex(lookup[level])) for level in levels]\n\n\ndef column_roles(data):\n    frame = pd.DataFrame(data)\n    # _find_numeric_cols does not use self\n    numeric = set(PairGrid._find_numeric_cols(None, frame))\n    rows = []\n    for col in frame.columns:\n        if col in numeric:\n            rows.append((str(col), \"numeric\", None))\n        else:\n            vector = frame[col]\n            role = str(variable_type(vector))\n            rows.append((str(col), role, len(categorical_order(vector))))\n    return rows\n\n\ndef hue_color_summary(x, y, hue=None, palette=None, norm=None, legend=\"auto\"):\n    summary = hue_legend_summary(x, y, hue, palette, norm, legend)\n    result = dict(summary)\n    colors = []\n    if hue is not None and summary[\"hue_map\"] == \"categorical\" and summary[\"labels\"]:\n        by_label = dict(hue_color_table(list(hue), palette))\n        for label in summary[\"labels\"]:\n            if label in by_label:\n                colors.append((label, by_label[label]))\n    result[\"colors\"] = colors\n    return result\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn.categorical_axis_diagnostics",
+      "path": "seaborn/categorical_axis_diagnostics.py",
+      "goal": "Users keep asking \"why do my boxplot categories read '1.0', '2.0' instead of 1, 2?\", \"why is my numeric category axis sorted but my string one isn't?\" and \"why does my explicit order show empty slots?\". Please add a module that answers these without drawing. It should report the tick labels a categorical axis ends up with for a vector, the categorical-axis labels for every column a pair grid would leave out, and how many observations land on each category slot. Every answer must match what the package's plotting code actually does.",
+      "functions": [
+        {
+          "name": "categorical_axis_levels",
+          "signature": "def categorical_axis_levels(values, order=None, formatter=None) -> list",
+          "returns": "list[str]: the category tick labels, in the order the package's categorical axis places them",
+          "behavior": "Treats `values` as the x variable of the package's generic vector plotter and enforces the package's categorical-axis rules on it, with the given order and formatter. Reports the resulting levels. Sorting, null dropping, string conversion and how order and formatter are applied all come from the package. Each label is a plain Python str."
+        },
+        {
+          "name": "excluded_column_axes",
+          "signature": "def excluded_column_axes(data) -> list",
+          "returns": "list of 3-tuples (str column, str role, tuple[str] | None) in DataFrame column order; the third item is None for columns a pair grid would plot, otherwise a tuple of tick labels in categorical-axis order",
+          "behavior": "Takes a mapping or DataFrame and gives each column's role using the package's existing column-role diagnostics. For each column a pair grid would not plot, it also gives the tick labels the column would get as a categorical x axis, computed exactly as the package's categorical-axis rules produce them."
+        },
+        {
+          "name": "categorical_axis_state",
+          "signature": "def categorical_axis_state(data, var, order=None) -> tuple",
+          "returns": "3-tuple (str var_type, bool fixed_order, list of (str label, int count) tuples in categorical-axis order)",
+          "behavior": "Puts column `var` of `data` on the x axis of the package's generic vector plotter. Reports the semantic type the plotter recorded before categorical conversion, whether the package treats the order as fixed, and how many converted, non-null observations fall on each level. A level that no converted value matches exactly has count 0. Python int/bool/str only."
+        }
+      ],
+      "requirement": "Users keep asking \"why do my boxplot categories read '1.0', '2.0' instead of 1, 2?\", \"why is my numeric category axis sorted but my string one isn't?\" and \"why does my explicit order show empty slots?\". Please add a module that answers these without drawing. It should report the tick labels a categorical axis ends up with for a vector, the categorical-axis labels for every column a pair grid would leave out, and how many observations land on each category slot. Every answer must match what the package's plotting code actually does.\n\nCreate the file `seaborn/categorical_axis_diagnostics.py`, importable as `seaborn.categorical_axis_diagnostics`, with these functions:\n\n- `def categorical_axis_levels(values, order=None, formatter=None) -> list`\n  Behavior: Treats `values` as the x variable of the package's generic vector plotter and enforces the package's categorical-axis rules on it, with the given order and formatter. Reports the resulting levels. Sorting, null dropping, string conversion and how order and formatter are applied all come from the package. Each label is a plain Python str.\n  Returns: list[str]: the category tick labels, in the order the package's categorical axis places them\n\n- `def excluded_column_axes(data) -> list`\n  Behavior: Takes a mapping or DataFrame and gives each column's role using the package's existing column-role diagnostics. For each column a pair grid would not plot, it also gives the tick labels the column would get as a categorical x axis, computed exactly as the package's categorical-axis rules produce them.\n  Returns: list of 3-tuples (str column, str role, tuple[str] | None) in DataFrame column order; the third item is None for columns a pair grid would plot, otherwise a tuple of tick labels in categorical-axis order\n\n- `def categorical_axis_state(data, var, order=None) -> tuple`\n  Behavior: Puts column `var` of `data` on the x axis of the package's generic vector plotter. Reports the semantic type the plotter recorded before categorical conversion, whether the package treats the order as fixed, and how many converted, non-null observations fall on each level. A level that no converted value matches exactly has count 0. Python int/bool/str only.\n  Returns: 3-tuple (str var_type, bool fixed_order, list of (str label, int count) tuples in categorical-axis order)",
+      "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter.scale_categorical",
+          "kind": "repo",
+          "callees": [
+            "pandas.Index",
+            "seaborn._base.categorical_order",
+            "seaborn.utils._check_argument"
+          ]
+        },
+        {
+          "name": "seaborn.hue_color_diagnostics.column_roles",
+          "kind": "self",
+          "callees": [
+            "pandas.DataFrame",
+            "seaborn._base.categorical_order",
+            "seaborn._base.variable_type",
+            "seaborn.axisgrid.PairGrid._find_numeric_cols"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 1340,
+          "end": 1440,
+          "why": "VectorPlotter.scale_categorical: sorts numeric data before ordering. It drops nulls, sets _var_ordered only for an explicit order or category dtype, and str-converts levels and data separately, so an explicit order [3] becomes '3' while float data becomes '3.0'. It stores the levels in var_levels and writes the converted strings back into plot_data."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1700,
+          "end": 1740,
+          "why": "categorical_order: uses category dtype first, then appearance order, with numeric sorting only when variable_type is numeric. It filters nulls only when no explicit order is given, so an explicit order keeps absent levels."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1490,
+          "end": 1575,
+          "why": "variable_type: an all-null column counts as numeric, 0/1 and boolean data follow boolean_type, a mixed object column counts as categorical, and the result is a VariableType str subclass that needs str()."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 620,
+          "end": 720,
+          "why": "VectorPlotter.__init__ and assign_variables: x and y get var_types with boolean_type='numeric', which is why boolean axis data gets numeric sorting. They also build plot_data with its 'x' column through PlotData."
+        },
+        {
+          "path": "seaborn/hue_color_diagnostics.py",
+          "start": 1,
+          "end": 60,
+          "why": "column_roles: returns (str(col), role, n_levels) and marks pair-grid-plotted columns as 'numeric' with None. Column names are already str-converted, so they must be mapped back to the frame's real columns."
+        },
+        {
+          "path": "seaborn/axisgrid.py",
+          "start": 1630,
+          "end": 1650,
+          "why": "PairGrid._find_numeric_cols: picks columns using variable_type's default boolean_type='numeric', so bool, binary and all-null columns count as plotted."
+        },
+        {
+          "path": "seaborn/_core/data.py",
+          "start": 1,
+          "end": 120,
+          "why": "PlotData: builds plot_data from data and variables without dropping nulls and keeps the column dtype, so null rows stay NaN after categorical conversion and float-coerced ints become '1.0' strings."
+        }
+      ],
+      "calls": [
+        {
+          "code": "categorical_axis_levels([10, 2, 33])  # -> ['2', '10', '33']",
+          "expected": "['2', '10', '33']"
+        },
+        {
+          "code": "categorical_axis_levels(['10', '2', '33'])  # -> ['10', '2', '33']",
+          "expected": "['10', '2', '33']"
+        },
+        {
+          "code": "categorical_axis_levels([3, 1, None, 2])  # -> ['1.0', '2.0', '3.0']",
+          "expected": "['1.0', '2.0', '3.0']"
+        },
+        {
+          "code": "categorical_axis_levels([True, False, True])  # -> ['False', 'True']",
+          "expected": "['False', 'True']"
+        },
+        {
+          "code": "categorical_axis_levels([1, 2, 3], order=[3, 5])  # -> ['3', '5']",
+          "expected": "['3', '5']"
+        },
+        {
+          "code": "categorical_axis_levels([1.5, 0.5, 2.0], formatter='{:g}'.format)  # -> ['0.5', '1.5', '2']",
+          "expected": "['0.5', '1.5', '2']"
+        },
+        {
+          "code": "excluded_column_axes({'a': [1, 2, 3], 'b': ['y', 'x', 'y'], 'c': [True, False, True], 'd': [None, None, None]})  # -> [('a', 'numeric', None), ('b', 'categorical', ('y', 'x')), ('c', 'numeric', None), ('d', 'numeric', None)]",
+          "expected": "[('a', 'numeric', None), ('b', 'categorical', ('y', 'x')), ('c', 'numeric', None), ('d', 'numeric', None)]"
+        },
+        {
+          "code": "excluded_column_axes({'m': ['a', 1, 'a'], 'z': [0, 1, 1]})  # -> [('m', 'categorical', ('a', '1')), ('z', 'numeric', None)]",
+          "expected": "[('m', 'categorical', ('a', '1')), ('z', 'numeric', None)]"
+        },
+        {
+          "code": "categorical_axis_state({'v': [3, 1, None, 3]}, 'v')  # -> ('numeric', False, [('1.0', 1), ('3.0', 2)])",
+          "expected": "('numeric', False, [('1.0', 1), ('3.0', 2)])"
+        },
+        {
+          "code": "categorical_axis_state({'v': [3, 1, 3]}, 'v', order=[3, 5])  # -> ('numeric', True, [('3', 2), ('5', 0)])",
+          "expected": "('numeric', True, [('3', 2), ('5', 0)])"
+        },
+        {
+          "code": "categorical_axis_state({'g': ['b', 'a', 'b', None]}, 'g')  # -> ('categorical', False, [('b', 2), ('a', 1)])",
+          "expected": "('categorical', False, [('b', 2), ('a', 1)])"
+        },
+        {
+          "code": "categorical_axis_state({'v': [3.0, 1.0, 3.0]}, 'v', order=[3])  # -> ('numeric', True, [('3', 0)])",
+          "expected": "('numeric', True, [('3', 0)])"
+        }
+      ],
+      "evidence": [
+        "seaborn.hue_color_diagnostics.column_roles",
+        "seaborn.axisgrid.PairGrid._find_numeric_cols",
+        "seaborn._base.variable_type",
+        "seaborn._base.categorical_order",
+        "seaborn._base.VectorPlotter.scale_categorical"
+      ],
+      "reference": "import pandas as pd\n\nfrom seaborn._base import VectorPlotter\nfrom seaborn.hue_color_diagnostics import column_roles\n\n\ndef categorical_axis_levels(values, order=None, formatter=None):\n    frame = pd.DataFrame({\"x\": pd.Series(list(values))})\n    plotter = VectorPlotter(data=frame, variables={\"x\": \"x\"})\n    if order is not None:\n        order = list(order)\n    plotter.scale_categorical(\"x\", order=order, formatter=formatter)\n    levels = plotter.var_levels[\"x\"]\n    return [str(level) for level in levels]\n\n\ndef excluded_column_axes(data):\n    frame = pd.DataFrame(data)\n    rows = []\n    for name, role, n_levels in column_roles(frame):\n        if role == \"numeric\":\n            rows.append((name, role, None))\n            continue\n        col = next(c for c in frame.columns if str(c) == name)\n        sub = pd.DataFrame({\"x\": frame[col]})\n        plotter = VectorPlotter(data=sub, variables={\"x\": \"x\"})\n        plotter.scale_categorical(\"x\")\n        labels = tuple(str(level) for level in plotter.var_levels[\"x\"])\n        rows.append((name, role, labels))\n    return rows\n\n\ndef categorical_axis_state(data, var, order=None):\n    frame = pd.DataFrame(data)\n    plotter = VectorPlotter(data=frame, variables={\"x\": var})\n    var_type = str(plotter.var_types[\"x\"])\n    if order is not None:\n        order = list(order)\n    plotter.scale_categorical(\"x\", order=order)\n    fixed = bool(plotter._var_ordered[\"x\"])\n    counts = plotter.plot_data[\"x\"].dropna().value_counts()\n    table = []\n    for level in plotter.var_levels[\"x\"]:\n        table.append((str(level), int(counts.get(level, 0))))\n    return var_type, fixed, table"
+    }
+  ]
+}

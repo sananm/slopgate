@@ -1,0 +1,880 @@
+{
+  "chain_id": "sphinx-100-5",
+  "repo": "sphinx",
+  "sha": "479428338eb86b6fe2984ef22eee1f73269f9cb4",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sphinx.builders.html.asset_order",
+      "path": "sphinx/builders/html/asset_order.py",
+      "goal": "Theme and extension authors keep asking which stylesheets and scripts a page will actually load, and in what order, without starting a full HTML build. Add a small helper module next to the HTML builder that predicts the final `<link>`/`<script>` order from raw configuration values, exactly as the standalone HTML builder would. It should also produce the attribute text that the builder writes into a stylesheet's `<link>` tag, so theme tests can assert on it.",
+      "functions": [
+        {
+          "name": "ordered_script_paths",
+          "signature": "def ordered_script_paths(extension_js: list[tuple[str | None, dict]], user_js: list, translations: bool = False) -> list[str]",
+          "returns": "list[str] of script filenames as they appear in emitted pages, in page order; inline (body-only) scripts appear as ''",
+          "behavior": "Predicts the scripts a page loads. extension_js holds registry-style (filename, attrs) pairs and user_js is a raw html_js_files value. Use the builder's own built-in scripts, normalisation of config entries, path prefixing, default and user priorities, duplicate suppression and the priority sort the page context applies."
+        },
+        {
+          "name": "ordered_stylesheets",
+          "signature": "def ordered_stylesheets(theme_css: list[str], extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[str, int]]",
+          "returns": "list of (filename: str, priority: int) tuples in page order",
+          "behavior": "Predicts the stylesheets a page loads. theme_css holds the theme's style filenames, extension_css holds registry-style pairs, user_css is a raw html_css_files value, and dark_mode means a dark highlighter is configured. Use the builder's built-ins, normalisation, prefixing, priorities, de-duplication and sort exactly as the builder does."
+        },
+        {
+          "name": "stylesheet_attributes",
+          "signature": "def stylesheet_attributes(filename: str, attrs: dict) -> str",
+          "returns": "str: space-separated key=\"value\" fragments (no href)",
+          "behavior": "Returns the attribute text the HTML builder writes into the <link> tag for a stylesheet registered with these keyword attributes, excluding href. Use the asset class's implicit defaults, its handling of priority, and the page renderer's escaping, None-skipping and ordering."
+        }
+      ],
+      "requirement": "Theme and extension authors keep asking which stylesheets and scripts a page will actually load, and in what order, without starting a full HTML build. Add a small helper module next to the HTML builder that predicts the final `<link>`/`<script>` order from raw configuration values, exactly as the standalone HTML builder would. It should also produce the attribute text that the builder writes into a stylesheet's `<link>` tag, so theme tests can assert on it.\n\nCreate the file `sphinx/builders/html/asset_order.py`, importable as `sphinx.builders.html.asset_order`, with these functions:\n\n- `def ordered_script_paths(extension_js: list[tuple[str | None, dict]], user_js: list, translations: bool = False) -> list[str]`\n  Behavior: Predicts the scripts a page loads. extension_js holds registry-style (filename, attrs) pairs and user_js is a raw html_js_files value. Use the builder's own built-in scripts, normalisation of config entries, path prefixing, default and user priorities, duplicate suppression and the priority sort the page context applies.\n  Returns: list[str] of script filenames as they appear in emitted pages, in page order; inline (body-only) scripts appear as ''\n\n- `def ordered_stylesheets(theme_css: list[str], extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[str, int]]`\n  Behavior: Predicts the stylesheets a page loads. theme_css holds the theme's style filenames, extension_css holds registry-style pairs, user_css is a raw html_css_files value, and dark_mode means a dark highlighter is configured. Use the builder's built-ins, normalisation, prefixing, priorities, de-duplication and sort exactly as the builder does.\n  Returns: list of (filename: str, priority: int) tuples in page order\n\n- `def stylesheet_attributes(filename: str, attrs: dict) -> str`\n  Behavior: Returns the attribute text the HTML builder writes into the <link> tag for a stylesheet registered with these keyword attributes, excluding href. Use the asset class's implicit defaults, its handling of priority, and the page renderer's escaping, None-skipping and ordering.\n  Returns: str: space-separated key=\"value\" fragments (no href)",
+      "targets": [
+        {
+          "name": "sphinx.builders.html.convert_html_css_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.convert_html_js_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1,
+          "end": 120,
+          "why": "convert_html_js_files / convert_html_css_files: bare strings become (name, {}) and malformed entries are logged and dropped; both only read config, so a bare namespace can stand in for Config"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 300,
+          "end": 420,
+          "why": "init_css_files / init_js_files / add_*_file: built-in assets at priority 200, the dark pygments entry with its media/id, extension entries left at the class default, user entries setdefault 800, translations.js last, '_static/' joined unless '://' is present (JS also skips empty filenames), and duplicates suppressed by asset equality"
+        },
+        {
+          "path": "sphinx/builders/html/_assets.py",
+          "start": 1,
+          "end": 160,
+          "why": "_CascadingStyleSheet/_JavaScript: default priority 500, CSS implicit rel='stylesheet'/type='text/css' merged into attributes, priority kept out of attributes, and __eq__ comparing filename+priority+attributes (so the same file at a different priority is kept twice)"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1050,
+          "end": 1200,
+          "why": "handle_page's css_tag/js_tag and context sort: stable sort by priority, attributes rendered with html.escape(quote=True), None values skipped, fragments sorted alphabetically"
+        }
+      ],
+      "calls": [
+        {
+          "code": "ordered_script_paths([], []) == ['_static/documentation_options.js', '_static/doctools.js', '_static/sphinx_highlight.js']",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_script_paths([('ext.js', {})], ['custom.js'], translations=True) == ['_static/documentation_options.js', '_static/doctools.js', '_static/sphinx_highlight.js', '_static/ext.js', '_static/translations.js', '_static/custom.js']",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_script_paths([], [('early.js', {'priority': 100}), 'https://cdn.example/x.js']) == ['_static/early.js', '_static/documentation_options.js', '_static/doctools.js', '_static/sphinx_highlight.js', 'https://cdn.example/x.js']",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_script_paths([('a.js', {}), ('a.js', {})], ['a.js']) == ['_static/documentation_options.js', '_static/doctools.js', '_static/sphinx_highlight.js', '_static/a.js', '_static/a.js']",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_script_paths([], [('bad.js',), 'ok.js']) == ['_static/documentation_options.js', '_static/doctools.js', '_static/sphinx_highlight.js', '_static/ok.js']",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_script_paths([(None, {'body': 'var x=1;'})], []) == ['_static/documentation_options.js', '_static/doctools.js', '_static/sphinx_highlight.js', '']",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_stylesheets(['basic.css'], [], []) == [('_static/pygments.css', 200), ('_static/basic.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_stylesheets([], [], [], dark_mode=True) == [('_static/pygments.css', 200), ('_static/pygments_dark.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_stylesheets(['theme.css'], [('ext.css', {'priority': 900})], ['user.css', ('print.css', {'media': 'print'})]) == [('_static/pygments.css', 200), ('_static/theme.css', 200), ('_static/user.css', 800), ('_static/print.css', 800), ('_static/ext.css', 900)]",
+          "expected": "True"
+        },
+        {
+          "code": "ordered_stylesheets([], [('e.css', {}), ('e.css', {}), ('e.css', {'media': 'print'})], ['https://x.org/a.css']) == [('_static/pygments.css', 200), ('_static/e.css', 500), ('_static/e.css', 500), ('https://x.org/a.css', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_attributes('a.css', {}) == 'rel=\"stylesheet\" type=\"text/css\"'",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_attributes('a.css', {'media': 'print', 'priority': 900}) == 'media=\"print\" rel=\"stylesheet\" type=\"text/css\"'",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_attributes('a.css', {'rel': 'alternate stylesheet', 'title': 'He said \"hi\"'}) == 'rel=\"alternate stylesheet\" title=\"He said &quot;hi&quot;\" type=\"text/css\"'",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_attributes('a.css', {'type': None}) == 'rel=\"stylesheet\"'",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.builders.html.convert_html_js_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_js_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.add_js_file",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file"
+      ],
+      "reference": "import html\nimport posixpath\nfrom types import SimpleNamespace\n\nfrom sphinx.builders.html import convert_html_css_files, convert_html_js_files\nfrom sphinx.builders.html._assets import _CascadingStyleSheet, _JavaScript\n\n\ndef ordered_script_paths(extension_js, user_js, translations=False):\n    assets = []\n\n    def add_js(filename, **kwargs):\n        if filename and '://' not in filename:\n            filename = posixpath.join('_static', filename)\n        asset = _JavaScript(filename, **kwargs)\n        if asset not in assets:\n            assets.append(asset)\n\n    for name in ('documentation_options.js', 'doctools.js', 'sphinx_highlight.js'):\n        add_js(name, priority=200)\n    for filename, attrs in extension_js:\n        add_js(filename or '', **dict(attrs))\n    cfg = SimpleNamespace(html_js_files=list(user_js))\n    convert_html_js_files(None, cfg)\n    for filename, attrs in cfg.html_js_files:\n        attrs = dict(attrs)\n        attrs.setdefault('priority', 800)\n        add_js(filename or '', **attrs)\n    if translations:\n        add_js('translations.js')\n    ordered = sorted(assets, key=lambda js: js.priority)\n    return [str(js.filename) for js in ordered]\n\n\ndef ordered_stylesheets(theme_css, extension_css, user_css, dark_mode=False):\n    assets = []\n\n    def add_css(filename, **kwargs):\n        if '://' not in filename:\n            filename = posixpath.join('_static', filename)\n        asset = _CascadingStyleSheet(filename, **kwargs)\n        if asset not in assets:\n            assets.append(asset)\n\n    add_css('pygments.css', priority=200)\n    if dark_mode:\n        add_css('pygments_dark.css', priority=200,\n                media='(prefers-color-scheme: dark)', id='pygments_dark_css')\n    for filename in theme_css:\n        add_css(filename, priority=200)\n    for filename, attrs in extension_css:\n        add_css(filename, **dict(attrs))\n    cfg = SimpleNamespace(html_css_files=list(user_css))\n    convert_html_css_files(None, cfg)\n    for filename, attrs in cfg.html_css_files:\n        attrs = dict(attrs)\n        attrs.setdefault('priority', 800)\n        add_css(filename, **attrs)\n    ordered = sorted(assets, key=lambda css: css.priority)\n    return [(str(css.filename), int(css.priority)) for css in ordered]\n\n\ndef stylesheet_attributes(filename, attrs):\n    asset = _CascadingStyleSheet(filename, **dict(attrs))\n    parts = []\n    for key, value in asset.attributes.items():\n        if value is None:\n            continue\n        parts.append(f'{key}=\"{html.escape(str(value), quote=True)}\"')\n    if not parts:\n        return ''\n    return ' '.join(sorted(parts))\n"
+    },
+    {
+      "index": 2,
+      "module": "sphinx.builders.html.builder_asset_probe",
+      "path": "sphinx/builders/html/builder_asset_probe.py",
+      "goal": "Theme maintainers need to check what the standalone HTML builder will actually load, using the builder's own asset-registration code rather than a copy of it, and without starting a Sphinx application. Add a module next to the HTML builder that runs the builder's real stylesheet and script setup against plain configuration values (html_style, the theme's stylesheets, extension registrations, html_css_files / html_js_files, dark highlighting, translations) and reports the assets in the order a page emits them. It should also list the stylesheets a page will load more than once, which happens when the builder decides two registrations of the same file are not duplicates.",
+      "functions": [
+        {
+          "name": "builder_stylesheets",
+          "signature": "def builder_stylesheets(html_style: str | list[str] | None, theme_stylesheets: list[str] | None, extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[str, int]]",
+          "returns": "list of (filename: str, priority: int) tuples in page order",
+          "behavior": "Runs the standalone HTML builder's own stylesheet initialisation for these inputs. html_style is the raw config value, theme_stylesheets is the active theme's stylesheet list or None when no theme is loaded, user_css is a raw html_css_files value. Style selection, normalisation, prefixing, priorities, de-duplication and ordering are the builder's and page context's."
+        },
+        {
+          "name": "builder_scripts",
+          "signature": "def builder_scripts(extension_js: list[tuple[str | None, dict]], user_js: list, translations: bool = False) -> list[tuple[str, int]]",
+          "returns": "list of (filename: str, priority: int) tuples in page order; inline (body-only) scripts have filename ''",
+          "behavior": "Runs the standalone HTML builder's own script initialisation. extension_js holds registry-style pairs, user_js is a raw html_js_files value, translations means a translations catalogue file exists for the language. Built-in scripts, normalisation, prefixing, priorities, de-duplication and ordering are the builder's and page context's."
+        },
+        {
+          "name": "repeated_stylesheets",
+          "signature": "def repeated_stylesheets(theme_css: list[str], extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[str, tuple[int, ...]]]",
+          "returns": "list of (filename: str, priorities: tuple[int, ...]) tuples, ordered by each filename's first appearance on the page; priorities in page order; [] when nothing repeats",
+          "behavior": "Reports every stylesheet filename the page loads more than once, using the package's existing stylesheet-order prediction for these inputs (theme style filenames, registry-style extension pairs, raw html_css_files). Which registrations count as duplicates is decided by the repository's de-duplication rules."
+        }
+      ],
+      "requirement": "Theme maintainers need to check what the standalone HTML builder will actually load, using the builder's own asset-registration code rather than a copy of it, and without starting a Sphinx application. Add a module next to the HTML builder that runs the builder's real stylesheet and script setup against plain configuration values (html_style, the theme's stylesheets, extension registrations, html_css_files / html_js_files, dark highlighting, translations) and reports the assets in the order a page emits them. It should also list the stylesheets a page will load more than once, which happens when the builder decides two registrations of the same file are not duplicates.\n\nCreate the file `sphinx/builders/html/builder_asset_probe.py`, importable as `sphinx.builders.html.builder_asset_probe`, with these functions:\n\n- `def builder_stylesheets(html_style: str | list[str] | None, theme_stylesheets: list[str] | None, extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[str, int]]`\n  Behavior: Runs the standalone HTML builder's own stylesheet initialisation for these inputs. html_style is the raw config value, theme_stylesheets is the active theme's stylesheet list or None when no theme is loaded, user_css is a raw html_css_files value. Style selection, normalisation, prefixing, priorities, de-duplication and ordering are the builder's and page context's.\n  Returns: list of (filename: str, priority: int) tuples in page order\n\n- `def builder_scripts(extension_js: list[tuple[str | None, dict]], user_js: list, translations: bool = False) -> list[tuple[str, int]]`\n  Behavior: Runs the standalone HTML builder's own script initialisation. extension_js holds registry-style pairs, user_js is a raw html_js_files value, translations means a translations catalogue file exists for the language. Built-in scripts, normalisation, prefixing, priorities, de-duplication and ordering are the builder's and page context's.\n  Returns: list of (filename: str, priority: int) tuples in page order; inline (body-only) scripts have filename ''\n\n- `def repeated_stylesheets(theme_css: list[str], extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[str, tuple[int, ...]]]`\n  Behavior: Reports every stylesheet filename the page loads more than once, using the package's existing stylesheet-order prediction for these inputs (theme style filenames, registry-style extension pairs, raw html_css_files). Which registrations count as duplicates is decided by the repository's de-duplication rules.\n  Returns: list of (filename: str, priorities: tuple[int, ...]) tuples, ordered by each filename's first appearance on the page; priorities in page order; [] when nothing repeats",
+      "targets": [
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.builders.Builder.get_builder_config",
+            "sphinx.builders.html.StandaloneHTMLBuilder._get_style_filenames",
+            "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.init_js_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.builders.Builder.get_builder_config",
+            "sphinx.builders.html.StandaloneHTMLBuilder._get_translations_js",
+            "sphinx.builders.html.StandaloneHTMLBuilder.add_js_file"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.asset_order.ordered_stylesheets",
+          "kind": "self",
+          "callees": [
+            "posixpath.join",
+            "sphinx.builders.html._assets._CascadingStyleSheet",
+            "sphinx.builders.html.convert_html_css_files",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.convert_html_css_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.convert_html_js_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 330,
+          "end": 365,
+          "why": "init_css_files: the attributes it reads from self (dark_highlighter, _registry.css_files, get_builder_config), built-in pygments sheets at priority 200, theme styles at 200, user sheets defaulting to 800 via setdefault"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 365,
+          "end": 420,
+          "why": "add_css_file/add_js_file prefix '_static/' unless '://' (js also skips empty inline filenames) and suppress only fully-equal assets; init_js_files adds three built-in scripts at 200 and translations.js at the class default priority"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 300,
+          "end": 330,
+          "why": "_get_style_filenames: html_style str vs list vs None, then theme.stylesheets, falling back to 'default.css' only when there is no theme; _get_translations_js returns '' when no catalogue exists"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 230,
+          "end": 275,
+          "why": "init: shows init_css_files/init_js_files are invoked after highlighter setup, which is where dark_highlighter is set to None or a highlighter"
+        },
+        {
+          "path": "sphinx/builders/html/_assets.py",
+          "start": 1,
+          "end": 160,
+          "why": "_CascadingStyleSheet/_JavaScript: default priority 500, implicit rel/type attributes for CSS, and __eq__ comparing filename, priority and attributes together (so same file with different priority or attrs is not a duplicate)"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1060,
+          "end": 1110,
+          "why": "handle_page/update_page_context sorts css_files and script_files with a stable sort keyed on priority, defining page order"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1280,
+          "end": 1340,
+          "why": "convert_html_css_files/convert_html_js_files: config-inited normalisation of str entries to (filename, {}) pairs that get_builder_config later returns"
+        },
+        {
+          "path": "sphinx/builders/__init__.py",
+          "start": 1,
+          "end": 200,
+          "why": "Builder.get_builder_config resolves '<name>_<option>' then 'html_<option>' on self.config; Builder.__init__ shows config/_registry are plain instance attributes"
+        },
+        {
+          "path": "sphinx/builders/html/asset_order.py",
+          "start": 1,
+          "end": 80,
+          "why": "ordered_stylesheets: existing page-order prediction returning (filename, priority) pairs with the builder's prefixing and equality-based de-duplication"
+        }
+      ],
+      "calls": [
+        {
+          "code": "builder_stylesheets(None, ['basic.css', 'nature.css'], [], []) == [('_static/pygments.css', 200), ('_static/basic.css', 200), ('_static/nature.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_stylesheets(None, None, [], []) == [('_static/pygments.css', 200), ('_static/default.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_stylesheets('custom.css', ['basic.css'], [], ['extra.css']) == [('_static/pygments.css', 200), ('_static/custom.css', 200), ('_static/extra.css', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_stylesheets(['a.css', 'b.css'], None, [('ext.css', {})], [], dark_mode=True) == [('_static/pygments.css', 200), ('_static/pygments_dark.css', 200), ('_static/a.css', 200), ('_static/b.css', 200), ('_static/ext.css', 500)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_stylesheets(None, ['basic.css'], [('ext.css', {'priority': 900})], ['https://cdn.example.com/x.css', ('early.css', {'priority': 100})]) == [('_static/early.css', 100), ('_static/pygments.css', 200), ('_static/basic.css', 200), ('https://cdn.example.com/x.css', 800), ('_static/ext.css', 900)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_stylesheets(None, ['basic.css'], [('basic.css', {'priority': 200})], ['pygments.css']) == [('_static/pygments.css', 200), ('_static/basic.css', 200), ('_static/pygments.css', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_scripts([], []) == [('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_scripts([('ext.js', {}), (None, {'body': 'var x = 1;'})], ['user.js'], translations=True) == [('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200), ('_static/ext.js', 500), ('', 500), ('_static/translations.js', 500), ('_static/user.js', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_scripts([], [('https://cdn.example.com/m.js', {'async': 'async'}), ('early.js', {'priority': 0})]) == [('_static/early.js', 0), ('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200), ('https://cdn.example.com/m.js', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "builder_scripts([('doctools.js', {'priority': 200})], ['doctools.js']) == [('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200), ('_static/doctools.js', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "repeated_stylesheets(['basic.css'], [('basic.css', {'priority': 200})], ['pygments.css', ('basic.css', {'media': 'print'})]) == [('_static/pygments.css', (200, 800)), ('_static/basic.css', (200, 800))]",
+          "expected": "True"
+        },
+        {
+          "code": "repeated_stylesheets(['basic.css'], [], []) == []",
+          "expected": "True"
+        },
+        {
+          "code": "repeated_stylesheets([], [('pygments_dark.css', {'priority': 200})], [], dark_mode=True) == [('_static/pygments_dark.css', (200, 200))]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.builders.html.asset_order.ordered_stylesheets",
+        "sphinx.builders.html.convert_html_css_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_js_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init"
+      ],
+      "reference": "from types import SimpleNamespace\n\nfrom sphinx.builders.html import (\n    StandaloneHTMLBuilder,\n    convert_html_css_files,\n    convert_html_js_files,\n)\nfrom sphinx.builders.html.asset_order import ordered_stylesheets\n\n\ndef builder_stylesheets(html_style, theme_stylesheets, extension_css, user_css, dark_mode=False):\n    cfg = SimpleNamespace(html_style=html_style, html_css_files=list(user_css))\n    convert_html_css_files(None, cfg)\n    cfg.html_css_files = [(f, dict(a)) for f, a in cfg.html_css_files]\n    builder = object.__new__(StandaloneHTMLBuilder)\n    builder.config = cfg\n    if theme_stylesheets is None:\n        builder.theme = None\n    else:\n        builder.theme = SimpleNamespace(stylesheets=tuple(theme_stylesheets))\n    builder.dark_highlighter = object() if dark_mode else None\n    builder._registry = SimpleNamespace(\n        css_files=[(f, dict(a)) for f, a in extension_css])\n    StandaloneHTMLBuilder.init_css_files(builder)\n    ordered = sorted(builder._css_files, key=lambda css: css.priority)\n    return [(str(css.filename), int(css.priority)) for css in ordered]\n\n\ndef builder_scripts(extension_js, user_js, translations=False):\n    cfg = SimpleNamespace(html_js_files=list(user_js))\n    convert_html_js_files(None, cfg)\n    cfg.html_js_files = [(f, dict(a)) for f, a in cfg.html_js_files]\n    builder = object.__new__(StandaloneHTMLBuilder)\n    builder.config = cfg\n    builder._registry = SimpleNamespace(\n        js_files=[(f, dict(a)) for f, a in extension_js])\n    catalogue = 'sphinx.js' if translations else ''\n    builder._get_translations_js = lambda: catalogue\n    StandaloneHTMLBuilder.init_js_files(builder)\n    ordered = sorted(builder._js_files, key=lambda js: js.priority)\n    return [(str(js.filename), int(js.priority)) for js in ordered]\n\n\ndef repeated_stylesheets(theme_css, extension_css, user_css, dark_mode=False):\n    seen = {}\n    page = ordered_stylesheets(theme_css, extension_css, user_css, dark_mode=dark_mode)\n    for filename, priority in page:\n        seen.setdefault(filename, []).append(priority)\n    result = []\n    for filename, priorities in seen.items():\n        if len(priorities) > 1:\n            result.append((filename, tuple(priorities)))\n    return result\n"
+    },
+    {
+      "index": 3,
+      "module": "sphinx.builders.html.stylesheet_preview",
+      "path": "sphinx/builders/html/stylesheet_preview.py",
+      "goal": "Theme authors want to preview the exact stylesheet markup a page will contain, without running a build. Add a module next to the HTML builder that uses the standalone HTML builder's own style selection and stylesheet registration to report: the primary (theme / html_style) stylesheets the builder registers, the complete `<link>` tags in page order, and the stylesheets grouped by their load priority. The builder's selection rules, path handling, duplicate suppression, priorities and tag formatting must be followed exactly, not re-implemented differently.",
+      "functions": [
+        {
+          "name": "primary_stylesheets",
+          "signature": "def primary_stylesheets(html_style: str | list[str] | None, theme_stylesheets: list[str] | None) -> list[str]",
+          "returns": "list[str] of stylesheet paths as the builder stores them, in registration order",
+          "behavior": "Reports the main stylesheets the builder registers for a raw html_style value and the active theme's stylesheet list (None when no theme is loaded). Which source wins, the fallback, path prefixing, and duplicate suppression all follow the builder's own style selection and registration at its built-in priority."
+        },
+        {
+          "name": "stylesheet_link_tags",
+          "signature": "def stylesheet_link_tags(html_style: str | list[str] | None, theme_stylesheets: list[str] | None, extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[str]",
+          "returns": "list[str] of complete '<link ... />' tag strings in page order",
+          "behavior": "Renders every stylesheet `<link>` tag a page emits for these inputs (registry-style extension pairs, raw html_css_files, dark highlighter flag). Registration, ordering, attribute defaults, escaping, skipping and attribute order follow the builder and its page renderer; href is the stored filename unchanged (no relative path, no checksum query)."
+        },
+        {
+          "name": "priority_bands",
+          "signature": "def priority_bands(html_style: str | list[str] | None, theme_stylesheets: list[str] | None, extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[int, tuple[str, ...]]]",
+          "returns": "list of (priority: int, filenames: tuple[str, ...]) tuples; one tuple per run of consecutive equal priorities in page order, filenames in page order",
+          "behavior": "Groups the stylesheets a page loads by priority, using the package's existing builder-backed stylesheet report for these inputs. Each band holds consecutive page entries sharing a priority; priorities, defaults and de-duplication are the builder's."
+        }
+      ],
+      "requirement": "Theme authors want to preview the exact stylesheet markup a page will contain, without running a build. Add a module next to the HTML builder that uses the standalone HTML builder's own style selection and stylesheet registration to report: the primary (theme / html_style) stylesheets the builder registers, the complete `<link>` tags in page order, and the stylesheets grouped by their load priority. The builder's selection rules, path handling, duplicate suppression, priorities and tag formatting must be followed exactly, not re-implemented differently.\n\nCreate the file `sphinx/builders/html/stylesheet_preview.py`, importable as `sphinx.builders.html.stylesheet_preview`, with these functions:\n\n- `def primary_stylesheets(html_style: str | list[str] | None, theme_stylesheets: list[str] | None) -> list[str]`\n  Behavior: Reports the main stylesheets the builder registers for a raw html_style value and the active theme's stylesheet list (None when no theme is loaded). Which source wins, the fallback, path prefixing, and duplicate suppression all follow the builder's own style selection and registration at its built-in priority.\n  Returns: list[str] of stylesheet paths as the builder stores them, in registration order\n\n- `def stylesheet_link_tags(html_style: str | list[str] | None, theme_stylesheets: list[str] | None, extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[str]`\n  Behavior: Renders every stylesheet `<link>` tag a page emits for these inputs (registry-style extension pairs, raw html_css_files, dark highlighter flag). Registration, ordering, attribute defaults, escaping, skipping and attribute order follow the builder and its page renderer; href is the stored filename unchanged (no relative path, no checksum query).\n  Returns: list[str] of complete '<link ... />' tag strings in page order\n\n- `def priority_bands(html_style: str | list[str] | None, theme_stylesheets: list[str] | None, extension_css: list[tuple[str, dict]], user_css: list, dark_mode: bool = False) -> list[tuple[int, tuple[str, ...]]]`\n  Behavior: Groups the stylesheets a page loads by priority, using the package's existing builder-backed stylesheet report for these inputs. Each band holds consecutive page entries sharing a priority; priorities, defaults and de-duplication are the builder's.\n  Returns: list of (priority: int, filenames: tuple[str, ...]) tuples; one tuple per run of consecutive equal priorities in page order, filenames in page order",
+      "targets": [
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder._get_style_filenames",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file",
+          "kind": "repo",
+          "callees": [
+            "posixpath.join",
+            "sphinx.builders.html._assets._CascadingStyleSheet"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.builders.Builder.get_builder_config",
+            "sphinx.builders.html.StandaloneHTMLBuilder._get_style_filenames",
+            "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.builder_asset_probe.builder_stylesheets",
+          "kind": "self",
+          "callees": [
+            "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+            "sphinx.builders.html.convert_html_css_files",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.convert_html_css_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 200,
+          "end": 260,
+          "why": "_get_style_filenames: html_style str vs sequence vs None precedence, theme fallback only when html_style is None, 'default.css' when no theme, empty theme list yields nothing"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 320,
+          "end": 380,
+          "why": "init_css_files / add_css_file: built-in pygments(+dark) sheets at priority 200 with dark id/media attrs, extension-before-user registration, user default priority 800, '_static/' prefix unless '://', equality-based duplicate suppression"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1050,
+          "end": 1180,
+          "why": "handle_page css_tag and css_files sort: stable priority sort, None-valued attributes skipped, html.escape(quote=True), attributes sorted alphabetically before href, '<link ... />' shape"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1260,
+          "end": 1320,
+          "why": "convert_html_css_files: bare strings become (filename, {}) pairs, malformed entries dropped"
+        },
+        {
+          "path": "sphinx/builders/html/_assets.py",
+          "start": 1,
+          "end": 120,
+          "why": "_CascadingStyleSheet: default priority 500, implicit rel='stylesheet'/type='text/css' merged under user attrs, priority kept out of attributes, __eq__ compares filename+priority+attributes"
+        },
+        {
+          "path": "sphinx/builders/__init__.py",
+          "start": 1,
+          "end": 900,
+          "why": "Builder.get_builder_config: resolves '<name>_css_files' falling back to 'html_css_files' on the stub config"
+        },
+        {
+          "path": "sphinx/builders/html/builder_asset_probe.py",
+          "start": 1,
+          "end": 60,
+          "why": "builder_stylesheets: stub-builder construction (theme None vs namespace, dark_highlighter sentinel, registry pairs) and (filename, priority) page-order output"
+        }
+      ],
+      "calls": [
+        {
+          "code": "primary_stylesheets(None, None)  # ['_static/default.css']",
+          "expected": "['_static/default.css']"
+        },
+        {
+          "code": "primary_stylesheets(None, ['basic.css', 'alabaster.css'])  # ['_static/basic.css', '_static/alabaster.css']",
+          "expected": "['_static/basic.css', '_static/alabaster.css']"
+        },
+        {
+          "code": "primary_stylesheets('custom.css', ['basic.css'])  # ['_static/custom.css']",
+          "expected": "['_static/custom.css']"
+        },
+        {
+          "code": "primary_stylesheets(['a.css', 'https://cdn.example.org/b.css', 'a.css'], None)  # ['_static/a.css', 'https://cdn.example.org/b.css']",
+          "expected": "['_static/a.css', 'https://cdn.example.org/b.css']"
+        },
+        {
+          "code": "primary_stylesheets([], ['basic.css'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "primary_stylesheets(None, [])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "primary_stylesheets('', None)  # ['_static/']",
+          "expected": "['_static/']"
+        },
+        {
+          "code": "stylesheet_link_tags(None, None, [], [])  # ['<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/default.css\" />']",
+          "expected": "['<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/default.css\" />']"
+        },
+        {
+          "code": "stylesheet_link_tags('site.css', None, [('ext.css', {'media': 'print'})], ['user.css'], dark_mode=True)  # ['<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments.css\" />', '<link id=\"pygments_dark_css\" media=\"(prefers-color-scheme: dark)\" rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments_dark.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/site.css\" />', '<link media=\"print\" rel=\"stylesheet\" type=\"text/css\" href=\"_static/ext.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/user.css\" />']",
+          "expected": "['<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments.css\" />', '<link id=\"pygments_dark_css\" media=\"(prefers-color-scheme: dark)\" rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments_dark.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/site.css\" />', '<link media=\"print\" rel=\"stylesheet\" type=\"text/css\" href=\"_static/ext.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/user.css\" />']"
+        },
+        {
+          "code": "stylesheet_link_tags(None, [], [], [('https://x.org/a.css', {'rel': 'alternate stylesheet', 'title': 'A & B', 'type': None, 'priority': 100})])  # ['<link rel=\"alternate stylesheet\" title=\"A &amp; B\" href=\"https://x.org/a.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments.css\" />']",
+          "expected": "['<link rel=\"alternate stylesheet\" title=\"A &amp; B\" href=\"https://x.org/a.css\" />', '<link rel=\"stylesheet\" type=\"text/css\" href=\"_static/pygments.css\" />']"
+        },
+        {
+          "code": "priority_bands(None, None, [], [])  # [(200, ('_static/pygments.css', '_static/default.css'))]",
+          "expected": "[(200, ('_static/pygments.css', '_static/default.css'))]"
+        },
+        {
+          "code": "priority_bands(None, ['basic.css'], [('ext.css', {}), ('late.css', {'priority': 900})], ['user.css', ('first.css', {'priority': 100})])  # [(100, ('_static/first.css',)), (200, ('_static/pygments.css', '_static/basic.css')), (500, ('_static/ext.css',)), (800, ('_static/user.css',)), (900, ('_static/late.css',))]",
+          "expected": "[(100, ('_static/first.css',)), (200, ('_static/pygments.css', '_static/basic.css')), (500, ('_static/ext.css',)), (800, ('_static/user.css',)), (900, ('_static/late.css',))]"
+        },
+        {
+          "code": "priority_bands('pygments.css', None, [], ['pygments.css'])  # [(200, ('_static/pygments.css',)), (800, ('_static/pygments.css',))]",
+          "expected": "[(200, ('_static/pygments.css',)), (800, ('_static/pygments.css',))]"
+        }
+      ],
+      "evidence": [
+        "sphinx.builders.html.builder_asset_probe.builder_stylesheets",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder._get_style_filenames",
+        "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_js_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_templates"
+      ],
+      "reference": "import html\nimport os\nfrom types import SimpleNamespace\n\nfrom sphinx.builders.html import StandaloneHTMLBuilder, convert_html_css_files\nfrom sphinx.builders.html.builder_asset_probe import builder_stylesheets\n\n\ndef primary_stylesheets(html_style, theme_stylesheets):\n    builder = object.__new__(StandaloneHTMLBuilder)\n    builder.config = SimpleNamespace(html_style=html_style)\n    if theme_stylesheets is None:\n        builder.theme = None\n    else:\n        builder.theme = SimpleNamespace(stylesheets=tuple(theme_stylesheets))\n    builder._css_files = []\n    for filename in StandaloneHTMLBuilder._get_style_filenames(builder):\n        StandaloneHTMLBuilder.add_css_file(builder, filename, priority=200)\n    return [os.fspath(css.filename) for css in builder._css_files]\n\n\ndef stylesheet_link_tags(html_style, theme_stylesheets, extension_css, user_css, dark_mode=False):\n    cfg = SimpleNamespace(html_style=html_style, html_css_files=list(user_css))\n    convert_html_css_files(None, cfg)\n    cfg.html_css_files = [(f, dict(a)) for f, a in cfg.html_css_files]\n    builder = object.__new__(StandaloneHTMLBuilder)\n    builder.config = cfg\n    if theme_stylesheets is None:\n        builder.theme = None\n    else:\n        builder.theme = SimpleNamespace(stylesheets=tuple(theme_stylesheets))\n    builder.dark_highlighter = object() if dark_mode else None\n    builder._registry = SimpleNamespace(\n        css_files=[(f, dict(a)) for f, a in extension_css])\n    StandaloneHTMLBuilder.init_css_files(builder)\n    tags = []\n    for css in sorted(builder._css_files, key=lambda c: c.priority):\n        attrs = [\n            f'{key}=\"{html.escape(str(value), quote=True)}\"'\n            for key, value in css.attributes.items()\n            if value is not None\n        ]\n        tags.append(f'<link {\" \".join(sorted(attrs))} href=\"{os.fspath(css.filename)}\" />')\n    return tags\n\n\ndef priority_bands(html_style, theme_stylesheets, extension_css, user_css, dark_mode=False):\n    page = builder_stylesheets(html_style, theme_stylesheets, extension_css,\n                               user_css, dark_mode=dark_mode)\n    bands = []\n    for filename, priority in page:\n        if bands and bands[-1][0] == priority:\n            bands[-1][1].append(filename)\n        else:\n            bands.append((priority, [filename]))\n    return [(priority, tuple(names)) for priority, names in bands]\n"
+    },
+    {
+      "index": 4,
+      "module": "sphinx.builders.html.builder_page_styles",
+      "path": "sphinx/builders/html/builder_page_styles.py",
+      "goal": "Documentation maintainers who publish one project through several HTML-family builders (html, dirhtml, epub) need to know which stylesheets each builder's pages will link, and the exact href each page uses, without running a build. Add a module next to the HTML builder that runs the builder's own stylesheet setup for a given builder name and raw configuration values. That setup includes the per-builder lookup of the css_files option. The module should also report the page-relative hrefs a given page writes, and say where each linked stylesheet comes from.",
+      "functions": [
+        {
+          "name": "page_stylesheets",
+          "signature": "def page_stylesheets(builder_name: str, config_values: dict, theme_stylesheets: list[str] | None = None, dark_mode: bool = False) -> list[tuple[str, int]]",
+          "returns": "list of (filename: str, priority: int) tuples in page order",
+          "behavior": "Runs the HTML builder's own stylesheet initialisation as the named builder ('dirhtml' uses the directory builder). config_values maps config names to raw values; html_style and html_css_files are absent unless given (None and []). The builder decides which css_files option applies and how entries are normalised. It also decides style selection, prefixing, priorities, de-duplication and ordering. Extensions register nothing."
+        },
+        {
+          "name": "stylesheet_hrefs",
+          "signature": "def stylesheet_hrefs(pagename: str, builder_name: str, config_values: dict, theme_stylesheets: list[str] | None = None, dark_mode: bool = False) -> list[str]",
+          "returns": "list[str] of href values, one per page_stylesheets entry, in the same order",
+          "behavior": "Gives the href each stylesheet <link> has on the page pagename for these inputs. Pages are addressed as the named builder addresses documents ('html' and others use the '.html' link suffix; 'dirhtml' uses the directory builder). Relative paths and external URIs are handled the way the page renderer resolves resources. No checksum query is added."
+        },
+        {
+          "name": "stylesheet_origins",
+          "signature": "def stylesheet_origins(builder_name: str, config_values: dict, theme_stylesheets: list[str] | None = None, dark_mode: bool = False) -> list[tuple[str, str]]",
+          "returns": "list of (filename: str, origin: str) tuples in page order, one per page_stylesheets entry",
+          "behavior": "Labels each page stylesheet. If its priority is 200, label it 'highlighting' when it is one of the builder's Pygments stylesheets, otherwise 'style' when the package's existing primary-stylesheet report contains it. Check those two in that order. Label every other entry 'user'."
+        }
+      ],
+      "requirement": "Documentation maintainers who publish one project through several HTML-family builders (html, dirhtml, epub) need to know which stylesheets each builder's pages will link, and the exact href each page uses, without running a build. Add a module next to the HTML builder that runs the builder's own stylesheet setup for a given builder name and raw configuration values. That setup includes the per-builder lookup of the css_files option. The module should also report the page-relative hrefs a given page writes, and say where each linked stylesheet comes from.\n\nCreate the file `sphinx/builders/html/builder_page_styles.py`, importable as `sphinx.builders.html.builder_page_styles`, with these functions:\n\n- `def page_stylesheets(builder_name: str, config_values: dict, theme_stylesheets: list[str] | None = None, dark_mode: bool = False) -> list[tuple[str, int]]`\n  Behavior: Runs the HTML builder's own stylesheet initialisation as the named builder ('dirhtml' uses the directory builder). config_values maps config names to raw values; html_style and html_css_files are absent unless given (None and []). The builder decides which css_files option applies and how entries are normalised. It also decides style selection, prefixing, priorities, de-duplication and ordering. Extensions register nothing.\n  Returns: list of (filename: str, priority: int) tuples in page order\n\n- `def stylesheet_hrefs(pagename: str, builder_name: str, config_values: dict, theme_stylesheets: list[str] | None = None, dark_mode: bool = False) -> list[str]`\n  Behavior: Gives the href each stylesheet <link> has on the page pagename for these inputs. Pages are addressed as the named builder addresses documents ('html' and others use the '.html' link suffix; 'dirhtml' uses the directory builder). Relative paths and external URIs are handled the way the page renderer resolves resources. No checksum query is added.\n  Returns: list[str] of href values, one per page_stylesheets entry, in the same order\n\n- `def stylesheet_origins(builder_name: str, config_values: dict, theme_stylesheets: list[str] | None = None, dark_mode: bool = False) -> list[tuple[str, str]]`\n  Behavior: Labels each page stylesheet. If its priority is 200, label it 'highlighting' when it is one of the builder's Pygments stylesheets, otherwise 'style' when the package's existing primary-stylesheet report contains it. Check those two in that order. Label every other entry 'user'.\n  Returns: list of (filename: str, origin: str) tuples in page order, one per page_stylesheets entry",
+      "targets": [
+        {
+          "name": "sphinx.builders.Builder.get_builder_config",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.builders.dirhtml.DirectoryHTMLBuilder.get_target_uri",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.get_target_uri",
+          "kind": "repo",
+          "callees": [
+            "urllib.parse.quote"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.builders.Builder.get_builder_config",
+            "sphinx.builders.html.StandaloneHTMLBuilder._get_style_filenames",
+            "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.convert_html_css_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.stylesheet_preview.primary_stylesheets",
+          "kind": "self",
+          "callees": [
+            "os.fspath",
+            "sphinx.builders.html.StandaloneHTMLBuilder._get_style_filenames",
+            "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.util.osutil.relative_uri",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/builders/__init__.py",
+          "start": 150,
+          "end": 175,
+          "why": "get_builder_config tries the f'{name}_{option}' attribute first and only falls back to f'{default}_{option}' on AttributeError, so a builder-specific option completely shadows html_css_files"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 300,
+          "end": 360,
+          "why": "init_css_files registration order (pygments, dark pygments when dark_highlighter is not None, style files, registry, then builder-config css_files with priority defaulting to 800 via setdefault on the attrs dict); _get_style_filenames precedence str > iterable > truthy theme > 'default.css'; add_css_file '_static/' prefixing unless '://' and equality-based de-duplication"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1000,
+          "end": 1110,
+          "why": "handle_page builds default_baseuri from get_target_uri with the '#' fragment stripped, and pathto(resource=True) returns '://' URIs unchanged, otherwise relative_uri(...) or '#' with the allow_sharp_as_current_path fallback; css_files are stably sorted by priority"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1200,
+          "end": 1260,
+          "why": "convert_html_css_files turns bare strings into (filename, {}) pairs and only rewrites config.html_css_files"
+        },
+        {
+          "path": "sphinx/builders/html/_assets.py",
+          "start": 60,
+          "end": 130,
+          "why": "_CascadingStyleSheet keeps priority outside attributes, adds rel='stylesheet'/type='text/css' defaults, and compares filename, priority and attributes for equality, so same-name entries at different priorities are not duplicates"
+        },
+        {
+          "path": "sphinx/builders/dirhtml.py",
+          "start": 1,
+          "end": 50,
+          "why": "DirectoryHTMLBuilder.get_target_uri maps 'index' to '', 'x/index' to 'x/' and other docnames to 'name/', which sets the page's relative depth"
+        },
+        {
+          "path": "sphinx/util/osutil.py",
+          "start": 40,
+          "end": 75,
+          "why": "relative_uri drops common leading segments except the last one and prefixes '../' once per remaining base directory segment"
+        },
+        {
+          "path": "sphinx/builders/html/stylesheet_preview.py",
+          "start": 1,
+          "end": 25,
+          "why": "primary_stylesheets reports the style-selection result as prefixed paths at the builder's built-in priority 200"
+        }
+      ],
+      "calls": [
+        {
+          "code": "page_stylesheets('html', {}) == [('_static/pygments.css', 200), ('_static/default.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_stylesheets('html', {'html_css_files': ['custom.css', ('print.css', {'media': 'print', 'priority': 300})]}, ['basic.css', 'alabaster.css']) == [('_static/pygments.css', 200), ('_static/basic.css', 200), ('_static/alabaster.css', 200), ('_static/print.css', 300), ('_static/custom.css', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_stylesheets('epub', {'html_css_files': ['custom.css'], 'epub_css_files': ['epub.css']}, ['epub.css']) == [('_static/pygments.css', 200), ('_static/epub.css', 200), ('_static/epub.css', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_stylesheets('dirhtml', {'html_style': 'site.css', 'html_css_files': ['https://cdn.example.org/a.css']}, ['basic.css'], dark_mode=True) == [('_static/pygments.css', 200), ('_static/pygments_dark.css', 200), ('_static/site.css', 200), ('https://cdn.example.org/a.css', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_stylesheets('html', {'html_style': ['a.css', 'a.css'], 'html_css_files': [('a.css', {'priority': 200})]}, []) == [('_static/pygments.css', 200), ('_static/a.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_stylesheets('html', {}, []) == [('_static/pygments.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_hrefs('index', 'html', {}) == ['_static/pygments.css', '_static/default.css']",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_hrefs('api/core/module', 'html', {'html_css_files': ['https://cdn.example.org/a.css', 'x.css']}, ['basic.css']) == ['../../_static/pygments.css', '../../_static/basic.css', 'https://cdn.example.org/a.css', '../../_static/x.css']",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_hrefs('guide/index', 'dirhtml', {'html_style': 'site.css'}) == ['../_static/pygments.css', '../_static/site.css']",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_hrefs('index', 'dirhtml', {}, ['basic.css']) == ['_static/pygments.css', '_static/basic.css']",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_hrefs('_static/notes', 'html', {}, []) == ['pygments.css']",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_origins('html', {'html_css_files': ['custom.css']}, ['basic.css', 'alabaster.css'], dark_mode=True) == [('_static/pygments.css', 'highlighting'), ('_static/pygments_dark.css', 'highlighting'), ('_static/basic.css', 'style'), ('_static/alabaster.css', 'style'), ('_static/custom.css', 'user')]",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_origins('html', {'html_style': 'site.css', 'html_css_files': [('extra.css', {'priority': 200})]}) == [('_static/pygments.css', 'highlighting'), ('_static/site.css', 'style'), ('_static/extra.css', 'user')]",
+          "expected": "True"
+        },
+        {
+          "code": "stylesheet_origins('epub', {'epub_css_files': ['default.css']}) == [('_static/pygments.css', 'highlighting'), ('_static/default.css', 'style'), ('_static/default.css', 'user')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.builders.html.stylesheet_preview.primary_stylesheets",
+        "sphinx.builders.html.StandaloneHTMLBuilder._get_style_filenames",
+        "sphinx.builders.html.StandaloneHTMLBuilder.add_css_file",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+        "sphinx.builders.Builder.get_builder_config",
+        "sphinx.builders.html.StandaloneHTMLBuilder.handle_page"
+      ],
+      "reference": "import os\nfrom types import SimpleNamespace\n\nfrom sphinx.builders import Builder\nfrom sphinx.builders.dirhtml import DirectoryHTMLBuilder\nfrom sphinx.builders.html import StandaloneHTMLBuilder, convert_html_css_files\nfrom sphinx.builders.html.stylesheet_preview import primary_stylesheets\nfrom sphinx.util.osutil import relative_uri\n\n\ndef page_stylesheets(builder_name, config_values, theme_stylesheets=None, dark_mode=False):\n    cls = DirectoryHTMLBuilder if builder_name == 'dirhtml' else StandaloneHTMLBuilder\n    builder = object.__new__(cls)\n    builder.name = builder_name\n    cfg = SimpleNamespace(html_style=None, html_css_files=[])\n    for key, value in config_values.items():\n        setattr(cfg, key, value)\n    builder.config = cfg\n    selected = Builder.get_builder_config(builder, 'css_files', 'html')\n    raw = SimpleNamespace(html_css_files=list(selected))\n    convert_html_css_files(None, raw)\n    normalised = [(f, dict(a)) for f, a in raw.html_css_files]\n    for option in (f'{builder_name}_css_files', 'html_css_files'):\n        if hasattr(cfg, option):\n            setattr(cfg, option, normalised)\n            break\n    if theme_stylesheets is None:\n        builder.theme = None\n    else:\n        builder.theme = SimpleNamespace(stylesheets=tuple(theme_stylesheets))\n    builder.dark_highlighter = object() if dark_mode else None\n    builder._registry = SimpleNamespace(css_files=[])\n    StandaloneHTMLBuilder.init_css_files(builder)\n    ordered = sorted(builder._css_files, key=lambda css: css.priority)\n    return [(os.fspath(css.filename), int(css.priority)) for css in ordered]\n\n\ndef stylesheet_hrefs(pagename, builder_name, config_values, theme_stylesheets=None, dark_mode=False):\n    if builder_name == 'dirhtml':\n        builder = object.__new__(DirectoryHTMLBuilder)\n        baseuri = DirectoryHTMLBuilder.get_target_uri(builder, pagename)\n    else:\n        builder = object.__new__(StandaloneHTMLBuilder)\n        builder.link_suffix = '.html'\n        baseuri = StandaloneHTMLBuilder.get_target_uri(builder, pagename)\n    baseuri = baseuri.rsplit('#', 1)[0]\n    hrefs = []\n    page = page_stylesheets(builder_name, config_values, theme_stylesheets, dark_mode)\n    for filename, _priority in page:\n        if '://' in filename:\n            hrefs.append(filename)\n            continue\n        uri = relative_uri(baseuri, filename) or '#'\n        if uri == '#' and not builder.allow_sharp_as_current_path:\n            uri = baseuri\n        hrefs.append(uri)\n    return hrefs\n\n\ndef stylesheet_origins(builder_name, config_values, theme_stylesheets=None, dark_mode=False):\n    primary = set(primary_stylesheets(config_values.get('html_style'), theme_stylesheets))\n    highlighting = {'_static/pygments.css', '_static/pygments_dark.css'}\n    result = []\n    page = page_stylesheets(builder_name, config_values, theme_stylesheets, dark_mode)\n    for filename, priority in page:\n        if priority == 200 and filename in highlighting:\n            origin = 'highlighting'\n        elif priority == 200 and filename in primary:\n            origin = 'style'\n        else:\n            origin = 'user'\n        result.append((filename, origin))\n    return result\n"
+    },
+    {
+      "index": 5,
+      "module": "sphinx.builders.html.builder_highlight_assets",
+      "path": "sphinx/builders/html/builder_highlight_assets.py",
+      "goal": "Theme authors need to know how a theme's Pygments settings change the stylesheets a page links, and which scripts each HTML-family builder (html, dirhtml, epub) emits, without starting a Sphinx application. Add a module next to the HTML builder that runs the builder's own highlighter selection for a raw pygments_style value and a theme's Pygments settings, and reports the resulting light and dark style classes. It should feed that highlighter decision into the builder-backed stylesheet report, and run the builder's own script setup, including the per-builder js_files lookup, to list each builder's scripts in page order.",
+      "functions": [
+        {
+          "name": "highlight_styles",
+          "signature": "def highlight_styles(pygments_style: str | None, theme_settings: dict | None = None) -> tuple[str, str | None]",
+          "returns": "tuple (light_style_class_name: str, dark_style_class_name: str | None); second item is None when the builder configures no dark highlighter",
+          "behavior": "Runs the HTML builder's own highlighter selection for a raw pygments_style config value and a theme's settings (keys 'pygments_style_default', 'pygments_style_dark'; missing keys mean the theme leaves them unset; None means no theme is loaded). Precedence and fallbacks are the builder's; style names resolve as the package's highlighting bridge resolves them. Report each chosen style class's __name__."
+        },
+        {
+          "name": "themed_stylesheets",
+          "signature": "def themed_stylesheets(builder_name: str, config_values: dict, theme_settings: dict | None = None) -> list[tuple[str, int]]",
+          "returns": "list of (filename: str, priority: int) tuples in page order",
+          "behavior": "Reports the stylesheets the named builder's pages link when the theme described by theme_settings is active (keys 'stylesheets', 'pygments_style_default', 'pygments_style_dark'; None means no theme). Whether dark highlighting CSS is linked follows the builder's own highlighter decision for config_values' pygments_style; everything else follows the package's existing per-builder stylesheet report."
+        },
+        {
+          "name": "page_scripts",
+          "signature": "def page_scripts(builder_name: str, config_values: dict, translations: bool = False) -> list[tuple[str, int]]",
+          "returns": "list of (filename: str, priority: int) tuples in page order; inline (body-only) scripts have filename ''",
+          "behavior": "Runs the HTML builder's own script initialisation as the named builder ('dirhtml' uses the directory builder). config_values maps config names to raw values (html_js_files is [] unless given); extensions register nothing; translations means a translations catalogue exists. Option lookup, normalisation, built-ins, prefixing, priorities, de-duplication and ordering are the builder's and page context's."
+        }
+      ],
+      "requirement": "Theme authors need to know how a theme's Pygments settings change the stylesheets a page links, and which scripts each HTML-family builder (html, dirhtml, epub) emits, without starting a Sphinx application. Add a module next to the HTML builder that runs the builder's own highlighter selection for a raw pygments_style value and a theme's Pygments settings, and reports the resulting light and dark style classes. It should feed that highlighter decision into the builder-backed stylesheet report, and run the builder's own script setup, including the per-builder js_files lookup, to list each builder's scripts in page order.\n\nCreate the file `sphinx/builders/html/builder_highlight_assets.py`, importable as `sphinx.builders.html.builder_highlight_assets`, with these functions:\n\n- `def highlight_styles(pygments_style: str | None, theme_settings: dict | None = None) -> tuple[str, str | None]`\n  Behavior: Runs the HTML builder's own highlighter selection for a raw pygments_style config value and a theme's settings (keys 'pygments_style_default', 'pygments_style_dark'; missing keys mean the theme leaves them unset; None means no theme is loaded). Precedence and fallbacks are the builder's; style names resolve as the package's highlighting bridge resolves them. Report each chosen style class's __name__.\n  Returns: tuple (light_style_class_name: str, dark_style_class_name: str | None); second item is None when the builder configures no dark highlighter\n\n- `def themed_stylesheets(builder_name: str, config_values: dict, theme_settings: dict | None = None) -> list[tuple[str, int]]`\n  Behavior: Reports the stylesheets the named builder's pages link when the theme described by theme_settings is active (keys 'stylesheets', 'pygments_style_default', 'pygments_style_dark'; None means no theme). Whether dark highlighting CSS is linked follows the builder's own highlighter decision for config_values' pygments_style; everything else follows the package's existing per-builder stylesheet report.\n  Returns: list of (filename: str, priority: int) tuples in page order\n\n- `def page_scripts(builder_name: str, config_values: dict, translations: bool = False) -> list[tuple[str, int]]`\n  Behavior: Runs the HTML builder's own script initialisation as the named builder ('dirhtml' uses the directory builder). config_values maps config names to raw values (html_js_files is [] unless given); extensions register nothing; translations means a translations catalogue exists. Option lookup, normalisation, built-ins, prefixing, priorities, de-duplication and ordering are the builder's and page context's.\n  Returns: list of (filename: str, priority: int) tuples in page order; inline (body-only) scripts have filename ''",
+      "targets": [
+        {
+          "name": "sphinx.builders.Builder.get_builder_config",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.init_highlighter",
+          "kind": "repo",
+          "callees": [
+            "sphinx.highlighting.PygmentsBridge"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.StandaloneHTMLBuilder.init_js_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.builders.Builder.get_builder_config",
+            "sphinx.builders.html.StandaloneHTMLBuilder._get_translations_js",
+            "sphinx.builders.html.StandaloneHTMLBuilder.add_js_file"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.builder_page_styles.page_stylesheets",
+          "kind": "self",
+          "callees": [
+            "os.fspath",
+            "sphinx.builders.Builder.get_builder_config",
+            "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+            "sphinx.builders.html.convert_html_css_files",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.builders.html.convert_html_js_files",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 240,
+          "end": 300,
+          "why": "init_highlighter: config pygments_style wins whenever it is not None (even ''), a loaded theme with no default falls back to 'none', no theme means 'sphinx', and the dark highlighter exists only when the theme sets pygments_style_dark; _get_style_filenames gives the html_style/theme/default.css precedence"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 300,
+          "end": 380,
+          "why": "init_css_files/init_js_files/add_css_file/add_js_file: built-in assets at priority 200, user entries default to 800 via setdefault, translations.js has no priority (500), '_static/' prefixing skipped for '' and '://' URIs, and equality-based de-duplication"
+        },
+        {
+          "path": "sphinx/builders/html/__init__.py",
+          "start": 1280,
+          "end": 1340,
+          "why": "convert_html_js_files: bare strings become (name, {}) pairs and (None, attrs) tuples survive as body-only scripts"
+        },
+        {
+          "path": "sphinx/builders/html/_assets.py",
+          "start": 1,
+          "end": 160,
+          "why": "_JavaScript/_CascadingStyleSheet: default priority 500 and equality comparing filename, priority and attributes, which decides which repeats are suppressed"
+        },
+        {
+          "path": "sphinx/builders/__init__.py",
+          "start": 1,
+          "end": 900,
+          "why": "Builder.get_builder_config: looks up '<builder name>_<option>' first and falls back to 'html_<option>' only on AttributeError"
+        },
+        {
+          "path": "sphinx/highlighting.py",
+          "start": 80,
+          "end": 140,
+          "why": "PygmentsBridge.__init__/get_style: empty or 'sphinx' resolves to SphinxStyle, 'none' to NoneStyle, dotted names are imported, others via Pygments; chosen class stored in formatter_args['style']"
+        },
+        {
+          "path": "sphinx/pygments_styles.py",
+          "start": 1,
+          "end": 100,
+          "why": "defines SphinxStyle, NoneStyle and PyramidStyle class names that the highlighter reports"
+        },
+        {
+          "path": "sphinx/builders/html/builder_page_styles.py",
+          "start": 1,
+          "end": 40,
+          "why": "page_stylesheets: existing per-builder stylesheet report taking theme_stylesheets None for no theme and a dark_mode flag that adds pygments_dark.css"
+        }
+      ],
+      "calls": [
+        {
+          "code": "highlight_styles(None) == ('SphinxStyle', None)",
+          "expected": "True"
+        },
+        {
+          "code": "highlight_styles(None, {}) == ('NoneStyle', None)",
+          "expected": "True"
+        },
+        {
+          "code": "highlight_styles(None, {'pygments_style_default': 'friendly', 'pygments_style_dark': 'monokai'}) == ('FriendlyStyle', 'MonokaiStyle')",
+          "expected": "True"
+        },
+        {
+          "code": "highlight_styles('', {'pygments_style_default': 'friendly'}) == ('SphinxStyle', None)",
+          "expected": "True"
+        },
+        {
+          "code": "highlight_styles('sphinx.pygments_styles.PyramidStyle', {'pygments_style_dark': 'native'}) == ('PyramidStyle', 'NativeStyle')",
+          "expected": "True"
+        },
+        {
+          "code": "themed_stylesheets('html', {}) == [('_static/pygments.css', 200), ('_static/default.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "themed_stylesheets('html', {'html_css_files': ['custom.css']}, {'stylesheets': ['alabaster.css'], 'pygments_style_dark': 'monokai'}) == [('_static/pygments.css', 200), ('_static/pygments_dark.css', 200), ('_static/alabaster.css', 200), ('_static/custom.css', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "themed_stylesheets('dirhtml', {'pygments_style': 'friendly', 'dirhtml_css_files': [('d.css', {'priority': 100})]}, {'stylesheets': [], 'pygments_style_dark': 'native'}) == [('_static/d.css', 100), ('_static/pygments.css', 200), ('_static/pygments_dark.css', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_scripts('html', {}) == [('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_scripts('html', {'html_js_files': ['doctools.js', ('https://cdn.example.com/x.js', {'defer': 'defer'}), (None, {'body': 'var a = 1;'})]}, translations=True) == [('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200), ('_static/translations.js', 500), ('_static/doctools.js', 800), ('https://cdn.example.com/x.js', 800), ('', 800)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_scripts('dirhtml', {'html_js_files': ['a.js'], 'dirhtml_js_files': [('b.js', {'priority': 100}), ('b.js', {'priority': 100})]}) == [('_static/b.js', 100), ('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200)]",
+          "expected": "True"
+        },
+        {
+          "code": "page_scripts('epub', {'html_js_files': [('e.js', {'priority': 900}), 'e.js']}) == [('_static/documentation_options.js', 200), ('_static/doctools.js', 200), ('_static/sphinx_highlight.js', 200), ('_static/e.js', 800), ('_static/e.js', 900)]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.builders.html.builder_page_styles.page_stylesheets",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_css_files",
+        "sphinx.builders.Builder.get_builder_config",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_js_files",
+        "sphinx.builders.html.StandaloneHTMLBuilder.add_js_file",
+        "sphinx.builders.html.StandaloneHTMLBuilder.init_highlighter"
+      ],
+      "reference": "import os\nfrom types import SimpleNamespace\n\nfrom sphinx.builders import Builder\nfrom sphinx.builders.dirhtml import DirectoryHTMLBuilder\nfrom sphinx.builders.html import StandaloneHTMLBuilder, convert_html_js_files\nfrom sphinx.builders.html.builder_page_styles import page_stylesheets\n\n\ndef highlight_styles(pygments_style, theme_settings=None):\n    builder = object.__new__(StandaloneHTMLBuilder)\n    builder.config = SimpleNamespace(pygments_style=pygments_style)\n    if theme_settings is None:\n        builder.theme = None\n    else:\n        builder.theme = SimpleNamespace(\n            pygments_style_default=theme_settings.get('pygments_style_default'),\n            pygments_style_dark=theme_settings.get('pygments_style_dark'),\n        )\n    StandaloneHTMLBuilder.init_highlighter(builder)\n    light = builder.highlighter.formatter_args['style'].__name__\n    if builder.dark_highlighter is None:\n        return (light, None)\n    return (light, builder.dark_highlighter.formatter_args['style'].__name__)\n\n\ndef themed_stylesheets(builder_name, config_values, theme_settings=None):\n    builder = object.__new__(StandaloneHTMLBuilder)\n    builder.config = SimpleNamespace(pygments_style=config_values.get('pygments_style'))\n    stylesheets = None\n    builder.theme = None\n    if theme_settings is not None:\n        stylesheets = list(theme_settings.get('stylesheets', ()))\n        builder.theme = SimpleNamespace(\n            pygments_style_default=theme_settings.get('pygments_style_default'),\n            pygments_style_dark=theme_settings.get('pygments_style_dark'),\n        )\n    StandaloneHTMLBuilder.init_highlighter(builder)\n    dark = builder.dark_highlighter is not None\n    return page_stylesheets(builder_name, config_values, stylesheets, dark_mode=dark)\n\n\ndef page_scripts(builder_name, config_values, translations=False):\n    cls = DirectoryHTMLBuilder if builder_name == 'dirhtml' else StandaloneHTMLBuilder\n    builder = object.__new__(cls)\n    builder.name = builder_name\n    cfg = SimpleNamespace(html_js_files=[])\n    for key, value in config_values.items():\n        setattr(cfg, key, value)\n    builder.config = cfg\n    selected = Builder.get_builder_config(builder, 'js_files', 'html')\n    raw = SimpleNamespace(html_js_files=list(selected))\n    convert_html_js_files(None, raw)\n    normalised = [(f, dict(a)) for f, a in raw.html_js_files]\n    for option in (f'{builder_name}_js_files', 'html_js_files'):\n        if hasattr(cfg, option):\n            setattr(cfg, option, normalised)\n            break\n    builder._registry = SimpleNamespace(js_files=[])\n    catalogue = 'sphinx.js' if translations else ''\n    builder._get_translations_js = lambda: catalogue\n    StandaloneHTMLBuilder.init_js_files(builder)\n    ordered = sorted(builder._js_files, key=lambda js: js.priority)\n    return [(os.fspath(js.filename), int(js.priority)) for js in ordered]\n"
+    }
+  ]
+}

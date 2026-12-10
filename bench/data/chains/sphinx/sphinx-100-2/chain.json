@@ -1,0 +1,810 @@
+{
+  "chain_id": "sphinx-100-2",
+  "repo": "sphinx",
+  "sha": "479428338eb86b6fe2984ef22eee1f73269f9cb4",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sphinx._cli.routing",
+      "path": "sphinx/_cli/routing.py",
+      "goal": "Add a small dispatch layer to sphinx/_cli (sphinx._cli.routing) for wrapper scripts and tests that need to know what `sphinx <argv>` would do without running anything or writing to the terminal. Given argv and a command-name \u2192 module-path table, it should report whether the root CLI would run a subcommand (and with which arguments), print help, print the version, or reject the command. It should also list the subcommand descriptions the root help would show, reporting which modules could not provide one. Finally, it should give the one-line usage string of a subcommand's sub-parser built from a list of boolean flags.",
+      "functions": [
+        {
+          "name": "resolve_invocation",
+          "signature": "def resolve_invocation(argv: Sequence[str], commands: Mapping[str, str]) -> tuple[str, str | None, list[str]]",
+          "returns": "A 3-tuple (outcome: str, command: str | None, args: list[str]). outcome is one of 'run', 'help', 'version', 'unknown'. For 'run', command is the resolved name and args keeps the order of the remaining argv. For 'help' and 'version', command is None and args is []. For 'unknown', command is the rejected name exactly as the root CLI reports it, and args is [].",
+          "behavior": "Decides how the root `sphinx` CLI would handle argv if `commands` were its registered command table. Uses the root CLI's own rules for defaulting, case handling, where version/help flags are recognised, and their precedence. Nothing is written to the real stderr, the live command table is left unchanged afterwards, and SystemExit is never raised."
+        },
+        {
+          "name": "describe_subcommands",
+          "signature": "def describe_subcommands(commands: Mapping[str, str]) -> tuple[list[tuple[str, str]], list[str]]",
+          "returns": "A 2-tuple (described, failed). described is a list of (command_name: str, summary: str) tuples, with summary stripped of surrounding whitespace. failed is a list[str] of command names whose module provides no description. Both lists keep the order the root help uses to enumerate commands.",
+          "behavior": "Gives the per-command summaries the root help would list if `commands` were the registered table, cut down the same way the root help cuts them. Commands whose module provides no description go into `failed` instead of being printed. Nothing reaches the real stderr, and the live command table is left unchanged."
+        },
+        {
+          "name": "subcommand_usage",
+          "signature": "def subcommand_usage(command_name: str, flags: Sequence[str]) -> str",
+          "returns": "A single-line str: the sub-parser's usage text with all whitespace runs collapsed to single spaces and no trailing newline.",
+          "behavior": "Builds the sub-parser exactly as the root CLI builds one for `command_name` (name normalised as the root CLI normalises it), with an empty description. Its setup adds each flag as a store_true option, in the given order, dropping duplicates and the flags the sub-parser already defines for help. Returns that parser's usage line."
+        }
+      ],
+      "requirement": "Add a small dispatch layer to sphinx/_cli (sphinx._cli.routing) for wrapper scripts and tests that need to know what `sphinx <argv>` would do without running anything or writing to the terminal. Given argv and a command-name \u2192 module-path table, it should report whether the root CLI would run a subcommand (and with which arguments), print help, print the version, or reject the command. It should also list the subcommand descriptions the root help would show, reporting which modules could not provide one. Finally, it should give the one-line usage string of a subcommand's sub-parser built from a list of boolean flags.\n\nCreate the file `sphinx/_cli/routing.py`, importable as `sphinx._cli.routing`, with these functions:\n\n- `def resolve_invocation(argv: Sequence[str], commands: Mapping[str, str]) -> tuple[str, str | None, list[str]]`\n  Behavior: Decides how the root `sphinx` CLI would handle argv if `commands` were its registered command table. Uses the root CLI's own rules for defaulting, case handling, where version/help flags are recognised, and their precedence. Nothing is written to the real stderr, the live command table is left unchanged afterwards, and SystemExit is never raised.\n  Returns: A 3-tuple (outcome: str, command: str | None, args: list[str]). outcome is one of 'run', 'help', 'version', 'unknown'. For 'run', command is the resolved name and args keeps the order of the remaining argv. For 'help' and 'version', command is None and args is []. For 'unknown', command is the rejected name exactly as the root CLI reports it, and args is [].\n\n- `def describe_subcommands(commands: Mapping[str, str]) -> tuple[list[tuple[str, str]], list[str]]`\n  Behavior: Gives the per-command summaries the root help would list if `commands` were the registered table, cut down the same way the root help cuts them. Commands whose module provides no description go into `failed` instead of being printed. Nothing reaches the real stderr, and the live command table is left unchanged.\n  Returns: A 2-tuple (described, failed). described is a list of (command_name: str, summary: str) tuples, with summary stripped of surrounding whitespace. failed is a list[str] of command names whose module provides no description. Both lists keep the order the root help uses to enumerate commands.\n\n- `def subcommand_usage(command_name: str, flags: Sequence[str]) -> str`\n  Behavior: Builds the sub-parser exactly as the root CLI builds one for `command_name` (name normalised as the root CLI normalises it), with an empty description. Its setup adds each flag as a store_true option, in the given order, dropping duplicates and the flags the sub-parser already defines for help. Returns that parser's usage line.\n  Returns: A single-line str: the sub-parser's usage text with all whitespace runs collapsed to single spaces and no trailing newline.",
+      "targets": [
+        {
+          "name": "sphinx._cli._create_sub_parser",
+          "kind": "repo",
+          "callees": [
+            "argparse.ArgumentParser"
+          ]
+        },
+        {
+          "name": "sphinx._cli._load_subcommand_descriptions",
+          "kind": "repo",
+          "callees": [
+            "importlib.import_module"
+          ]
+        },
+        {
+          "name": "sphinx._cli._parse_command",
+          "kind": "repo",
+          "callees": [
+            "sphinx._cli._create_parser",
+            "sphinx._cli.util.colour.disable_colour",
+            "sphinx._cli.util.colour.enable_colour",
+            "sphinx._cli.util.colour.terminal_supports_colour",
+            "sphinx.locale.__",
+            "sys.stderr.write"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 1,
+          "end": 75,
+          "why": "The _COMMANDS module global is the name\u2192import-path table that every helper reads when it runs. _load_subcommand_descriptions prints failures to stderr instead of raising, and keeps only the first paragraph of each description (partition on a blank line)."
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 75,
+          "end": 200,
+          "why": "_RootArgumentParser and _create_parser: -h/-V are store_true with default=SUPPRESS, so the check is whether the key is present in the Namespace. COMMAND uses nargs=REMAINDER, so flags after the command name go to the subcommand. -v/-q/--silent are parsed and then thrown away."
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 200,
+          "end": 250,
+          "why": "_parse_command: an empty COMMAND defaults to 'help', and the name is lowercased. Version is checked first and also matches -V/--version inside the subcommand argv; help only matches root-level flags. Exit codes are SystemExit(0) and SystemExit(2), and stderr messages are 'sphinx <version>' and \"sphinx: '<name>' is not a sphinx command\"."
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 250,
+          "end": 300,
+          "why": "_load_subcommand turns a KeyError into ValueError and returns (description, set_up_parser, run). _create_sub_parser sets prog='sphinx <name>', allow_abbrev=False and RawDescriptionHelpFormatter, and returns whatever parser_setup returns, so setup must return the parser. run() shows the order these are chained in."
+        },
+        {
+          "path": "sphinx/_cli/util/colour.py",
+          "start": 1,
+          "end": 80,
+          "why": "terminal_supports_colour and enable/disable_colour: _parse_command switches colour globally depending on whether stderr is a TTY. That decides whether the captured help or version text has ANSI codes in it."
+        }
+      ],
+      "calls": [
+        {
+          "code": "resolve_invocation(['Build', '-b', 'html'], {'build': 'json'})  # -> ('run', 'build', ['-b', 'html'])",
+          "expected": "('run', 'build', ['-b', 'html'])"
+        },
+        {
+          "code": "resolve_invocation(['build', '-h'], {'build': 'json'})  # -> ('run', 'build', ['-h'])",
+          "expected": "('run', 'build', ['-h'])"
+        },
+        {
+          "code": "resolve_invocation(['build', '--version'], {'build': 'json'})  # -> ('version', None, [])",
+          "expected": "('version', None, [])"
+        },
+        {
+          "code": "resolve_invocation(['-h', '-V'], {'build': 'json'})  # -> ('version', None, [])",
+          "expected": "('version', None, [])"
+        },
+        {
+          "code": "resolve_invocation(['-q', 'build', 'src', 'out'], {'build': 'json'})  # -> ('run', 'build', ['src', 'out'])",
+          "expected": "('run', 'build', ['src', 'out'])"
+        },
+        {
+          "code": "describe_subcommands({'enc': 'json', 'tab': 'csv'})  # -> ([], ['enc', 'tab'])",
+          "expected": "([], ['enc', 'tab'])"
+        },
+        {
+          "code": "describe_subcommands({})  # -> ([], [])",
+          "expected": "([], [])"
+        },
+        {
+          "code": "subcommand_usage('Build', ['--fast', '--help', '--fast'])  # -> 'usage: sphinx build [-h] [--fast]'",
+          "expected": "'usage: sphinx build [-h] [--fast]'"
+        },
+        {
+          "code": "subcommand_usage('inspect', [])  # -> 'usage: sphinx inspect [-h]'",
+          "expected": "'usage: sphinx inspect [-h]'"
+        }
+      ],
+      "evidence": [
+        "sphinx._cli._load_subcommand_descriptions",
+        "sphinx._cli._load_subcommand",
+        "sphinx._cli._create_sub_parser",
+        "sphinx._cli._parse_command"
+      ],
+      "reference": "from __future__ import annotations\n\nimport ast\nimport contextlib\nimport io\nimport re\nfrom collections.abc import Mapping, Sequence\n\nimport sphinx._cli as _cli\nfrom sphinx._cli import (\n    _create_sub_parser,\n    _load_subcommand_descriptions,\n    _parse_command,\n)\n\n\ndef resolve_invocation(\n    argv: Sequence[str], commands: Mapping[str, str]\n) -> tuple[str, str | None, list[str]]:\n    saved = dict(_cli._COMMANDS)\n    _cli._COMMANDS.clear()\n    _cli._COMMANDS.update(commands)\n    buffer = io.StringIO()\n    try:\n        with contextlib.redirect_stderr(buffer):\n            name, rest = _parse_command(list(argv))\n    except SystemExit as exc:\n        text = buffer.getvalue()\n        if exc.code == 0:\n            # both --version and help exit 0; the version banner is 'sphinx X'\n            outcome = 'version' if text.startswith('sphinx ') else 'help'\n            return outcome, None, []\n        match = re.search(r\"sphinx: ('(?:[^'\\\\]|\\\\.)*'|\\\"(?:[^\\\"\\\\]|\\\\.)*\\\") is not a sphinx command\", text)\n        rejected = ast.literal_eval(match.group(1)) if match else None\n        return 'unknown', rejected, []\n    finally:\n        _cli._COMMANDS.clear()\n        _cli._COMMANDS.update(saved)\n    return 'run', name, list(rest)\n\n\ndef describe_subcommands(\n    commands: Mapping[str, str],\n) -> tuple[list[tuple[str, str]], list[str]]:\n    saved = dict(_cli._COMMANDS)\n    _cli._COMMANDS.clear()\n    _cli._COMMANDS.update(commands)\n    buffer = io.StringIO()\n    described: list[tuple[str, str]] = []\n    try:\n        with contextlib.redirect_stderr(buffer):\n            for name, summary in _load_subcommand_descriptions():\n                described.append((name, summary.strip()))\n    finally:\n        _cli._COMMANDS.clear()\n        _cli._COMMANDS.update(saved)\n    prefix = 'Failed to load the description for '\n    failed = [\n        line[len(prefix):].strip()\n        for line in buffer.getvalue().splitlines()\n        if line.startswith(prefix)\n    ]\n    return described, failed\n\n\ndef subcommand_usage(command_name: str, flags: Sequence[str]) -> str:\n    selected: list[str] = []\n    for flag in flags:\n        if flag in {'-h', '--help'} or flag in selected:\n            continue\n        selected.append(flag)\n\n    def set_up(parser):\n        for flag in selected:\n            parser.add_argument(flag, action='store_true')\n        return parser  # _create_sub_parser returns whatever setup returns\n\n    parser = _create_sub_parser(command_name.lower(), '', set_up)\n    return ' '.join(parser.format_usage().split())\n"
+    },
+    {
+      "index": 2,
+      "module": "sphinx._cli.invocation_probe",
+      "path": "sphinx/_cli/invocation_probe.py",
+      "goal": "Add a test-support module, sphinx._cli.invocation_probe, that runs the real root `sphinx` entry point against fake in-memory subcommand modules. Test authors give plain data, such as description texts or option flags, instead of writing real modules. It should report the help summaries the root CLI would list for a fake command table, the exit status the CLI returns for an argv against a fake subcommand, and the exit status of asking each fake command for its own help. Nothing may reach the real terminal. The live command table, sys.modules, sys.argv, the process locale and the console colour state must be the same afterwards as before.",
+      "functions": [
+        {
+          "name": "summarise_commands",
+          "signature": "def summarise_commands(descriptions: Mapping[str, str | None]) -> list[tuple[str, str | None]]",
+          "returns": "list of (command_name: str, summary: str | None) tuples, one per key of `descriptions`, in the order the root help enumerates commands",
+          "behavior": "Registers one temporary module per key. Its parser_description is the given text, and the attribute is absent when the value is None. Reports each command's summary trimmed and cut down the way the root help listing does it. A command whose module offers no description gets None instead of a summary."
+        },
+        {
+          "name": "exit_code",
+          "signature": "def exit_code(argv: Sequence[str], flags: Sequence[str]) -> int",
+          "returns": "int: the value the root CLI entry point returns",
+          "behavior": "Registers a single fake subcommand named 'probe'. Its parser adds each of `flags` (distinct, never -h/--help) as a store_true option, and its runner returns how many of them were set. Returns the root entry point's result for `argv`. An empty argv means literally no arguments, never the process's own command line."
+        },
+        {
+          "name": "help_exit_codes",
+          "signature": "def help_exit_codes(descriptions: Mapping[str, str | None]) -> dict[str, int]",
+          "returns": "dict mapping each key of `descriptions` (str) to an int exit status, keys in the mapping's insertion order",
+          "behavior": "Registers fake modules as summarise_commands does, except that every module also provides a parser setup that returns the parser unchanged and a runner that returns 0. For each command, it returns what the root entry point gives for `<command> --help`. Name handling, error trapping and description rendering are left entirely to the CLI."
+        }
+      ],
+      "requirement": "Add a test-support module, sphinx._cli.invocation_probe, that runs the real root `sphinx` entry point against fake in-memory subcommand modules. Test authors give plain data, such as description texts or option flags, instead of writing real modules. It should report the help summaries the root CLI would list for a fake command table, the exit status the CLI returns for an argv against a fake subcommand, and the exit status of asking each fake command for its own help. Nothing may reach the real terminal. The live command table, sys.modules, sys.argv, the process locale and the console colour state must be the same afterwards as before.\n\nCreate the file `sphinx/_cli/invocation_probe.py`, importable as `sphinx._cli.invocation_probe`, with these functions:\n\n- `def summarise_commands(descriptions: Mapping[str, str | None]) -> list[tuple[str, str | None]]`\n  Behavior: Registers one temporary module per key. Its parser_description is the given text, and the attribute is absent when the value is None. Reports each command's summary trimmed and cut down the way the root help listing does it. A command whose module offers no description gets None instead of a summary.\n  Returns: list of (command_name: str, summary: str | None) tuples, one per key of `descriptions`, in the order the root help enumerates commands\n\n- `def exit_code(argv: Sequence[str], flags: Sequence[str]) -> int`\n  Behavior: Registers a single fake subcommand named 'probe'. Its parser adds each of `flags` (distinct, never -h/--help) as a store_true option, and its runner returns how many of them were set. Returns the root entry point's result for `argv`. An empty argv means literally no arguments, never the process's own command line.\n  Returns: int: the value the root CLI entry point returns\n\n- `def help_exit_codes(descriptions: Mapping[str, str | None]) -> dict[str, int]`\n  Behavior: Registers fake modules as summarise_commands does, except that every module also provides a parser setup that returns the parser unchanged and a runner that returns 0. For each command, it returns what the root entry point gives for `<command> --help`. Name handling, error trapping and description rendering are left entirely to the CLI.\n  Returns: dict mapping each key of `descriptions` (str) to an int exit status, keys in the mapping's insertion order",
+      "targets": [
+        {
+          "name": "sphinx._cli.routing.describe_subcommands",
+          "kind": "self",
+          "callees": [
+            "contextlib.redirect_stderr",
+            "io.StringIO",
+            "sphinx._cli._COMMANDS.clear",
+            "sphinx._cli._COMMANDS.update",
+            "sphinx._cli._load_subcommand_descriptions"
+          ]
+        },
+        {
+          "name": "sphinx._cli.run",
+          "kind": "repo",
+          "callees": [
+            "locale.setlocale",
+            "sphinx._cli._create_sub_parser",
+            "sphinx._cli._load_subcommand",
+            "sphinx._cli._parse_command",
+            "sphinx.locale.init_console"
+          ]
+        },
+        {
+          "name": "sphinx._cli.util.colour.disable_colour",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx._cli.util.colour.enable_colour",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/_cli/routing.py",
+          "start": 40,
+          "end": 65,
+          "why": "describe_subcommands reports modules with no description only through a list of names scraped from the captured stderr. Their summaries are stripped, and both lists keep the table's iteration order."
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 55,
+          "end": 75,
+          "why": "_load_subcommand_descriptions imports each module path, keeps only the text before the first exact '\\n\\n', and prints a failure line to stderr instead of yielding when parser_description is missing."
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 185,
+          "end": 230,
+          "why": "_parse_command: an empty COMMAND becomes 'help' and the name is lowercased before the table lookup. -V/--version found anywhere in the subcommand argv wins over everything else, and the literal name 'help' is intercepted. Unknown names exit 2. It also toggles the global colour flag from terminal detection."
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 228,
+          "end": 240,
+          "why": "_load_subcommand reads parser_description, set_up_parser and run eagerly, so any missing attribute raises an error and run() turns it into exit code 2."
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 238,
+          "end": 270,
+          "why": "_create_sub_parser returns whatever the setup callable returns and uses RawDescriptionHelpFormatter (description still goes through %(prog)s interpolation). run() falls back to sys.argv[1:] when argv is empty, calls setlocale(LC_ALL, ''), turns SystemExit into its code and any other exception into 2."
+        },
+        {
+          "path": "sphinx/_cli/util/colour.py",
+          "start": 1,
+          "end": 60,
+          "why": "The colour state is a single module-global _COLOURING_DISABLED flag that only enable_colour and disable_colour change. terminal_supports_colour decides from FORCE_COLOR/NO_COLOR and stdout isatty, so running the CLI leaves this global changed unless it is restored."
+        }
+      ],
+      "calls": [
+        {
+          "code": "summarise_commands({'build': 'Build docs.\\n\\nLong text.', 'clean': None})  # -> [('build', 'Build docs.'), ('clean', None)]",
+          "expected": "[('build', 'Build docs.'), ('clean', None)]"
+        },
+        {
+          "code": "summarise_commands({'b': '  Two\\nlines\\n\\nmore', 'a': 'x'})  # -> [('b', 'Two\\nlines'), ('a', 'x')]",
+          "expected": "[('b', 'Two\\nlines'), ('a', 'x')]"
+        },
+        {
+          "code": "summarise_commands({'z': 'A\\n \\nB', 'e': '\\n\\nHidden'})  # -> [('z', 'A\\n \\nB'), ('e', '')]",
+          "expected": "[('z', 'A\\n \\nB'), ('e', '')]"
+        },
+        {
+          "code": "summarise_commands({})  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "exit_code(['probe', '-a'], ['-a', '-b'])  # -> 1",
+          "expected": "1"
+        },
+        {
+          "code": "exit_code(['PROBE', '-a', '-b', '-c'], ['-a', '-b', '-c'])  # -> 3",
+          "expected": "3"
+        },
+        {
+          "code": "exit_code([], ['-a'])  # -> 0",
+          "expected": "0"
+        },
+        {
+          "code": "exit_code(['probe', '-V', '-a'], ['-a'])  # -> 0",
+          "expected": "0"
+        },
+        {
+          "code": "exit_code(['probe', '--nope'], ['-a'])  # -> 2",
+          "expected": "2"
+        },
+        {
+          "code": "exit_code(['probe', '-h'], [])  # -> 0",
+          "expected": "0"
+        },
+        {
+          "code": "exit_code(['other', '-a'], ['-a'])  # -> 2",
+          "expected": "2"
+        },
+        {
+          "code": "exit_code(['-v', 'probe', '-a'], ['-a'])  # -> 1",
+          "expected": "1"
+        },
+        {
+          "code": "help_exit_codes({'build': 'Build.', 'Lint': 'Check.', 'clean': None})  # -> {'build': 0, 'Lint': 2, 'clean': 2}",
+          "expected": "{'build': 0, 'Lint': 2, 'clean': 2}"
+        },
+        {
+          "code": "help_exit_codes({'help': None, 'pct': '%(prog)s at 50%', 'ok': 'Run %(prog)s.'})  # -> {'help': 0, 'pct': 2, 'ok': 0}",
+          "expected": "{'help': 0, 'pct': 2, 'ok': 0}"
+        }
+      ],
+      "evidence": [
+        "sphinx._cli.routing.describe_subcommands",
+        "sphinx._cli._load_subcommand_descriptions",
+        "sphinx._cli._parse_command",
+        "sphinx._cli.run",
+        "sphinx._cli._create_sub_parser",
+        "sphinx._cli.util.colour.enable_colour"
+      ],
+      "reference": "from __future__ import annotations\n\nimport contextlib\nimport io\nimport locale\nimport sys\nimport types\nfrom collections.abc import Mapping, Sequence\n\nimport sphinx._cli as _cli\nfrom sphinx._cli import run\nfrom sphinx._cli.routing import describe_subcommands\nfrom sphinx._cli.util import colour\nfrom sphinx._cli.util.colour import disable_colour, enable_colour\n\n\ndef summarise_commands(\n    descriptions: Mapping[str, str | None],\n) -> list[tuple[str, str | None]]:\n    table: dict[str, str] = {}\n    previous: dict[str, types.ModuleType | None] = {}\n    for index, (name, text) in enumerate(descriptions.items()):\n        module_path = f'_sphinx_cli_summary_{index}'\n        module = types.ModuleType(module_path)\n        if text is not None:\n            module.parser_description = text\n        previous[module_path] = sys.modules.get(module_path)\n        sys.modules[module_path] = module\n        table[name] = module_path\n    try:\n        described, failed = describe_subcommands(table)\n    finally:\n        for module_path, old in previous.items():\n            if old is None:\n                sys.modules.pop(module_path, None)\n            else:\n                sys.modules[module_path] = old\n    summaries = dict(described)\n    missing = set(failed)\n    return [(name, None if name in missing else summaries[name]) for name in table]\n\n\ndef exit_code(argv: Sequence[str], flags: Sequence[str]) -> int:\n    def set_up_parser(parser):\n        for flag in flags:\n            parser.add_argument(flag, action='store_true')\n        return parser  # _create_sub_parser returns whatever setup returns\n\n    def runner(args):\n        return sum(1 for value in vars(args).values() if value is True)\n\n    module_path = '_sphinx_cli_probe'\n    module = types.ModuleType(module_path)\n    module.parser_description = 'Probe command.'\n    module.set_up_parser = set_up_parser\n    module.run = runner\n\n    saved_table = dict(_cli._COMMANDS)\n    saved_module = sys.modules.get(module_path)\n    saved_argv = sys.argv\n    saved_locale = locale.setlocale(locale.LC_ALL)\n    colour_was_disabled = colour._COLOURING_DISABLED\n    sys.modules[module_path] = module\n    _cli._COMMANDS.clear()\n    _cli._COMMANDS['probe'] = module_path\n    # run() falls back to sys.argv[1:] when given an empty argv\n    sys.argv = ['sphinx']\n    sink = io.StringIO()\n    try:\n        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):\n            code = run(*([list(argv)] if argv else []))\n    finally:\n        sys.argv = saved_argv\n        _cli._COMMANDS.clear()\n        _cli._COMMANDS.update(saved_table)\n        if saved_module is None:\n            sys.modules.pop(module_path, None)\n        else:\n            sys.modules[module_path] = saved_module\n        locale.setlocale(locale.LC_ALL, saved_locale)\n        # _parse_command toggles the global colour flag from terminal detection\n        if colour_was_disabled:\n            disable_colour()\n        else:\n            enable_colour()\n    return code\n\n\ndef help_exit_codes(descriptions: Mapping[str, str | None]) -> dict[str, int]:\n    def set_up_parser(parser):\n        return parser\n\n    def runner(args):\n        return 0\n\n    table: dict[str, str] = {}\n    previous: dict[str, types.ModuleType | None] = {}\n    for index, (name, text) in enumerate(descriptions.items()):\n        module_path = f'_sphinx_cli_help_{index}'\n        module = types.ModuleType(module_path)\n        if text is not None:\n            module.parser_description = text\n        module.set_up_parser = set_up_parser\n        module.run = runner\n        previous[module_path] = sys.modules.get(module_path)\n        sys.modules[module_path] = module\n        table[name] = module_path\n\n    saved_table = dict(_cli._COMMANDS)\n    saved_locale = locale.setlocale(locale.LC_ALL)\n    colour_was_disabled = colour._COLOURING_DISABLED\n    _cli._COMMANDS.clear()\n    _cli._COMMANDS.update(table)\n    results: dict[str, int] = {}\n    sink = io.StringIO()\n    try:\n        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):\n            for name in table:\n                results[name] = run([name, '--help'])\n    finally:\n        _cli._COMMANDS.clear()\n        _cli._COMMANDS.update(saved_table)\n        for module_path, old in previous.items():\n            if old is None:\n                sys.modules.pop(module_path, None)\n            else:\n                sys.modules[module_path] = old\n        locale.setlocale(locale.LC_ALL, saved_locale)\n        if colour_was_disabled:\n            disable_colour()\n        else:\n            enable_colour()\n    return results\n"
+    },
+    {
+      "index": 3,
+      "module": "sphinx._cli.subcommand_parity",
+      "path": "sphinx/_cli/subcommand_parity.py",
+      "goal": "Add a test-support module, sphinx._cli.subcommand_parity, that checks whether a subcommand's own sub-parser and the real root `sphinx` entry point agree on what an argv means. It should give the status you get by loading a fake subcommand and parsing its arguments directly, without going through the root CLI. It should list the argv cases where that direct status differs from the status the root entry point returns. For a command table, it should also report how each name fails to load as a subcommand next to what the root CLI returns for it. Nothing may reach the real terminal, and the live command table, sys.modules, the process locale and the console colour state must be the same afterwards as before.",
+      "functions": [
+        {
+          "name": "direct_status",
+          "signature": "def direct_status(argv: Sequence[str], flags: Sequence[str]) -> int",
+          "returns": "int: the fake runner's result, or the exit code the sub-parser stops with",
+          "behavior": "Registers the same fake 'probe' subcommand the package's existing exit-status probe registers (same flags, same runner). It resolves that subcommand through the package's subcommand loader and builds the sub-parser the way the root CLI does. Then it parses `argv` as the subcommand's own arguments and runs the runner, without involving the root parser."
+        },
+        {
+          "name": "entry_mismatches",
+          "signature": "def entry_mismatches(cases: Sequence[Sequence[str]], flags: Sequence[str]) -> list[tuple[int, int, int]]",
+          "returns": "list of (case_index: int, direct: int, via_root: int) tuples, ascending case_index, only for disagreeing cases",
+          "behavior": "For each case, compares direct_status(case, flags) with the status the package's existing probe reports for `probe` followed by the case's arguments through the real root entry point. Lists only the cases where the two values differ."
+        },
+        {
+          "name": "loader_failures",
+          "signature": "def loader_failures(commands: Mapping[str, str], names: Sequence[str]) -> list[tuple[str | None, int]]",
+          "returns": "list of (exception_class_name: str | None, root_status: int) tuples, one per entry of `names`, in the given order",
+          "behavior": "Temporarily makes `commands` the registered table. For each name, records the class name of the exception the package's subcommand loader raises for it, or None if it loads. It also records what the real root entry point returns for the one-element argv [name]. Name handling is left entirely to the repository."
+        }
+      ],
+      "requirement": "Add a test-support module, sphinx._cli.subcommand_parity, that checks whether a subcommand's own sub-parser and the real root `sphinx` entry point agree on what an argv means. It should give the status you get by loading a fake subcommand and parsing its arguments directly, without going through the root CLI. It should list the argv cases where that direct status differs from the status the root entry point returns. For a command table, it should also report how each name fails to load as a subcommand next to what the root CLI returns for it. Nothing may reach the real terminal, and the live command table, sys.modules, the process locale and the console colour state must be the same afterwards as before.\n\nCreate the file `sphinx/_cli/subcommand_parity.py`, importable as `sphinx._cli.subcommand_parity`, with these functions:\n\n- `def direct_status(argv: Sequence[str], flags: Sequence[str]) -> int`\n  Behavior: Registers the same fake 'probe' subcommand the package's existing exit-status probe registers (same flags, same runner). It resolves that subcommand through the package's subcommand loader and builds the sub-parser the way the root CLI does. Then it parses `argv` as the subcommand's own arguments and runs the runner, without involving the root parser.\n  Returns: int: the fake runner's result, or the exit code the sub-parser stops with\n\n- `def entry_mismatches(cases: Sequence[Sequence[str]], flags: Sequence[str]) -> list[tuple[int, int, int]]`\n  Behavior: For each case, compares direct_status(case, flags) with the status the package's existing probe reports for `probe` followed by the case's arguments through the real root entry point. Lists only the cases where the two values differ.\n  Returns: list of (case_index: int, direct: int, via_root: int) tuples, ascending case_index, only for disagreeing cases\n\n- `def loader_failures(commands: Mapping[str, str], names: Sequence[str]) -> list[tuple[str | None, int]]`\n  Behavior: Temporarily makes `commands` the registered table. For each name, records the class name of the exception the package's subcommand loader raises for it, or None if it loads. It also records what the real root entry point returns for the one-element argv [name]. Name handling is left entirely to the repository.\n  Returns: list of (exception_class_name: str | None, root_status: int) tuples, one per entry of `names`, in the given order",
+      "targets": [
+        {
+          "name": "sphinx._cli._create_sub_parser",
+          "kind": "repo",
+          "callees": [
+            "argparse.ArgumentParser"
+          ]
+        },
+        {
+          "name": "sphinx._cli._load_subcommand",
+          "kind": "repo",
+          "callees": [
+            "importlib.import_module"
+          ]
+        },
+        {
+          "name": "sphinx._cli.invocation_probe.exit_code",
+          "kind": "self",
+          "callees": [
+            "contextlib.redirect_stderr",
+            "contextlib.redirect_stdout",
+            "io.StringIO",
+            "locale.setlocale",
+            "sphinx._cli._COMMANDS.clear",
+            "sphinx._cli._COMMANDS.update",
+            "sphinx._cli.run",
+            "sphinx._cli.util.colour.disable_colour",
+            "sphinx._cli.util.colour.enable_colour",
+            "sys.modules.get",
+            "sys.modules.pop",
+            "types.ModuleType"
+          ]
+        },
+        {
+          "name": "sphinx._cli.run",
+          "kind": "repo",
+          "callees": [
+            "locale.setlocale",
+            "sphinx._cli._create_sub_parser",
+            "sphinx._cli._load_subcommand",
+            "sphinx._cli._parse_command",
+            "sphinx.locale.init_console"
+          ]
+        },
+        {
+          "name": "sphinx._cli.util.colour.disable_colour",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx._cli.util.colour.enable_colour",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/_cli/invocation_probe.py",
+          "start": 43,
+          "end": 89,
+          "why": "exit_code defines the fake 'probe' module contract (description, store_true flags, runner counting True values), suppresses output, and restores table/locale/colour state; it also maps empty argv to no arguments"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 230,
+          "end": 245,
+          "why": "_load_subcommand looks the name up verbatim in _COMMANDS without lowercasing, raises ValueError for unknown names, and lets import errors and missing-attribute errors propagate"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 245,
+          "end": 262,
+          "why": "_create_sub_parser sets prog 'sphinx <name>', allow_abbrev=False (no long-option abbreviations), and returns whatever the setup callable returns"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 262,
+          "end": 285,
+          "why": "run returns SystemExit.code as the status, maps any other exception (such as a failed subcommand load) to 2, and falls back to sys.argv when argv is empty"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 185,
+          "end": 230,
+          "why": "_parse_command lowercases the command name, defaults to 'help', treats -V/--version anywhere in the subcommand argv as version (exit 0) before help, sends 'help' to root help (exit 0), rejects unknown names with exit 2, and toggles the global colour flag"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 85,
+          "end": 185,
+          "why": "_RootArgumentParser.error writes the translated error and raises SystemExit(2); _create_parser adds -V/--version and -h/-?/--help with SUPPRESS defaults, so membership in args (not truthiness) decides them"
+        }
+      ],
+      "calls": [
+        {
+          "code": "direct_status([], ['--verbose'])  # 0",
+          "expected": "0"
+        },
+        {
+          "code": "direct_status(['--verbose', '-q'], ['--verbose', '-q'])  # 2",
+          "expected": "2"
+        },
+        {
+          "code": "direct_status(['--verb'], ['--verbose'])  # 2",
+          "expected": "2"
+        },
+        {
+          "code": "direct_status(['--help'], [])  # 0",
+          "expected": "0"
+        },
+        {
+          "code": "direct_status(['-V'], ['--fast'])  # 2",
+          "expected": "2"
+        },
+        {
+          "code": "direct_status(['-v', '--fast'], ['-v', '--fast'])  # 2",
+          "expected": "2"
+        },
+        {
+          "code": "entry_mismatches([['-V'], ['--help'], ['--fast'], []], ['--fast'])  # [(0, 2, 0)]",
+          "expected": "[(0, 2, 0)]"
+        },
+        {
+          "code": "entry_mismatches([['--version'], ['--version', '--fast']], ['--version', '--fast'])  # [(0, 1, 0), (1, 2, 0)]",
+          "expected": "[(0, 1, 0), (1, 2, 0)]"
+        },
+        {
+          "code": "entry_mismatches([['-V', '-h'], ['--verb']], ['--verbose'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "entry_mismatches([], ['--fast'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "loader_failures({'probe': 'json'}, ['probe', 'Probe', 'HELP', '-V'])  # [('AttributeError', 2), ('ValueError', 2), ('ValueError', 0), ('ValueError', 0)]",
+          "expected": "[('AttributeError', 2), ('ValueError', 2), ('ValueError', 0), ('ValueError', 0)]"
+        },
+        {
+          "code": "loader_failures({'x': '_sphinx_absent_module'}, ['x', 'y'])  # [('ModuleNotFoundError', 2), ('ValueError', 2)]",
+          "expected": "[('ModuleNotFoundError', 2), ('ValueError', 2)]"
+        }
+      ],
+      "evidence": [
+        "sphinx._cli.invocation_probe.exit_code",
+        "sphinx._cli.run",
+        "sphinx._cli._load_subcommand",
+        "sphinx._cli._create_sub_parser",
+        "sphinx._cli._RootArgumentParser.error"
+      ],
+      "reference": "from __future__ import annotations\n\nimport contextlib\nimport io\nimport locale\nimport sys\nimport types\nfrom collections.abc import Mapping, Sequence\n\nimport sphinx._cli as _cli\nfrom sphinx._cli import _create_sub_parser, _load_subcommand, run\nfrom sphinx._cli.invocation_probe import exit_code\nfrom sphinx._cli.util import colour\nfrom sphinx._cli.util.colour import disable_colour, enable_colour\n\n\ndef direct_status(argv: Sequence[str], flags: Sequence[str]) -> int:\n    def set_up_parser(parser):\n        for flag in flags:\n            parser.add_argument(flag, action='store_true')\n        return parser\n\n    def runner(args):\n        return sum(1 for value in vars(args).values() if value is True)\n\n    module_path = '_sphinx_cli_direct'\n    module = types.ModuleType(module_path)\n    module.parser_description = 'Probe command.'\n    module.set_up_parser = set_up_parser\n    module.run = runner\n\n    saved_table = dict(_cli._COMMANDS)\n    saved_module = sys.modules.get(module_path)\n    sys.modules[module_path] = module\n    _cli._COMMANDS.clear()\n    _cli._COMMANDS['probe'] = module_path\n    sink = io.StringIO()\n    try:\n        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):\n            description, set_up, run_fn = _load_subcommand('probe')\n            parser = _create_sub_parser('probe', description, set_up)\n            try:\n                return run_fn(parser.parse_args(list(argv)))\n            except SystemExit as exc:\n                return exc.code\n    finally:\n        _cli._COMMANDS.clear()\n        _cli._COMMANDS.update(saved_table)\n        if saved_module is None:\n            sys.modules.pop(module_path, None)\n        else:\n            sys.modules[module_path] = saved_module\n\n\ndef entry_mismatches(\n    cases: Sequence[Sequence[str]], flags: Sequence[str]\n) -> list[tuple[int, int, int]]:\n    mismatches: list[tuple[int, int, int]] = []\n    for index, case in enumerate(cases):\n        direct = direct_status(case, flags)\n        via_root = exit_code(['probe', *case], flags)\n        if direct != via_root:\n            mismatches.append((index, direct, via_root))\n    return mismatches\n\n\ndef loader_failures(\n    commands: Mapping[str, str], names: Sequence[str]\n) -> list[tuple[str | None, int]]:\n    saved_table = dict(_cli._COMMANDS)\n    saved_locale = locale.setlocale(locale.LC_ALL)\n    colour_was_disabled = colour._COLOURING_DISABLED\n    _cli._COMMANDS.clear()\n    _cli._COMMANDS.update(commands)\n    results: list[tuple[str | None, int]] = []\n    sink = io.StringIO()\n    try:\n        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):\n            for name in names:\n                try:\n                    _load_subcommand(name)\n                except Exception as exc:  # loader does not normalise names\n                    failure = type(exc).__name__\n                else:\n                    failure = None\n                results.append((failure, run([name])))\n    finally:\n        _cli._COMMANDS.clear()\n        _cli._COMMANDS.update(saved_table)\n        locale.setlocale(locale.LC_ALL, saved_locale)\n        if colour_was_disabled:\n            disable_colour()\n        else:\n            enable_colour()\n    return results\n"
+    },
+    {
+      "index": 4,
+      "module": "sphinx._cli.console_catalogs",
+      "path": "sphinx/_cli/console_catalogs.py",
+      "goal": "Add a test-support module, sphinx._cli.console_catalogs, for CLI tests that must not leak Sphinx's console message-catalog state. Every call to the root `sphinx` entry point sets up console translations again, so these tests keep changing the package's global translator registry. The module should report which registry entries a console initialisation creates for given catalogs, and whether initialising the same console catalog twice gives back the translator object from the first time. It should also give, for each argv, the fake 'probe' subcommand's status when its sub-parser is run directly next to the status from the root entry point. The translator registry, including every entry's object identity, must be the same afterwards as before.",
+      "functions": [
+        {
+          "name": "console_registry_keys",
+          "signature": "def console_registry_keys(catalogs: Sequence[str], locale_dir: str | None = None) -> list[tuple[str, str]]",
+          "returns": "list of 2-tuples of str: the translator-registry keys that did not exist before, sorted ascending, no duplicates",
+          "behavior": "Initialises each catalog for console use, in the given order, through the package's console initialiser with `locale_dir` passed as given. Reports every key that appeared in the package's translator registry, shaped the way the registry itself keys its entries. Afterwards the registry is restored in place, with the original objects."
+        },
+        {
+          "name": "translator_reuse",
+          "signature": "def translator_reuse(catalogs: Sequence[str], locale_dir: str | None = None) -> dict[str, tuple[bool, bool]]",
+          "returns": "dict mapping each distinct catalog (str) to a (has_translation: bool, reused: bool) tuple, keys in first-appearance order",
+          "behavior": "For each distinct catalog, runs the package's console initialiser twice in a row with the given locale_dir. Records the second call's translation-found flag and whether the second call returned the same translator object as the first (identity). Reuse is decided entirely by the package's own caching rules. The translator registry is restored in place afterwards."
+        },
+        {
+          "name": "guarded_statuses",
+          "signature": "def guarded_statuses(cases: Sequence[Sequence[str]], flags: Sequence[str]) -> list[tuple[int, int]]",
+          "returns": "list of (direct: int, via_root: int) tuples, one per case, in the order of `cases`",
+          "behavior": "For each case, pairs the package's existing direct sub-parser status for that argv with the status the package's existing exit-status probe reports for `probe` followed by the case. Every entry the root entry point's console setup writes into the translator registry is undone, so the registry holds exactly its original objects afterwards."
+        }
+      ],
+      "requirement": "Add a test-support module, sphinx._cli.console_catalogs, for CLI tests that must not leak Sphinx's console message-catalog state. Every call to the root `sphinx` entry point sets up console translations again, so these tests keep changing the package's global translator registry. The module should report which registry entries a console initialisation creates for given catalogs, and whether initialising the same console catalog twice gives back the translator object from the first time. It should also give, for each argv, the fake 'probe' subcommand's status when its sub-parser is run directly next to the status from the root entry point. The translator registry, including every entry's object identity, must be the same afterwards as before.\n\nCreate the file `sphinx/_cli/console_catalogs.py`, importable as `sphinx._cli.console_catalogs`, with these functions:\n\n- `def console_registry_keys(catalogs: Sequence[str], locale_dir: str | None = None) -> list[tuple[str, str]]`\n  Behavior: Initialises each catalog for console use, in the given order, through the package's console initialiser with `locale_dir` passed as given. Reports every key that appeared in the package's translator registry, shaped the way the registry itself keys its entries. Afterwards the registry is restored in place, with the original objects.\n  Returns: list of 2-tuples of str: the translator-registry keys that did not exist before, sorted ascending, no duplicates\n\n- `def translator_reuse(catalogs: Sequence[str], locale_dir: str | None = None) -> dict[str, tuple[bool, bool]]`\n  Behavior: For each distinct catalog, runs the package's console initialiser twice in a row with the given locale_dir. Records the second call's translation-found flag and whether the second call returned the same translator object as the first (identity). Reuse is decided entirely by the package's own caching rules. The translator registry is restored in place afterwards.\n  Returns: dict mapping each distinct catalog (str) to a (has_translation: bool, reused: bool) tuple, keys in first-appearance order\n\n- `def guarded_statuses(cases: Sequence[Sequence[str]], flags: Sequence[str]) -> list[tuple[int, int]]`\n  Behavior: For each case, pairs the package's existing direct sub-parser status for that argv with the status the package's existing exit-status probe reports for `probe` followed by the case. Every entry the root entry point's console setup writes into the translator registry is undone, so the registry holds exactly its original objects afterwards.\n  Returns: list of (direct: int, via_root: int) tuples, one per case, in the order of `cases`",
+      "targets": [
+        {
+          "name": "sphinx._cli.invocation_probe.exit_code",
+          "kind": "self",
+          "callees": [
+            "contextlib.redirect_stderr",
+            "contextlib.redirect_stdout",
+            "io.StringIO",
+            "locale.setlocale",
+            "sphinx._cli._COMMANDS.clear",
+            "sphinx._cli._COMMANDS.update",
+            "sphinx._cli.run",
+            "sphinx._cli.util.colour.disable_colour",
+            "sphinx._cli.util.colour.enable_colour",
+            "sys.modules.get",
+            "sys.modules.pop",
+            "types.ModuleType"
+          ]
+        },
+        {
+          "name": "sphinx._cli.subcommand_parity.direct_status",
+          "kind": "self",
+          "callees": [
+            "contextlib.redirect_stderr",
+            "contextlib.redirect_stdout",
+            "io.StringIO",
+            "sphinx._cli._COMMANDS.clear",
+            "sphinx._cli._COMMANDS.update",
+            "sphinx._cli._create_sub_parser",
+            "sphinx._cli._load_subcommand",
+            "sys.modules.get",
+            "sys.modules.pop",
+            "types.ModuleType"
+          ]
+        },
+        {
+          "name": "sphinx.locale.init_console",
+          "kind": "repo",
+          "callees": [
+            "locale.getlocale",
+            "sphinx.locale.init"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 155,
+          "end": 180,
+          "why": "init_console: defaults locale_dir to _LOCALE_DIR, gets the language from LC_MESSAGES (None on win32), and always registers under the 'console' namespace by calling init(..., 'console')"
+        },
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 95,
+          "end": 155,
+          "why": "init / translators: the registry is a module-level dict keyed (namespace, catalog), in that order. A cached bare NullTranslations is thrown away and replaced by a new object, while a real translator is reused and extended through add_fallback. has_translation is False only when it falls back to NullTranslations"
+        },
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 180,
+          "end": 235,
+          "why": "is_translator_registered / get_translator / get_translation: the console `__` helper reads the registry lazily through (namespace, catalog) lookups, so the registry has to be restored in place, not rebound"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 270,
+          "end": 295,
+          "why": "run: calls locale.setlocale and init_console() with defaults (writing ('console', 'sphinx')) on every call, before argv is parsed, and maps SystemExit to its code"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 180,
+          "end": 240,
+          "why": "_create_parser / _parse_command: the root COMMAND positional uses REMAINDER, so -V/--version after the subcommand name are still caught and exit 0, while --help after it goes to the sub-parser"
+        },
+        {
+          "path": "sphinx/_cli/__init__.py",
+          "start": 240,
+          "end": 270,
+          "why": "_create_sub_parser / _load_subcommand: the sub-parser keeps add_help but sets allow_abbrev=False, so abbreviated flags fail with status 2"
+        },
+        {
+          "path": "sphinx/_cli/subcommand_parity.py",
+          "start": 1,
+          "end": 60,
+          "why": "direct_status: registers the fake 'probe' module, returns the count of set store_true flags or the sub-parser's SystemExit code, and restores only _COMMANDS and sys.modules, not the translator registry"
+        },
+        {
+          "path": "sphinx/_cli/invocation_probe.py",
+          "start": 40,
+          "end": 95,
+          "why": "exit_code: runs the root entry point; restores the locale, argv, colour and command table, but not the translators init_console registers"
+        }
+      ],
+      "calls": [
+        {
+          "code": "console_registry_keys(['beta', 'alpha'], '/nonexistent-locale') == [('console', 'alpha'), ('console', 'beta')]",
+          "expected": "True"
+        },
+        {
+          "code": "console_registry_keys(['gamma', 'gamma'], '/nonexistent-locale') == [('console', 'gamma')]",
+          "expected": "True"
+        },
+        {
+          "code": "console_registry_keys([], None) == []",
+          "expected": "True"
+        },
+        {
+          "code": "console_registry_keys(['zz_probe_catalog'], None) == [('console', 'zz_probe_catalog')]",
+          "expected": "True"
+        },
+        {
+          "code": "translator_reuse(['beta', 'alpha', 'beta'], '/nonexistent-locale') == {'beta': (False, False), 'alpha': (False, False)}",
+          "expected": "True"
+        },
+        {
+          "code": "translator_reuse([], None) == {}",
+          "expected": "True"
+        },
+        {
+          "code": "guarded_statuses([[], ['--a'], ['--a', '--b']], ['--a', '--b']) == [(0, 0), (1, 1), (2, 2)]",
+          "expected": "True"
+        },
+        {
+          "code": "guarded_statuses([['-V'], ['--version'], ['--help']], ['--a']) == [(2, 0), (2, 0), (0, 0)]",
+          "expected": "True"
+        },
+        {
+          "code": "guarded_statuses([['--al'], ['--alpha', '--alpha'], ['extra']], ['--alpha']) == [(2, 2), (1, 1), (2, 2)]",
+          "expected": "True"
+        },
+        {
+          "code": "guarded_statuses([], ['--a']) == []",
+          "expected": "True"
+        },
+        {
+          "code": "(lambda m: (lambda before: guarded_statuses([['--a']], ['--a']) == [(1, 1)] and dict(m.translators) == before)(dict(m.translators)))(__import__('sphinx.locale', fromlist=['translators'])) == True",
+          "expected": "True"
+        },
+        {
+          "code": "(lambda m: (lambda before: console_registry_keys(['delta'], None) == [('console', 'delta')] and dict(m.translators) == before)(dict(m.translators)))(__import__('sphinx.locale', fromlist=['translators'])) == True",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx._cli.subcommand_parity.direct_status",
+        "sphinx._cli._load_subcommand",
+        "sphinx._cli._create_sub_parser",
+        "sphinx._cli.run",
+        "sphinx._cli._parse_command",
+        "sphinx.locale.init_console"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Sequence\n\nimport sphinx.locale as _locale\nfrom sphinx._cli.invocation_probe import exit_code\nfrom sphinx._cli.subcommand_parity import direct_status\nfrom sphinx.locale import init_console\n\n\ndef console_registry_keys(\n    catalogs: Sequence[str], locale_dir: str | None = None\n) -> list[tuple[str, str]]:\n    saved = dict(_locale.translators)\n    try:\n        for catalog in catalogs:\n            # init() stores under (namespace, catalog); console namespace is 'console'\n            init_console(locale_dir, catalog)\n        added = {key for key in _locale.translators if key not in saved}\n    finally:\n        _locale.translators.clear()\n        _locale.translators.update(saved)\n    return sorted(added)\n\n\ndef translator_reuse(\n    catalogs: Sequence[str], locale_dir: str | None = None\n) -> dict[str, tuple[bool, bool]]:\n    saved = dict(_locale.translators)\n    results: dict[str, tuple[bool, bool]] = {}\n    try:\n        for catalog in catalogs:\n            if catalog in results:\n                continue\n            first, _first_found = init_console(locale_dir, catalog)\n            # init() discards a cached bare NullTranslations and builds a fresh one\n            second, found = init_console(locale_dir, catalog)\n            results[catalog] = (bool(found), second is first)\n    finally:\n        _locale.translators.clear()\n        _locale.translators.update(saved)\n    return results\n\n\ndef guarded_statuses(\n    cases: Sequence[Sequence[str]], flags: Sequence[str]\n) -> list[tuple[int, int]]:\n    saved = dict(_locale.translators)\n    statuses: list[tuple[int, int]] = []\n    try:\n        for case in cases:\n            direct = direct_status(list(case), flags)\n            # run() calls init_console(), rewriting the ('console', 'sphinx') entry\n            via_root = exit_code(['probe', *case], flags)\n            statuses.append((direct, via_root))\n    finally:\n        _locale.translators.clear()\n        _locale.translators.update(saved)\n    return statuses\n"
+    },
+    {
+      "index": 5,
+      "module": "sphinx._cli.lazy_messages",
+      "path": "sphinx/_cli/lazy_messages.py",
+      "goal": "Add a test-support module, sphinx._cli.lazy_messages, for CLI tests that check messages built before their translators exist. Given a catalog, namespace and message, it should report whether the package's translation getter returns a deferred (lazy) message and, if so, give that message's serialised state. It should also say which serialised lazy messages would still have no translator after console initialisation of some catalogs, and how initialisation treats translators that tests registered beforehand. Every function must run against a temporarily empty translator registry. Afterwards the original registry must be back in place, holding the original objects.",
+      "functions": [
+        {
+          "name": "deferred_state",
+          "signature": "def deferred_state(message: str, catalog: str, namespace: str, initialised: Sequence[str]) -> tuple[str, str, str] | None",
+          "returns": "None when the getter returns a plain str; otherwise a 3-tuple of str exactly as the package's lazy message serialises its own state",
+          "behavior": "Starting from an empty registry, it registers a translator in the console namespace for each catalog in `initialised`, searching no locale directories. Then it asks the package's translation getter for (catalog, namespace) to translate `message`. If the result is a lazy message, it returns that message's pickled state."
+        },
+        {
+          "name": "unresolved_messages",
+          "signature": "def unresolved_messages(states: Sequence[tuple[str, str, str]], catalogs: Sequence[str], locale_dir: str | None = None) -> list[int]",
+          "returns": "list[int] of indices into `states`, ascending, no duplicates",
+          "behavior": "Each entry of `states` is a lazy message's pickled state, in the package's own format. Starting from an empty registry, it finds the registry entries that console initialisation of `catalogs` (with `locale_dir`) would create, using the package's existing key reporter. It lists the states whose translator lookup key is not among those entries."
+        },
+        {
+          "name": "seeded_namespaces",
+          "signature": "def seeded_namespaces(catalog: str, namespaces: Sequence[str], seeds: Mapping[str, bool]) -> dict[str, tuple[bool, bool]]",
+          "returns": "dict mapping each distinct entry of `namespaces` (str), in first-appearance order, to a (has_translation: bool, kept_seed: bool) tuple",
+          "behavior": "Starting from an empty registry, it pre-registers one stub translator per `seeds` namespace for `catalog`. True means an instance of a NullTranslations subclass, False means a bare NullTranslations. Then it runs the package's initialiser once per distinct namespace, with no locale directories and no language. It records the found flag and whether the stub object survived (identity check)."
+        }
+      ],
+      "requirement": "Add a test-support module, sphinx._cli.lazy_messages, for CLI tests that check messages built before their translators exist. Given a catalog, namespace and message, it should report whether the package's translation getter returns a deferred (lazy) message and, if so, give that message's serialised state. It should also say which serialised lazy messages would still have no translator after console initialisation of some catalogs, and how initialisation treats translators that tests registered beforehand. Every function must run against a temporarily empty translator registry. Afterwards the original registry must be back in place, holding the original objects.\n\nCreate the file `sphinx/_cli/lazy_messages.py`, importable as `sphinx._cli.lazy_messages`, with these functions:\n\n- `def deferred_state(message: str, catalog: str, namespace: str, initialised: Sequence[str]) -> tuple[str, str, str] | None`\n  Behavior: Starting from an empty registry, it registers a translator in the console namespace for each catalog in `initialised`, searching no locale directories. Then it asks the package's translation getter for (catalog, namespace) to translate `message`. If the result is a lazy message, it returns that message's pickled state.\n  Returns: None when the getter returns a plain str; otherwise a 3-tuple of str exactly as the package's lazy message serialises its own state\n\n- `def unresolved_messages(states: Sequence[tuple[str, str, str]], catalogs: Sequence[str], locale_dir: str | None = None) -> list[int]`\n  Behavior: Each entry of `states` is a lazy message's pickled state, in the package's own format. Starting from an empty registry, it finds the registry entries that console initialisation of `catalogs` (with `locale_dir`) would create, using the package's existing key reporter. It lists the states whose translator lookup key is not among those entries.\n  Returns: list[int] of indices into `states`, ascending, no duplicates\n\n- `def seeded_namespaces(catalog: str, namespaces: Sequence[str], seeds: Mapping[str, bool]) -> dict[str, tuple[bool, bool]]`\n  Behavior: Starting from an empty registry, it pre-registers one stub translator per `seeds` namespace for `catalog`. True means an instance of a NullTranslations subclass, False means a bare NullTranslations. Then it runs the package's initialiser once per distinct namespace, with no locale directories and no language. It records the found flag and whether the stub object survived (identity check).\n  Returns: dict mapping each distinct entry of `namespaces` (str), in first-appearance order, to a (has_translation: bool, kept_seed: bool) tuple",
+      "targets": [
+        {
+          "name": "sphinx._cli.console_catalogs.console_registry_keys",
+          "kind": "self",
+          "callees": [
+            "sphinx.locale.init_console",
+            "sphinx.locale.translators.clear",
+            "sphinx.locale.translators.update"
+          ]
+        },
+        {
+          "name": "sphinx.locale.get_translation",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale._TranslationProxy",
+            "sphinx.locale.get_translator",
+            "sphinx.locale.is_translator_registered"
+          ]
+        },
+        {
+          "name": "sphinx.locale.init",
+          "kind": "repo",
+          "callees": [
+            "gettext.NullTranslations",
+            "gettext.translation"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 1,
+          "end": 105,
+          "why": "_TranslationProxy: __getstate__ serialises as (catalogue, namespace, message), which is the reverse of the registry's (namespace, catalog) key; __str__ looks translators up by that flipped key"
+        },
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 105,
+          "end": 160,
+          "why": "translators is a dict keyed (namespace, catalog); init() drops a cached translator only when its class is exactly NullTranslations (subclasses are kept and reported as has_translation=True) and always writes the entry back"
+        },
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 160,
+          "end": 190,
+          "why": "init_console: None locale_dir means _LOCALE_DIR, language comes from the process locale, and it always delegates to init() under the 'console' namespace"
+        },
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 190,
+          "end": 240,
+          "why": "get_translation/is_translator_registered: a lazy _TranslationProxy is returned only when (namespace, catalog) is not registered, otherwise a plain gettext str"
+        },
+        {
+          "path": "sphinx/_cli/console_catalogs.py",
+          "start": 1,
+          "end": 30,
+          "why": "console_registry_keys reports only keys absent from the registry before the call, sorted as (namespace, catalog), and restores the registry in place"
+        }
+      ],
+      "calls": [
+        {
+          "code": "deferred_state('Done', 'sphinx', 'console', []) == ('sphinx', 'console', 'Done')",
+          "expected": "True"
+        },
+        {
+          "code": "deferred_state('Done', 'sphinx', 'console', ['sphinx']) is None",
+          "expected": "True"
+        },
+        {
+          "code": "deferred_state('Done', 'sphinx', 'general', ['sphinx']) == ('sphinx', 'general', 'Done')",
+          "expected": "True"
+        },
+        {
+          "code": "deferred_state('', 'ext', 'console', ['sphinx']) == ('ext', 'console', '')",
+          "expected": "True"
+        },
+        {
+          "code": "unresolved_messages([('sphinx', 'console', 'a'), ('sphinx', 'general', 'b'), ('ext', 'console', 'c')], ['sphinx']) == [1, 2]",
+          "expected": "True"
+        },
+        {
+          "code": "unresolved_messages([('console', 'sphinx', 'a')], ['sphinx']) == [0]",
+          "expected": "True"
+        },
+        {
+          "code": "unresolved_messages([], ['sphinx']) == []",
+          "expected": "True"
+        },
+        {
+          "code": "unresolved_messages([('ext', 'console', 'x'), ('sphinx', 'console', 'y')], ['ext', 'sphinx'], '/nonexistent') == []",
+          "expected": "True"
+        },
+        {
+          "code": "seeded_namespaces('sphinx', ['general', 'console'], {'console': True}) == {'general': (False, False), 'console': (True, True)}",
+          "expected": "True"
+        },
+        {
+          "code": "seeded_namespaces('sphinx', ['console'], {'console': False}) == {'console': (False, False)}",
+          "expected": "True"
+        },
+        {
+          "code": "seeded_namespaces('ext', ['general', 'general', 'console'], {}) == {'general': (False, False), 'console': (False, False)}",
+          "expected": "True"
+        },
+        {
+          "code": "seeded_namespaces('sphinx', ['console'], {'general': True}) == {'console': (False, False)}",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx._cli.console_catalogs.console_registry_keys",
+        "sphinx.locale.init_console",
+        "sphinx.locale.init",
+        "sphinx.locale._TranslationProxy.__getstate__"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Mapping, Sequence\nfrom gettext import NullTranslations\n\nimport sphinx.locale as _locale\nfrom sphinx._cli.console_catalogs import console_registry_keys\nfrom sphinx.locale import _TranslationProxy, get_translation, init\n\n\ndef deferred_state(\n    message: str, catalog: str, namespace: str, initialised: Sequence[str]\n) -> tuple[str, str, str] | None:\n    saved = dict(_locale.translators)\n    _locale.translators.clear()\n    try:\n        for name in initialised:\n            # registry keys are (namespace, catalog)\n            init([], None, name, 'console')\n        result = get_translation(catalog, namespace)(message)\n        if isinstance(result, _TranslationProxy):\n            # pickled state is (catalogue, namespace, message)\n            return tuple(result.__getstate__())\n        return None\n    finally:\n        _locale.translators.clear()\n        _locale.translators.update(saved)\n\n\ndef unresolved_messages(\n    states: Sequence[tuple[str, str, str]],\n    catalogs: Sequence[str],\n    locale_dir: str | None = None,\n) -> list[int]:\n    saved = dict(_locale.translators)\n    _locale.translators.clear()\n    try:\n        created = set(console_registry_keys(catalogs, locale_dir))\n    finally:\n        _locale.translators.clear()\n        _locale.translators.update(saved)\n    missing: list[int] = []\n    for index, (catalogue, namespace, _message) in enumerate(states):\n        # state order is flipped relative to the registry key\n        if (namespace, catalogue) not in created:\n            missing.append(index)\n    return missing\n\n\ndef seeded_namespaces(\n    catalog: str, namespaces: Sequence[str], seeds: Mapping[str, bool]\n) -> dict[str, tuple[bool, bool]]:\n    class _Stub(NullTranslations):\n        pass\n\n    saved = dict(_locale.translators)\n    _locale.translators.clear()\n    results: dict[str, tuple[bool, bool]] = {}\n    try:\n        stubs: dict[str, NullTranslations] = {}\n        for namespace, custom in seeds.items():\n            stub = _Stub() if custom else NullTranslations()\n            stubs[namespace] = stub\n            _locale.translators[namespace, catalog] = stub\n        for namespace in namespaces:\n            if namespace in results:\n                continue\n            # init() discards an exact NullTranslations but keeps subclasses\n            translator, found = init([], None, catalog, namespace)\n            results[namespace] = (bool(found), translator is stubs.get(namespace))\n    finally:\n        _locale.translators.clear()\n        _locale.translators.update(saved)\n    return results\n"
+    }
+  ]
+}

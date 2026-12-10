@@ -1,0 +1,772 @@
+{
+  "chain_id": "sympy-100-2",
+  "repo": "sympy",
+  "sha": "fe935ceb303891d1f8bea4c03b19fd9ec9464b02",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sympy.printing.mathml_matrix_audit",
+      "path": "sympy/printing/mathml_matrix_audit.py",
+      "goal": "We need a small check for MathML matrix export, run before matrix output is sent to downstream renderers. It should read a matrix's content-MathML back as a grid of cell labels, check that a matrix and its transpose round-trip consistently through content markup (empty shapes included), and describe the presentation markup sympy produces for a transposed matrix expression, so we can tell when the base gets wrapped in brackets.",
+      "functions": [
+        {
+          "name": "content_matrix_cells",
+          "signature": "content_matrix_cells(matrix) -> list",
+          "returns": "list of lists of str: one inner list per row element that sympy's content MathML emits, in emission order. Each cell is 'tag:text' when the element contains only a text node, otherwise just the tag name.",
+          "behavior": "Renders the matrix with the package's default (content) MathML export, parses the result, and labels each child of each row element. Tags and number/identifier text are exactly what the content printer emits for each entry. A shape with zero rows or zero columns gives whatever row structure the printer emits for it."
+        },
+        {
+          "name": "transpose_rows_agree",
+          "signature": "transpose_rows_agree(matrix) -> tuple",
+          "returns": "tuple (int, int, bool): number of row elements in the content markup of the matrix, number in the content markup of its transpose, and whether the transpose's cell labels equal the original's labels read column by column.",
+          "behavior": "Renders the matrix and matrix.T as content MathML and parses both. Rebuilds the original's columns from its row elements, using matrix.cols when there are no rows, and compares them to the transpose's row elements. Labels are built the same way as in content_matrix_cells."
+        },
+        {
+          "name": "transpose_markup_shape",
+          "signature": "transpose_markup_shape(arg) -> tuple",
+          "returns": "tuple (str, str, int): tag of the superscript base element, text of the superscript marker element, and the number of child nodes in the base element.",
+          "behavior": "Wraps arg in an unevaluated sympy Transpose, renders it as presentation MathML, parses the root element, and reports its base and superscript children. Whether the base is wrapped in brackets follows the presentation printer's own rule for transposes."
+        }
+      ],
+      "requirement": "We need a small check for MathML matrix export, run before matrix output is sent to downstream renderers. It should read a matrix's content-MathML back as a grid of cell labels, check that a matrix and its transpose round-trip consistently through content markup (empty shapes included), and describe the presentation markup sympy produces for a transposed matrix expression, so we can tell when the base gets wrapped in brackets.\n\nCreate the file `sympy/printing/mathml_matrix_audit.py`, importable as `sympy.printing.mathml_matrix_audit`, with these functions:\n\n- `content_matrix_cells(matrix) -> list`\n  Behavior: Renders the matrix with the package's default (content) MathML export, parses the result, and labels each child of each row element. Tags and number/identifier text are exactly what the content printer emits for each entry. A shape with zero rows or zero columns gives whatever row structure the printer emits for it.\n  Returns: list of lists of str: one inner list per row element that sympy's content MathML emits, in emission order. Each cell is 'tag:text' when the element contains only a text node, otherwise just the tag name.\n\n- `transpose_rows_agree(matrix) -> tuple`\n  Behavior: Renders the matrix and matrix.T as content MathML and parses both. Rebuilds the original's columns from its row elements, using matrix.cols when there are no rows, and compares them to the transpose's row elements. Labels are built the same way as in content_matrix_cells.\n  Returns: tuple (int, int, bool): number of row elements in the content markup of the matrix, number in the content markup of its transpose, and whether the transpose's cell labels equal the original's labels read column by column.\n\n- `transpose_markup_shape(arg) -> tuple`\n  Behavior: Wraps arg in an unevaluated sympy Transpose, renders it as presentation MathML, parses the root element, and reports its base and superscript children. Whether the base is wrapped in brackets follows the presentation printer's own rule for transposes.\n  Returns: tuple (str, str, int): tag of the superscript base element, text of the superscript marker element, and the number of child nodes in the base element.",
+      "targets": [
+        {
+          "name": "sympy.printing.mathml.mathml",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.mathml.MathMLContentPrinter",
+            "sympy.printing.mathml.MathMLPresentationPrinter",
+            "sympy.printing.mathml.MathMLPrinterBase.doprint"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 20,
+          "end": 80,
+          "why": "MathMLPrinterBase.doprint calls toxml() on a bare element with no XML declaration and ASCII char-ref encoding, so the output parses directly as a single root element (line numbers approximate)"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 120,
+          "end": 175,
+          "why": "mathml_tag walks the class MRO through a translate table, which is why Zero and negative Integers become cn and Symbol becomes ci (line numbers approximate)"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 175,
+          "end": 300,
+          "why": "Content-printer _print_Mul/_print_Add/_print_Integer: negative products are wrapped as apply(minus, ...), integers are emitted as cn with str(p) text, so compound entries are apply nodes, not leaves (line numbers approximate)"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 380,
+          "end": 400,
+          "why": "Content _print_MatrixBase emits one matrixrow per m.rows in row-major order and no rows at all for 0-row shapes, so the column count must come from matrix.cols (line numbers approximate)"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 1700,
+          "end": 1725,
+          "why": "Presentation _print_Transpose leaves a bare MatrixSymbol base unwrapped but wraps any other arg in mrow(_l_paren, body, _r_paren) with an mo 'T' superscript (line numbers approximate)"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 600,
+          "end": 640,
+          "why": "Presentation _l_paren/_r_paren each return a single mo node, so the wrapped base mrow has exactly three children (line numbers approximate)"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 2100,
+          "end": 2125,
+          "why": "mathml() sends every printer value other than 'presentation' to the content printer, so content is the default (line numbers approximate)"
+        },
+        {
+          "path": "sympy/matrices/expressions/transpose.py",
+          "start": 1,
+          "end": 60,
+          "why": "Transpose(arg) stays unevaluated until doit(), so a transpose of a transpose or of a MatMul reaches the printer as-is, unlike .T which evaluates"
+        }
+      ],
+      "calls": [
+        {
+          "code": "content_matrix_cells(sympy.Matrix([[1, 2], [3, 4]]))  # [['cn:1', 'cn:2'], ['cn:3', 'cn:4']]",
+          "expected": "[['cn:1', 'cn:2'], ['cn:3', 'cn:4']]"
+        },
+        {
+          "code": "content_matrix_cells(sympy.Matrix([[sympy.Symbol('x'), 0], [-3, sympy.Symbol('x') + 1]]))  # [['ci:x', 'cn:0'], ['cn:-3', 'apply']]",
+          "expected": "[['ci:x', 'cn:0'], ['cn:-3', 'apply']]"
+        },
+        {
+          "code": "content_matrix_cells(sympy.Matrix([[1, 2, 3]]).T)  # [['cn:1'], ['cn:2'], ['cn:3']]",
+          "expected": "[['cn:1'], ['cn:2'], ['cn:3']]"
+        },
+        {
+          "code": "content_matrix_cells(sympy.zeros(0, 3))  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "content_matrix_cells(sympy.zeros(3, 0))  # [[], [], []]",
+          "expected": "[[], [], []]"
+        },
+        {
+          "code": "content_matrix_cells(sympy.Matrix([[-sympy.Symbol('x')]]))  # [['apply']]",
+          "expected": "[['apply']]"
+        },
+        {
+          "code": "transpose_rows_agree(sympy.Matrix([[1, 2, 3], [4, 5, 6]]))  # (2, 3, True)",
+          "expected": "(2, 3, True)"
+        },
+        {
+          "code": "transpose_rows_agree(sympy.zeros(0, 3))  # (0, 3, True)",
+          "expected": "(0, 3, True)"
+        },
+        {
+          "code": "transpose_rows_agree(sympy.Matrix([[sympy.Symbol('x'), 1]]))  # (1, 2, True)",
+          "expected": "(1, 2, True)"
+        },
+        {
+          "code": "transpose_markup_shape(sympy.MatrixSymbol('A', 2, 2))  # ('mi', 'T', 1)",
+          "expected": "('mi', 'T', 1)"
+        },
+        {
+          "code": "transpose_markup_shape(sympy.Transpose(sympy.MatrixSymbol('A', 2, 2)))  # ('mrow', 'T', 3)",
+          "expected": "('mrow', 'T', 3)"
+        },
+        {
+          "code": "transpose_markup_shape(sympy.ImmutableMatrix([[1, 2]]))  # ('mrow', 'T', 3)",
+          "expected": "('mrow', 'T', 3)"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.mathml.MathMLPresentationPrinter._print_Transpose",
+        "sympy.printing.mathml.MathMLPrinterBase.doprint",
+        "sympy.printing.mathml.mathml",
+        "sympy.printing.mathml.MathMLContentPrinter._print_MatrixBase"
+      ],
+      "reference": "from xml.dom import minidom\n\nimport sympy\nfrom sympy.printing.mathml import mathml\nfrom sympy.matrices.expressions.transpose import Transpose\n\n\ndef content_matrix_cells(matrix):\n    root = minidom.parseString(mathml(matrix)).documentElement\n    if root.tagName != 'matrix':\n        raise ValueError('content markup is not a matrix: %s' % root.tagName)\n    grid = []\n    for row in root.childNodes:\n        if row.nodeType != row.ELEMENT_NODE or row.tagName != 'matrixrow':\n            continue\n        cells = []\n        for cell in row.childNodes:\n            if cell.nodeType != cell.ELEMENT_NODE:\n                continue\n            kids = cell.childNodes\n            if len(kids) == 1 and kids[0].nodeType == kids[0].TEXT_NODE:\n                cells.append('%s:%s' % (cell.tagName, kids[0].data))\n            else:\n                cells.append(cell.tagName)\n        grid.append(cells)\n    return grid\n\n\ndef transpose_rows_agree(matrix):\n    grids = []\n    for m in (matrix, matrix.T):\n        root = minidom.parseString(mathml(m, printer='content')).documentElement\n        grid = []\n        for row in root.getElementsByTagName('matrixrow'):\n            labels = []\n            for cell in row.childNodes:\n                if cell.nodeType != cell.ELEMENT_NODE:\n                    continue\n                kids = cell.childNodes\n                if len(kids) == 1 and kids[0].nodeType == kids[0].TEXT_NODE:\n                    labels.append('%s:%s' % (cell.tagName, kids[0].data))\n                else:\n                    labels.append(cell.tagName)\n            grid.append(labels)\n        grids.append(grid)\n    original, transposed = grids\n    columns = [[original[i][j] for i in range(len(original))] for j in range(matrix.cols)]\n    return (len(original), len(transposed), columns == transposed)\n\n\ndef transpose_markup_shape(arg):\n    expr = Transpose(arg)\n    root = minidom.parseString(mathml(expr, printer='presentation')).documentElement\n    if root.tagName != 'msup':\n        raise ValueError('unexpected transpose markup: %s' % root.tagName)\n    parts = [n for n in root.childNodes if n.nodeType == n.ELEMENT_NODE]\n    if len(parts) != 2:\n        raise ValueError('msup must have base and superscript')\n    base, marker = parts\n    marker_text = ''.join(n.data for n in marker.childNodes if n.nodeType == n.TEXT_NODE)\n    return (base.tagName, marker_text, len(base.childNodes))\n"
+    },
+    {
+      "index": 2,
+      "module": "sympy.printing.mathml_entry_audit",
+      "path": "sympy/printing/mathml_entry_audit.py",
+      "goal": "Before matrices go to our MathML renderer, we want to check them entry by entry against what sympy's content printer actually emits. Decode every matrix cell's content markup back into an exact (numerator, denominator) pair when it encodes a rational. List the cells where the tag the printer reports for an entry differs from the element or operator it really writes. Also count the distinct cell kinds in the markup, so the renderer can tell which content operators it has to support.",
+      "functions": [
+        {
+          "name": "fraction_grid",
+          "signature": "fraction_grid(matrix) -> list",
+          "returns": "list of lists: one inner list per row element emitted by the content printer's matrix printing, in emission order; each cell is a tuple (int, int) of numerator and denominator, or None",
+          "behavior": "Prints the matrix through a fresh content printer's matrix printing and decodes each cell's markup into the exact rational it encodes, with sign and integer handling as the printer writes them. Any cell whose markup is not purely integer number elements (symbols, constants, symbolic quotients) becomes None. Shapes with zero rows or columns follow the printer's row structure."
+        },
+        {
+          "name": "tag_mismatches",
+          "signature": "tag_mismatches(matrix) -> list",
+          "returns": "list of tuples (int, int, str, str): (row, column, declared tag, emitted tag), in row-major emission order; only mismatching cells are included",
+          "behavior": "For every matrix entry, compares the tag the content printer reports for that entry with what it actually emits. The emitted tag is the element's own tag, or for an 'apply' element its operator child's tag. Cells where the two agree are left out."
+        },
+        {
+          "name": "operator_census",
+          "signature": "operator_census(matrix) -> list",
+          "returns": "list of tuples (str, int): (label, occurrence count), ordered by first appearance in the package's content-markup cell order",
+          "behavior": "Counts the cell labels the existing content-markup cell reader produces for the matrix. A cell labelled just 'apply' is refined to 'apply:<operator tag>', using the first child element the content printer writes for that entry. Every other label is kept exactly as the existing reader gives it."
+        }
+      ],
+      "requirement": "Before matrices go to our MathML renderer, we want to check them entry by entry against what sympy's content printer actually emits. Decode every matrix cell's content markup back into an exact (numerator, denominator) pair when it encodes a rational. List the cells where the tag the printer reports for an entry differs from the element or operator it really writes. Also count the distinct cell kinds in the markup, so the renderer can tell which content operators it has to support.\n\nCreate the file `sympy/printing/mathml_entry_audit.py`, importable as `sympy.printing.mathml_entry_audit`, with these functions:\n\n- `fraction_grid(matrix) -> list`\n  Behavior: Prints the matrix through a fresh content printer's matrix printing and decodes each cell's markup into the exact rational it encodes, with sign and integer handling as the printer writes them. Any cell whose markup is not purely integer number elements (symbols, constants, symbolic quotients) becomes None. Shapes with zero rows or columns follow the printer's row structure.\n  Returns: list of lists: one inner list per row element emitted by the content printer's matrix printing, in emission order; each cell is a tuple (int, int) of numerator and denominator, or None\n\n- `tag_mismatches(matrix) -> list`\n  Behavior: For every matrix entry, compares the tag the content printer reports for that entry with what it actually emits. The emitted tag is the element's own tag, or for an 'apply' element its operator child's tag. Cells where the two agree are left out.\n  Returns: list of tuples (int, int, str, str): (row, column, declared tag, emitted tag), in row-major emission order; only mismatching cells are included\n\n- `operator_census(matrix) -> list`\n  Behavior: Counts the cell labels the existing content-markup cell reader produces for the matrix. A cell labelled just 'apply' is refined to 'apply:<operator tag>', using the first child element the content printer writes for that entry. Every other label is kept exactly as the existing reader gives it.\n  Returns: list of tuples (str, int): (label, occurrence count), ordered by first appearance in the package's content-markup cell order",
+      "targets": [
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_MatrixBase",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter.mathml_tag",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.printing.mathml_matrix_audit.content_matrix_cells",
+          "kind": "self",
+          "callees": [
+            "sympy.printing.mathml.mathml",
+            "xml.dom.minidom.parseString"
+          ]
+        },
+        {
+          "name": "sympy.printing.printer.Printer._print",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer.emptyPrinter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 120,
+          "end": 200,
+          "why": "mathml_tag: walks the class MRO against a fixed translate table (Mul->times, Add->plus, Number/Rational->cn) and falls back to the lowercased class name (Exp1->exp1, Pi->pi). This decides the 'declared' tag."
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 200,
+          "end": 290,
+          "why": "_print_Mul and _print_Add: a minus sign that can be pulled out becomes apply/minus, symbolic quotients become apply/divide, and subtraction inside an Add is written as minus, not plus. So the emitted operator can differ from the declared tag."
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 290,
+          "end": 330,
+          "why": "_print_MatrixBase writes one matrixrow per matrix row (even when there are zero columns) and nothing when there are zero rows. _print_Rational collapses q==1 to a bare cn, otherwise writes apply/divide with the sign carried in the numerator cn."
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 330,
+          "end": 480,
+          "why": "Constant and atom printers: Exp1 becomes an empty 'exponentiale' element and Pi an empty 'pi'. _print_Number uses mathml_tag plus str text. _print_Function puts mathml_tag(e) inside apply, and _print_Pow uses power or root."
+        },
+        {
+          "path": "sympy/printing/mathml_matrix_audit.py",
+          "start": 1,
+          "end": 30,
+          "why": "content_matrix_cells labels a cell 'tag:text' only when it holds a single text node, otherwise the bare tag (so it gives 'apply' and 'exponentiale'). Rows come out in emission order."
+        }
+      ],
+      "calls": [
+        {
+          "code": "fraction_grid(sympy.Matrix([[1, sympy.Rational(-1, 2)], [sympy.Rational(3, 4), 0]]))  # [[(1, 1), (-1, 2)], [(3, 4), (0, 1)]]",
+          "expected": "[[(1, 1), (-1, 2)], [(3, 4), (0, 1)]]"
+        },
+        {
+          "code": "fraction_grid(sympy.Matrix([[sympy.Symbol('x') / 2, sympy.pi]]))  # [[None, None]]",
+          "expected": "[[None, None]]"
+        },
+        {
+          "code": "fraction_grid(sympy.Matrix([[-7, sympy.Symbol('x')]]))  # [[(-7, 1), None]]",
+          "expected": "[[(-7, 1), None]]"
+        },
+        {
+          "code": "fraction_grid(sympy.Matrix(0, 3, []))  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "fraction_grid(sympy.Matrix(2, 0, []))  # [[], []]",
+          "expected": "[[], []]"
+        },
+        {
+          "code": "tag_mismatches(sympy.Matrix([[sympy.Symbol('x') + 1, sympy.Symbol('x') - 1]]))  # [(0, 1, 'plus', 'minus')]",
+          "expected": "[(0, 1, 'plus', 'minus')]"
+        },
+        {
+          "code": "tag_mismatches(sympy.Matrix([[3, sympy.Rational(1, 2)], [-sympy.Symbol('x'), sympy.sin(sympy.Symbol('x'))]]))  # [(0, 1, 'cn', 'divide'), (1, 0, 'times', 'minus')]",
+          "expected": "[(0, 1, 'cn', 'divide'), (1, 0, 'times', 'minus')]"
+        },
+        {
+          "code": "tag_mismatches(sympy.Matrix([[sympy.E, sympy.pi, sympy.Symbol('y')]]))  # [(0, 0, 'exp1', 'exponentiale')]",
+          "expected": "[(0, 0, 'exp1', 'exponentiale')]"
+        },
+        {
+          "code": "tag_mismatches(sympy.Matrix(0, 0, []))  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "operator_census(sympy.Matrix([[1, sympy.Symbol('x') - 1], [sympy.Rational(1, 2), 1]]))  # [('cn:1', 2), ('apply:minus', 1), ('apply:divide', 1)]",
+          "expected": "[('cn:1', 2), ('apply:minus', 1), ('apply:divide', 1)]"
+        },
+        {
+          "code": "operator_census(sympy.Matrix([[sympy.Symbol('x') ** 2, sympy.Symbol('x') * sympy.Symbol('y'), sympy.E]]))  # [('apply:power', 1), ('apply:times', 1), ('exponentiale', 1)]",
+          "expected": "[('apply:power', 1), ('apply:times', 1), ('exponentiale', 1)]"
+        },
+        {
+          "code": "operator_census(sympy.Matrix(2, 0, []))  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.mathml_matrix_audit.transpose_markup_shape",
+        "sympy.printing.mathml.mathml",
+        "sympy.printing.mathml.MathMLContentPrinter._print_MatrixBase",
+        "sympy.printing.mathml.MathMLContentPrinter.mathml_tag",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Number",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Rational"
+      ],
+      "reference": "from xml.dom import minidom\n\nimport sympy\nfrom sympy.printing.mathml import MathMLContentPrinter\nfrom sympy.printing.mathml_matrix_audit import content_matrix_cells\n\n\ndef fraction_grid(matrix):\n    printer = MathMLContentPrinter()\n    root = printer._print_MatrixBase(matrix)\n    grid = []\n    for row in root.childNodes:\n        if row.nodeType != row.ELEMENT_NODE or row.tagName != 'matrixrow':\n            continue\n        decoded = []\n        for cell in row.childNodes:\n            if cell.nodeType != cell.ELEMENT_NODE:\n                continue\n            value = None\n            if cell.tagName == 'cn' and len(cell.childNodes) == 1 and cell.firstChild.nodeType == cell.TEXT_NODE:\n                try:\n                    value = (int(cell.firstChild.data), 1)\n                except ValueError:\n                    value = None\n            elif cell.tagName == 'apply':\n                kids = [k for k in cell.childNodes if k.nodeType == k.ELEMENT_NODE]\n                if len(kids) == 3 and kids[0].tagName == 'divide' and all(k.tagName == 'cn' for k in kids[1:]):\n                    try:\n                        value = (int(kids[1].firstChild.data), int(kids[2].firstChild.data))\n                    except (ValueError, AttributeError):\n                        value = None\n            decoded.append(value)\n        grid.append(decoded)\n    return grid\n\n\ndef tag_mismatches(matrix):\n    printer = MathMLContentPrinter()\n    root = printer._print_MatrixBase(matrix)\n    rows = [r for r in root.childNodes if r.nodeType == r.ELEMENT_NODE and r.tagName == 'matrixrow']\n    out = []\n    for i, row in enumerate(rows):\n        cells = [c for c in row.childNodes if c.nodeType == c.ELEMENT_NODE]\n        for j, cell in enumerate(cells):\n            declared = printer.mathml_tag(matrix[i, j])\n            emitted = cell.tagName\n            if emitted == 'apply':\n                ops = [k for k in cell.childNodes if k.nodeType == k.ELEMENT_NODE]\n                if ops:\n                    emitted = ops[0].tagName\n            if declared != emitted:\n                out.append((i, j, declared, emitted))\n    return out\n\n\ndef operator_census(matrix):\n    printer = MathMLContentPrinter()\n    labels = content_matrix_cells(matrix)\n    counts = {}\n    order = []\n    for i, row in enumerate(labels):\n        for j, label in enumerate(row):\n            if label == 'apply':\n                node = printer._print(matrix[i, j])\n                ops = [k for k in node.childNodes if k.nodeType == k.ELEMENT_NODE]\n                if ops:\n                    label = 'apply:' + ops[0].tagName\n            if label not in counts:\n                counts[label] = 0\n                order.append(label)\n            counts[label] += 1\n    return [(label, counts[label]) for label in order]\n"
+    },
+    {
+      "index": 3,
+      "module": "sympy.printing.mathml_rational_audit",
+      "path": "sympy/printing/mathml_rational_audit.py",
+      "goal": "Before content-MathML matrices go to our renderer, we want rational matrices sent with a single common denominator pulled out as a scalar factor, so the renderer draws whole-number cells. Report the common denominator together with the scaled whole-number grid, emit the factored content markup, and list the numeric entries whose MathML tag, as the printer reports it, differs from the root element the printer's number, rational or imaginary-unit printing actually writes.",
+      "functions": [
+        {
+          "name": "denominator_lcm_grid",
+          "signature": "denominator_lcm_grid(matrix) -> tuple",
+          "returns": "tuple (int, list of lists of int-or-None): the least common multiple of every decoded denominator (1 when nothing decodes), and one inner list per row in the package's existing exact-fraction decoding of the matrix, each decoded cell replaced by its numerator scaled to that common denominator, undecodable cells kept as None",
+          "behavior": "Decodes the matrix with the package's existing exact-fraction reading of content-printer markup, then rescales every decoded cell to the least common multiple of the decoded denominators. Row structure (including empty shapes), sign placement and which cells cannot be decoded all follow that existing decoder."
+        },
+        {
+          "name": "factored_content_markup",
+          "signature": "factored_content_markup(matrix) -> str or None",
+          "returns": "str: minidom toxml() of the factored content markup (no XML declaration), or None when any cell cannot be decoded",
+          "behavior": "Uses the same common-denominator scaling. If the denominator is 1, returns the content printer's matrix markup for the whole-number matrix (original shape kept); otherwise an 'apply' element holding an empty 'times' element, the content printer's own rational markup for 1/denominator, then that matrix markup."
+        },
+        {
+          "name": "numeric_tag_drift",
+          "signature": "numeric_tag_drift(matrix) -> list",
+          "returns": "list of tuples (int, int, str, str): (row, column, declared tag, emitted root tag) in row-major order, mismatching numeric cells only",
+          "behavior": "For each entry that is a sympy Rational, another sympy Number, or the imaginary unit, compares the content printer's reported tag for it with the root element tag written by the printer's dedicated rational, number or imaginary-unit printing method. Other entries (symbols, constants, products) are skipped; agreeing cells are omitted."
+        }
+      ],
+      "requirement": "Before content-MathML matrices go to our renderer, we want rational matrices sent with a single common denominator pulled out as a scalar factor, so the renderer draws whole-number cells. Report the common denominator together with the scaled whole-number grid, emit the factored content markup, and list the numeric entries whose MathML tag, as the printer reports it, differs from the root element the printer's number, rational or imaginary-unit printing actually writes.\n\nCreate the file `sympy/printing/mathml_rational_audit.py`, importable as `sympy.printing.mathml_rational_audit`, with these functions:\n\n- `denominator_lcm_grid(matrix) -> tuple`\n  Behavior: Decodes the matrix with the package's existing exact-fraction reading of content-printer markup, then rescales every decoded cell to the least common multiple of the decoded denominators. Row structure (including empty shapes), sign placement and which cells cannot be decoded all follow that existing decoder.\n  Returns: tuple (int, list of lists of int-or-None): the least common multiple of every decoded denominator (1 when nothing decodes), and one inner list per row in the package's existing exact-fraction decoding of the matrix, each decoded cell replaced by its numerator scaled to that common denominator, undecodable cells kept as None\n\n- `factored_content_markup(matrix) -> str or None`\n  Behavior: Uses the same common-denominator scaling. If the denominator is 1, returns the content printer's matrix markup for the whole-number matrix (original shape kept); otherwise an 'apply' element holding an empty 'times' element, the content printer's own rational markup for 1/denominator, then that matrix markup.\n  Returns: str: minidom toxml() of the factored content markup (no XML declaration), or None when any cell cannot be decoded\n\n- `numeric_tag_drift(matrix) -> list`\n  Behavior: For each entry that is a sympy Rational, another sympy Number, or the imaginary unit, compares the content printer's reported tag for it with the root element tag written by the printer's dedicated rational, number or imaginary-unit printing method. Other entries (symbols, constants, products) are skipped; agreeing cells are omitted.\n  Returns: list of tuples (int, int, str, str): (row, column, declared tag, emitted root tag) in row-major order, mismatching numeric cells only",
+      "targets": [
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_ImaginaryUnit",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_MatrixBase",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_Number",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.mathml.MathMLContentPrinter.mathml_tag"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_Rational",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter.mathml_tag",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.printing.mathml_entry_audit.fraction_grid",
+          "kind": "self",
+          "callees": [
+            "sympy.printing.mathml.MathMLContentPrinter",
+            "sympy.printing.mathml.MathMLContentPrinter._print_MatrixBase"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/mathml_entry_audit.py",
+          "start": 1,
+          "end": 35,
+          "why": "fraction_grid: integer cells decode as (n, 1), the sign sits on the numerator, any non-integer-cn markup (Float text, ci, imaginaryi, symbolic apply) becomes None, and rows follow the matrixrow elements actually emitted (empty shapes included)"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 120,
+          "end": 200,
+          "why": "MathMLContentPrinter.mathml_tag: MRO lookup maps every Rational subclass (Half, One, Integer) to 'cn' via 'Number', and falls back to the lowercased class name, giving 'imaginaryunit' for I"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 270,
+          "end": 330,
+          "why": "_print_MatrixBase emits one matrixrow per row even when cols == 0 (and a childless matrix for zero rows); _print_Rational writes a bare cn when q == 1 but apply/divide/cn/cn otherwise, with p carrying the sign and q positive"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 330,
+          "end": 345,
+          "why": "_print_ImaginaryUnit emits an empty 'imaginaryi' element, which disagrees with the tag mathml_tag reports"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 500,
+          "end": 560,
+          "why": "_print_Number / _print_Float build the element from mathml_tag(e) with str-style text, so non-rational Numbers agree with their declared tag and decimal text never parses as an int"
+        }
+      ],
+      "calls": [
+        {
+          "code": "denominator_lcm_grid(sympy.Matrix([[sympy.Rational(1, 2), sympy.Rational(-1, 3)], [2, sympy.Symbol('x')]]))  # (6, [[3, -2], [12, None]])",
+          "expected": "(6, [[3, -2], [12, None]])"
+        },
+        {
+          "code": "denominator_lcm_grid(sympy.Matrix([[sympy.Rational(-5, 6), sympy.Rational(7, 4)]]))  # (12, [[-10, 21]])",
+          "expected": "(12, [[-10, 21]])"
+        },
+        {
+          "code": "denominator_lcm_grid(sympy.Matrix([[sympy.I, sympy.Rational(3, 4)]]))  # (4, [[None, 3]])",
+          "expected": "(4, [[None, 3]])"
+        },
+        {
+          "code": "denominator_lcm_grid(sympy.Matrix([[sympy.Float(0.5), 1]]))  # (1, [[None, 1]])",
+          "expected": "(1, [[None, 1]])"
+        },
+        {
+          "code": "denominator_lcm_grid(sympy.zeros(0, 3))  # (1, [])",
+          "expected": "(1, [])"
+        },
+        {
+          "code": "denominator_lcm_grid(sympy.zeros(2, 0))  # (1, [[], []])",
+          "expected": "(1, [[], []])"
+        },
+        {
+          "code": "factored_content_markup(sympy.Matrix([[sympy.Rational(1, 2), sympy.Rational(-1, 3)], [2, 0]]))  # '<apply><times/><apply><divide/><cn>1</cn><cn>6</cn></apply><matrix><matrixrow><cn>3</cn><cn>-2</cn></matrixrow><matrixrow><cn>12</cn><cn>0</cn></matrixrow></matrix></apply>'",
+          "expected": "'<apply><times/><apply><divide/><cn>1</cn><cn>6</cn></apply><matrix><matrixrow><cn>3</cn><cn>-2</cn></matrixrow><matrixrow><cn>12</cn><cn>0</cn></matrixrow></matrix></apply>'"
+        },
+        {
+          "code": "factored_content_markup(sympy.Matrix([[1, 2]]))  # '<matrix><matrixrow><cn>1</cn><cn>2</cn></matrixrow></matrix>'",
+          "expected": "'<matrix><matrixrow><cn>1</cn><cn>2</cn></matrixrow></matrix>'"
+        },
+        {
+          "code": "factored_content_markup(sympy.Matrix([[sympy.Symbol('x'), 1]]))  # None",
+          "expected": "None"
+        },
+        {
+          "code": "factored_content_markup(sympy.zeros(0, 0))  # '<matrix/>'",
+          "expected": "'<matrix/>'"
+        },
+        {
+          "code": "numeric_tag_drift(sympy.Matrix([[1, sympy.Rational(1, 2)], [sympy.I, sympy.Rational(-3, 4)]]))  # [(0, 1, 'cn', 'apply'), (1, 0, 'imaginaryunit', 'imaginaryi'), (1, 1, 'cn', 'apply')]",
+          "expected": "[(0, 1, 'cn', 'apply'), (1, 0, 'imaginaryunit', 'imaginaryi'), (1, 1, 'cn', 'apply')]"
+        },
+        {
+          "code": "numeric_tag_drift(sympy.Matrix([[sympy.Symbol('x'), sympy.pi, sympy.Float(2.5)]]))  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "numeric_tag_drift(sympy.Matrix([[-sympy.I, 2*sympy.I]]))  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.mathml_entry_audit.fraction_grid",
+        "sympy.printing.mathml.MathMLContentPrinter._print_MatrixBase",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Rational",
+        "sympy.printing.mathml.MathMLContentPrinter.mathml_tag",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Number",
+        "sympy.printing.mathml.MathMLContentPrinter._print_ImaginaryUnit"
+      ],
+      "reference": "import math\n\nimport sympy\nfrom sympy.printing.mathml import MathMLContentPrinter\nfrom sympy.printing.mathml_entry_audit import fraction_grid\n\n\ndef denominator_lcm_grid(matrix):\n    grid = fraction_grid(matrix)\n    common = 1\n    for row in grid:\n        for cell in row:\n            if cell is not None:\n                common = math.lcm(common, int(cell[1]))\n    scaled = []\n    for row in grid:\n        out = []\n        for cell in row:\n            if cell is None:\n                out.append(None)\n            else:\n                p, q = cell\n                out.append(int(p) * (common // int(q)))\n        scaled.append(out)\n    return (int(common), scaled)\n\n\ndef factored_content_markup(matrix):\n    grid = fraction_grid(matrix)\n    common = 1\n    for row in grid:\n        for cell in row:\n            if cell is None:\n                return None\n            common = math.lcm(common, int(cell[1]))\n    flat = [int(p) * (common // int(q)) for row in grid for (p, q) in row]\n    printer = MathMLContentPrinter()\n    body = printer._print_MatrixBase(sympy.Matrix(matrix.rows, matrix.cols, flat))\n    if common == 1:\n        return body.toxml()\n    root = printer.dom.createElement('apply')\n    root.appendChild(printer.dom.createElement('times'))\n    root.appendChild(printer._print_Rational(sympy.Rational(1, common)))\n    root.appendChild(body)\n    return root.toxml()\n\n\ndef numeric_tag_drift(matrix):\n    printer = MathMLContentPrinter()\n    out = []\n    for i in range(matrix.rows):\n        for j in range(matrix.cols):\n            entry = matrix[i, j]\n            if isinstance(entry, sympy.Rational):\n                node = printer._print_Rational(entry)\n            elif getattr(entry, 'is_Number', False):\n                node = printer._print_Number(entry)\n            elif entry is sympy.S.ImaginaryUnit:\n                node = printer._print_ImaginaryUnit(entry)\n            else:\n                continue\n            declared = printer.mathml_tag(entry)\n            if declared != node.tagName:\n                out.append((i, j, declared, node.tagName))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "sympy.printing.mathml_float_audit",
+      "path": "sympy/printing/mathml_float_audit.py",
+      "goal": "Before content-MathML for numeric matrices and piecewise definitions goes to our renderer, we want to check exactly which literals and branch structure the content printer writes. For every floating-point matrix entry, report the literal text the content printer's dedicated float printing produces. For a piecewise expression, list each branch element the content printer writes, with the tags of its value and condition, or report that the printer rejects it. Also combine the package's existing numeric tag-drift audit with a check of where a float's generic number text differs from its dedicated float text.",
+      "functions": [
+        {
+          "name": "float_literal_grid",
+          "signature": "float_literal_grid(matrix) -> list",
+          "returns": "list of lists of str-or-None: one inner list per matrix row (matrix.rows of them, each matrix.cols long), row-major; a Float entry becomes the text node the content printer's float printing writes for it, every other entry becomes None",
+          "behavior": "For each sympy Float entry, gives the literal written by the content printer's dedicated float printing method. The digit count, zero stripping and exponent formatting are exactly what that method writes, not the package's string form. Non-Float entries become None. Empty shapes give one empty list per row (none when there are zero rows)."
+        },
+        {
+          "name": "piecewise_branch_tags",
+          "signature": "piecewise_branch_tags(expr) -> list or None",
+          "returns": "list of tuples (str, str, str-or-None): one per branch element the content printer's piecewise printing writes, in that order: (branch element tag, value tag, condition tag or None when the branch has no condition); or None when the printer rejects the expression",
+          "behavior": "Prints a Piecewise with the content printer's own piecewise printing. Which branches become a default branch, and whether the expression is rejected, follow that printer. A value or condition printed as an 'apply' element is reported by its first child element's tag, otherwise by its own tag."
+        },
+        {
+          "name": "numeric_drift_summary",
+          "signature": "numeric_drift_summary(matrix) -> list",
+          "returns": "list of tuples (int, int, str): (row, column, 'tag' or 'text'), sorted by (row, column); only flagged cells",
+          "behavior": "Flags a cell as 'tag' when the package's existing numeric tag-drift audit reports it. A Float cell it does not report is flagged 'text' when the text from the content printer's generic number printing differs from its dedicated float printing. Other cells are left out."
+        }
+      ],
+      "requirement": "Before content-MathML for numeric matrices and piecewise definitions goes to our renderer, we want to check exactly which literals and branch structure the content printer writes. For every floating-point matrix entry, report the literal text the content printer's dedicated float printing produces. For a piecewise expression, list each branch element the content printer writes, with the tags of its value and condition, or report that the printer rejects it. Also combine the package's existing numeric tag-drift audit with a check of where a float's generic number text differs from its dedicated float text.\n\nCreate the file `sympy/printing/mathml_float_audit.py`, importable as `sympy.printing.mathml_float_audit`, with these functions:\n\n- `float_literal_grid(matrix) -> list`\n  Behavior: For each sympy Float entry, gives the literal written by the content printer's dedicated float printing method. The digit count, zero stripping and exponent formatting are exactly what that method writes, not the package's string form. Non-Float entries become None. Empty shapes give one empty list per row (none when there are zero rows).\n  Returns: list of lists of str-or-None: one inner list per matrix row (matrix.rows of them, each matrix.cols long), row-major; a Float entry becomes the text node the content printer's float printing writes for it, every other entry becomes None\n\n- `piecewise_branch_tags(expr) -> list or None`\n  Behavior: Prints a Piecewise with the content printer's own piecewise printing. Which branches become a default branch, and whether the expression is rejected, follow that printer. A value or condition printed as an 'apply' element is reported by its first child element's tag, otherwise by its own tag.\n  Returns: list of tuples (str, str, str-or-None): one per branch element the content printer's piecewise printing writes, in that order: (branch element tag, value tag, condition tag or None when the branch has no condition); or None when the printer rejects the expression\n\n- `numeric_drift_summary(matrix) -> list`\n  Behavior: Flags a cell as 'tag' when the package's existing numeric tag-drift audit reports it. A Float cell it does not report is flagged 'text' when the text from the content printer's generic number printing differs from its dedicated float printing. Other cells are left out.\n  Returns: list of tuples (int, int, str): (row, column, 'tag' or 'text'), sorted by (row, column); only flagged cells",
+      "targets": [
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_Float",
+          "kind": "repo",
+          "callees": [
+            "mpmath.libmp.repr_dps",
+            "mpmath.libmp.to_str",
+            "sympy.printing.mathml.MathMLContentPrinter.mathml_tag"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_Number",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.mathml.MathMLContentPrinter.mathml_tag"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_Piecewise",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml_rational_audit.numeric_tag_drift",
+          "kind": "self",
+          "callees": [
+            "sympy.printing.mathml.MathMLContentPrinter",
+            "sympy.printing.mathml.MathMLContentPrinter._print_ImaginaryUnit",
+            "sympy.printing.mathml.MathMLContentPrinter._print_Number",
+            "sympy.printing.mathml.MathMLContentPrinter._print_Rational",
+            "sympy.printing.mathml.MathMLContentPrinter.mathml_tag"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/mathml_rational_audit.py",
+          "start": 1,
+          "end": 70,
+          "why": "numeric_tag_drift decides which entries it compares and which printer method stands in for each (Rationals through _print_Rational, every other is_Number entry including Float and oo through the generic _print_Number, the imaginary unit only by identity), so oo and Floats never drift"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 120,
+          "end": 200,
+          "why": "mathml_tag walks the class MRO, so every Number subclass (Half, Float, Infinity) is declared 'cn', and classes it does not list fall back to the lowercased class name ('imaginaryunit')"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 200,
+          "end": 560,
+          "why": "content-printer methods: _print_Float writes mlib_to_str(_mpf_, repr_dps(_prec)), which gives 17 significant digits at double precision with trailing zeros stripped; _print_Number writes str(e); _print_Rational writes apply/divide when q != 1; _print_ImaginaryUnit writes an empty imaginaryi; _print_Piecewise raises ValueError unless the last condition is True and gives only that final branch an 'otherwise' element; _print_Relational, _print_Function and _print_Pow write apply nodes whose first child is the operator"
+        },
+        {
+          "path": "sympy/printing/str.py",
+          "start": 680,
+          "end": 730,
+          "why": "StrPrinter._print_Float (behind str(e) in _print_Number) uses prec_to_dps without the repr_dps 15->17 bump and keeps trailing zeros at top level, which is why the generic and dedicated float texts differ at default precision but can match at very low precision"
+        },
+        {
+          "path": "sympy/printing/mathml_entry_audit.py",
+          "start": 1,
+          "end": 80,
+          "why": "existing house convention for reporting an 'apply' element by its first operator child tag, which the branch-tag reporting follows"
+        }
+      ],
+      "calls": [
+        {
+          "code": "float_literal_grid(sympy.Matrix([[0.1, 1]]))  # [['0.10000000000000001', None]]",
+          "expected": "[['0.10000000000000001', None]]"
+        },
+        {
+          "code": "float_literal_grid(sympy.Matrix([[2.0, -0.25], [sympy.Symbol('x'), 1e20]]))  # [['2.0', '-0.25'], [None, '1.0e+20']]",
+          "expected": "[['2.0', '-0.25'], [None, '1.0e+20']]"
+        },
+        {
+          "code": "float_literal_grid(sympy.Matrix([[sympy.Float('0.1', 30)]]))  # [['0.1']]",
+          "expected": "[['0.0999999999999999999999999999999951']]"
+        },
+        {
+          "code": "float_literal_grid(sympy.Matrix([[0.0, 1/3]]))  # [['0.0', '0.33333333333333331']]",
+          "expected": "[['0.0', '0.33333333333333331']]"
+        },
+        {
+          "code": "float_literal_grid(sympy.zeros(2, 0))  # [[], []]",
+          "expected": "[[], []]"
+        },
+        {
+          "code": "piecewise_branch_tags(sympy.Piecewise((sympy.Symbol('x'), sympy.Symbol('x') < 0), (0, True)))  # [('piece', 'ci', 'lt'), ('otherwise', 'cn', None)]",
+          "expected": "[('piece', 'ci', 'lt'), ('otherwise', 'cn', None)]"
+        },
+        {
+          "code": "piecewise_branch_tags(sympy.Piecewise((sympy.Symbol('x')**2, sympy.Symbol('x') > 1), (sympy.sin(sympy.Symbol('x')), True)))  # [('piece', 'power', 'gt'), ('otherwise', 'sin', None)]",
+          "expected": "[('piece', 'power', 'gt'), ('otherwise', 'sin', None)]"
+        },
+        {
+          "code": "piecewise_branch_tags(sympy.Piecewise((sympy.S.Half, sympy.Eq(sympy.Symbol('x'), 1)), (sympy.I, True)))  # [('piece', 'divide', 'eq'), ('otherwise', 'imaginaryi', None)]",
+          "expected": "[('piece', 'divide', 'eq'), ('otherwise', 'imaginaryi', None)]"
+        },
+        {
+          "code": "piecewise_branch_tags(sympy.Piecewise((sympy.Symbol('x'), sympy.Symbol('x') < 0)))  # None",
+          "expected": "None"
+        },
+        {
+          "code": "numeric_drift_summary(sympy.Matrix([[sympy.S.Half, 0.5]]))  # [(0, 0, 'tag'), (0, 1, 'text')]",
+          "expected": "[(0, 0, 'tag'), (0, 1, 'text')]"
+        },
+        {
+          "code": "numeric_drift_summary(sympy.Matrix([[sympy.Symbol('x'), 3], [sympy.I, sympy.oo]]))  # [(1, 0, 'tag')]",
+          "expected": "[(1, 0, 'tag')]"
+        },
+        {
+          "code": "numeric_drift_summary(sympy.Matrix([[sympy.Float('0.5', 1), 2.0]]))  # [(0, 1, 'text')]",
+          "expected": "[(0, 1, 'text')]"
+        },
+        {
+          "code": "numeric_drift_summary(sympy.zeros(0, 3))  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.mathml_rational_audit.numeric_tag_drift",
+        "sympy.printing.mathml.MathMLContentPrinter.mathml_tag",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Float",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Rational",
+        "sympy.printing.mathml.MathMLContentPrinter._print_ImaginaryUnit",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Piecewise"
+      ],
+      "reference": "import sympy\nfrom sympy.printing.mathml import MathMLContentPrinter\nfrom sympy.printing.mathml_rational_audit import numeric_tag_drift\n\n\ndef float_literal_grid(matrix):\n    printer = MathMLContentPrinter()\n    grid = []\n    for i in range(matrix.rows):\n        row = []\n        for j in range(matrix.cols):\n            entry = matrix[i, j]\n            if isinstance(entry, sympy.Float):\n                node = printer._print_Float(entry)\n                text = ''.join(k.data for k in node.childNodes if k.nodeType == k.TEXT_NODE)\n                row.append(text)\n            else:\n                row.append(None)\n        grid.append(row)\n    return grid\n\n\ndef piecewise_branch_tags(expr):\n    printer = MathMLContentPrinter()\n    try:\n        root = printer._print_Piecewise(expr)\n    except ValueError:\n        return None\n    out = []\n    for piece in root.childNodes:\n        if piece.nodeType != piece.ELEMENT_NODE:\n            continue\n        tags = []\n        for part in piece.childNodes:\n            if part.nodeType != part.ELEMENT_NODE:\n                continue\n            tag = part.tagName\n            if tag == 'apply':\n                ops = [k for k in part.childNodes if k.nodeType == k.ELEMENT_NODE]\n                if ops:\n                    tag = ops[0].tagName\n            tags.append(tag)\n        cond = tags[1] if len(tags) > 1 else None\n        out.append((piece.tagName, tags[0], cond))\n    return out\n\n\ndef numeric_drift_summary(matrix):\n    printer = MathMLContentPrinter()\n    flagged = {}\n    for (i, j, _declared, _emitted) in numeric_tag_drift(matrix):\n        flagged[(i, j)] = 'tag'\n    for i in range(matrix.rows):\n        for j in range(matrix.cols):\n            entry = matrix[i, j]\n            if (i, j) in flagged or not isinstance(entry, sympy.Float):\n                continue\n            generic = printer._print_Number(entry).firstChild.data\n            dedicated = printer._print_Float(entry).firstChild.data\n            if generic != dedicated:\n                flagged[(i, j)] = 'text'\n    return [(i, j, flagged[(i, j)]) for (i, j) in sorted(flagged)]\n"
+    },
+    {
+      "index": 5,
+      "module": "sympy.printing.mathml_assoc_audit",
+      "path": "sympy/printing/mathml_assoc_audit.py",
+      "goal": "Before float-valued matrices go to our MathML renderer, we want to see the raw content markup the printer's generic associative-operator printing writes when matrix entries are combined without evaluation. For each row, emit the unevaluated sum of its floating-point entries as content markup. Label each operand of an unevaluated row sum, using the package's existing float literal reading for floats. For each column with several floats, report the operator and literals of the unevaluated product of those floats.",
+      "functions": [
+        {
+          "name": "row_sum_markup",
+          "signature": "row_sum_markup(matrix) -> list",
+          "returns": "list of str-or-None: one item per row of the package's existing float literal grid, in row order; minidom toxml() text (no XML declaration), or None for a row with no Float entries",
+          "behavior": "Uses the package's float literal grid to find each row's Float entries, in column order. Two or more are combined as an unevaluated sympy Add and printed by the content printer's generic associative-operator method. A single Float gives its dedicated float markup. Operand order, signs and literal text are whatever those methods write."
+        },
+        {
+          "name": "row_operand_labels",
+          "signature": "row_operand_labels(matrix) -> list",
+          "returns": "list of lists of str: one inner list per matrix row, in row order, with one label per operand in the order the generic associative-operator printing writes them",
+          "behavior": "Each row with at least two entries becomes an unevaluated Add of all its entries, printed by the content printer's generic associative-operator method. A row with one entry prints that entry alone. Float operands are labelled 'float:' plus the package's float literal for that cell. An 'apply' operand becomes 'apply:<first child tag>'. Any other operand keeps its element tag."
+        },
+        {
+          "name": "column_float_products",
+          "signature": "column_float_products(matrix) -> list",
+          "returns": "list of tuples (int, str, tuple of str): (column index, operator element tag, operand text nodes in emitted order), ascending column index; only columns with two or more Float entries",
+          "behavior": "For each column, takes the Float cells the package's float literal grid reports, from top to bottom. When there are at least two, they are combined as an unevaluated sympy Mul and printed by the content printer's generic associative-operator method. Reports the operator tag that method declares and each operand's literal text as written."
+        }
+      ],
+      "requirement": "Before float-valued matrices go to our MathML renderer, we want to see the raw content markup the printer's generic associative-operator printing writes when matrix entries are combined without evaluation. For each row, emit the unevaluated sum of its floating-point entries as content markup. Label each operand of an unevaluated row sum, using the package's existing float literal reading for floats. For each column with several floats, report the operator and literals of the unevaluated product of those floats.\n\nCreate the file `sympy/printing/mathml_assoc_audit.py`, importable as `sympy.printing.mathml_assoc_audit`, with these functions:\n\n- `row_sum_markup(matrix) -> list`\n  Behavior: Uses the package's float literal grid to find each row's Float entries, in column order. Two or more are combined as an unevaluated sympy Add and printed by the content printer's generic associative-operator method. A single Float gives its dedicated float markup. Operand order, signs and literal text are whatever those methods write.\n  Returns: list of str-or-None: one item per row of the package's existing float literal grid, in row order; minidom toxml() text (no XML declaration), or None for a row with no Float entries\n\n- `row_operand_labels(matrix) -> list`\n  Behavior: Each row with at least two entries becomes an unevaluated Add of all its entries, printed by the content printer's generic associative-operator method. A row with one entry prints that entry alone. Float operands are labelled 'float:' plus the package's float literal for that cell. An 'apply' operand becomes 'apply:<first child tag>'. Any other operand keeps its element tag.\n  Returns: list of lists of str: one inner list per matrix row, in row order, with one label per operand in the order the generic associative-operator printing writes them\n\n- `column_float_products(matrix) -> list`\n  Behavior: For each column, takes the Float cells the package's float literal grid reports, from top to bottom. When there are at least two, they are combined as an unevaluated sympy Mul and printed by the content printer's generic associative-operator method. Reports the operator tag that method declares and each operand's literal text as written.\n  Returns: list of tuples (int, str, tuple of str): (column index, operator element tag, operand text nodes in emitted order), ascending column index; only columns with two or more Float entries",
+      "targets": [
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_AssocOp",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.mathml.MathMLContentPrinter.mathml_tag",
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml.MathMLContentPrinter._print_Float",
+          "kind": "repo",
+          "callees": [
+            "mpmath.libmp.repr_dps",
+            "mpmath.libmp.to_str",
+            "sympy.printing.mathml.MathMLContentPrinter.mathml_tag"
+          ]
+        },
+        {
+          "name": "sympy.printing.mathml_float_audit.float_literal_grid",
+          "kind": "self",
+          "callees": [
+            "sympy.printing.mathml.MathMLContentPrinter",
+            "sympy.printing.mathml.MathMLContentPrinter._print_Float"
+          ]
+        },
+        {
+          "name": "sympy.printing.printer.Printer._print",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer.emptyPrinter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/mathml_float_audit.py",
+          "start": 1,
+          "end": 25,
+          "why": "float_literal_grid: the grid has one row per matrix row; a Float cell holds the text node written by _print_Float, and every non-Float cell is None, so positions double as a Float mask"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 115,
+          "end": 200,
+          "why": "MathMLContentPrinter.mathml_tag: walks the class MRO, so Add maps to 'plus', Mul to 'times', and Float, Integer and Rational all map to 'cn'; this decides the operator element _print_AssocOp writes"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 200,
+          "end": 300,
+          "why": "The content printer's _print_Mul and _print_Add reorder terms and turn negative coefficients into minus/divide; _print_AssocOp must be called directly to keep raw args order and signed literals"
+        },
+        {
+          "path": "sympy/printing/mathml.py",
+          "start": 300,
+          "end": 620,
+          "why": "_print_Float (mlib_to_str at repr_dps precision, e.g. 17 digits and '1.0e+20'), _print_Number (str form), _print_Rational (apply/divide unless q==1), _print_Pi, and _print_AssocOp (apply + tag + each e.args child, in args order, with no reordering or sign handling)"
+        },
+        {
+          "path": "sympy/core/operations.py",
+          "start": 30,
+          "end": 140,
+          "why": "AssocOp.__new__ with evaluate=False goes through _from_args, which keeps the given args order including zeros, and returns the single argument itself when there is only one (so a one-entry row is no longer an Add)"
+        }
+      ],
+      "calls": [
+        {
+          "code": "row_sum_markup(sympy.Matrix([[1.5, -2.5], [0.1, 2]])) == ['<apply><plus/><cn>1.5</cn><cn>-2.5</cn></apply>', '<cn>0.10000000000000001</cn>']",
+          "expected": "True"
+        },
+        {
+          "code": "row_sum_markup(sympy.Matrix([[1, sympy.Symbol('x')]])) == [None]",
+          "expected": "True"
+        },
+        {
+          "code": "row_sum_markup(sympy.zeros(0, 3)) == []",
+          "expected": "True"
+        },
+        {
+          "code": "row_sum_markup(sympy.Matrix([[1e20, 0.0, 2.0]])) == ['<apply><plus/><cn>1.0e+20</cn><cn>0.0</cn><cn>2.0</cn></apply>']",
+          "expected": "True"
+        },
+        {
+          "code": "row_operand_labels(sympy.Matrix([[1.5, sympy.Symbol('x'), sympy.Rational(1, 2), sympy.pi]])) == [['float:1.5', 'ci', 'apply:divide', 'pi']]",
+          "expected": "True"
+        },
+        {
+          "code": "row_operand_labels(sympy.Matrix([[-3, 0.25], [2.0, -1.0]])) == [['cn', 'float:0.25'], ['float:2.0', 'float:-1.0']]",
+          "expected": "True"
+        },
+        {
+          "code": "row_operand_labels(sympy.Matrix([[0.5], [sympy.Symbol('x')]])) == [['float:0.5'], ['ci']]",
+          "expected": "True"
+        },
+        {
+          "code": "row_operand_labels(sympy.zeros(2, 0)) == [[], []]",
+          "expected": "True"
+        },
+        {
+          "code": "column_float_products(sympy.Matrix([[1.5, sympy.Symbol('x')], [2.0, 0.1], [-0.5, 3]])) == [(0, 'times', ('1.5', '2.0', '-0.5'))]",
+          "expected": "True"
+        },
+        {
+          "code": "column_float_products(sympy.Matrix([[1, 2]])) == []",
+          "expected": "True"
+        },
+        {
+          "code": "column_float_products(sympy.Matrix([[1e20, 0.0], [0.1, 0.0]])) == [(0, 'times', ('1.0e+20', '0.10000000000000001')), (1, 'times', ('0.0', '0.0'))]",
+          "expected": "True"
+        },
+        {
+          "code": "column_float_products(sympy.zeros(0, 2)) == []",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.mathml_float_audit.float_literal_grid",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Float",
+        "sympy.printing.mathml.MathMLContentPrinter.mathml_tag",
+        "sympy.printing.mathml.MathMLContentPrinter._print_Number",
+        "sympy.printing.mathml.MathMLContentPrinter._print_AssocOp"
+      ],
+      "reference": "import sympy\nfrom sympy.printing.mathml import MathMLContentPrinter\nfrom sympy.printing.mathml_float_audit import float_literal_grid\n\n\ndef row_sum_markup(matrix):\n    printer = MathMLContentPrinter()\n    grid = float_literal_grid(matrix)\n    out = []\n    for i, row in enumerate(grid):\n        floats = [matrix[i, j] for j, text in enumerate(row) if text is not None]\n        if not floats:\n            out.append(None)\n        elif len(floats) == 1:\n            out.append(printer._print_Float(floats[0]).toxml())\n        else:\n            node = printer._print_AssocOp(sympy.Add(*floats, evaluate=False))\n            out.append(node.toxml())\n    return out\n\n\ndef row_operand_labels(matrix):\n    printer = MathMLContentPrinter()\n    grid = float_literal_grid(matrix)\n    out = []\n    for i, row in enumerate(grid):\n        entries = [matrix[i, j] for j in range(matrix.cols)]\n        if len(entries) >= 2:\n            node = printer._print_AssocOp(sympy.Add(*entries, evaluate=False))\n            kids = [k for k in node.childNodes if k.nodeType == k.ELEMENT_NODE][1:]\n        else:\n            kids = [printer._print(e) for e in entries]\n        labels = []\n        for j, kid in enumerate(kids):\n            if row[j] is not None:\n                labels.append('float:' + row[j])\n            elif kid.tagName == 'apply':\n                ops = [k for k in kid.childNodes if k.nodeType == k.ELEMENT_NODE]\n                labels.append('apply:' + ops[0].tagName if ops else 'apply')\n            else:\n                labels.append(kid.tagName)\n        out.append(labels)\n    return out\n\n\ndef column_float_products(matrix):\n    printer = MathMLContentPrinter()\n    grid = float_literal_grid(matrix)\n    out = []\n    for j in range(matrix.cols):\n        rows = [i for i in range(matrix.rows) if grid[i][j] is not None]\n        if len(rows) < 2:\n            continue\n        product = sympy.Mul(*[matrix[i, j] for i in rows], evaluate=False)\n        node = printer._print_AssocOp(product)\n        kids = [k for k in node.childNodes if k.nodeType == k.ELEMENT_NODE]\n        texts = tuple(''.join(t.data for t in k.childNodes if t.nodeType == t.TEXT_NODE) for k in kids[1:])\n        out.append((j, kids[0].tagName, texts))\n    return out\n"
+    }
+  ]
+}

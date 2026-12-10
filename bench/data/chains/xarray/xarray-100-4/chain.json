@@ -1,0 +1,795 @@
+{
+  "chain_id": "xarray-100-4",
+  "repo": "xarray",
+  "sha": "2f3339b20e6ea0e856a0b89a2c75b00ad275f080",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "xarray.backends.netcdf4_write_plan",
+      "path": "xarray/backends/netcdf4_write_plan.py",
+      "goal": "Before writing a Dataset with the netCDF4 backend, users want a dry run of what will land in the file, without opening one. Given a Dataset and a target netCDF4 data model (NETCDF4, NETCDF4_CLASSIC, NETCDF3_*), report the dimensions and on-disk datatype each variable will be stored with. Also report the extra character dimensions the backend will create, and list the variables the backend would refuse to write along with the exception it would raise. Results must match what the netCDF4 store actually does at write time.",
+      "functions": [
+        {
+          "name": "planned_layout",
+          "signature": "planned_layout(dataset: xr.Dataset, format: str = \"NETCDF4\") -> list[tuple[str, tuple[str, ...], str]]",
+          "returns": "list of (variable name, stored dims tuple of str, datatype label str) tuples, in dataset.variables order",
+          "behavior": "Encodes each variable the way the netCDF4 store does for the given data model, without changing the input, and resolves its stored datatype the way the store does. The label is 'str' for variable-length strings, otherwise numpy's dtype.str with the byte-order character removed (e.g. 'i4', 'S1'). Encoding errors propagate."
+        },
+        {
+          "name": "char_dimensions",
+          "signature": "char_dimensions(dataset: xr.Dataset, format: str = \"NETCDF4\") -> dict[str, int]",
+          "returns": "dict mapping each dimension name added by encoding (str) to its length (int), keys inserted in ascending sorted order; empty dict if none",
+          "behavior": "Finds the trailing dimensions that the store's encoding adds beyond each variable's original dims, named the way the backend names them. Raises ValueError if one added name ends up with two different lengths."
+        },
+        {
+          "name": "unwritable_variables",
+          "signature": "unwritable_variables(dataset: xr.Dataset, format: str = \"NETCDF4\") -> list[tuple[str, str]]",
+          "returns": "list of (variable name, exception class name str) tuples, in dataset.variables order; only failing variables appear",
+          "behavior": "For each variable, runs the store's encoding and then resolves its datatype with invalid-encoding checks turned on, exactly as the store does when creating a variable. Records the class name of any ValueError or NotImplementedError raised. Must not change the input dataset."
+        }
+      ],
+      "requirement": "Before writing a Dataset with the netCDF4 backend, users want a dry run of what will land in the file, without opening one. Given a Dataset and a target netCDF4 data model (NETCDF4, NETCDF4_CLASSIC, NETCDF3_*), report the dimensions and on-disk datatype each variable will be stored with. Also report the extra character dimensions the backend will create, and list the variables the backend would refuse to write along with the exception it would raise. Results must match what the netCDF4 store actually does at write time.\n\nCreate the file `xarray/backends/netcdf4_write_plan.py`, importable as `xarray.backends.netcdf4_write_plan`, with these functions:\n\n- `planned_layout(dataset: xr.Dataset, format: str = \"NETCDF4\") -> list[tuple[str, tuple[str, ...], str]]`\n  Behavior: Encodes each variable the way the netCDF4 store does for the given data model, without changing the input, and resolves its stored datatype the way the store does. The label is 'str' for variable-length strings, otherwise numpy's dtype.str with the byte-order character removed (e.g. 'i4', 'S1'). Encoding errors propagate.\n  Returns: list of (variable name, stored dims tuple of str, datatype label str) tuples, in dataset.variables order\n\n- `char_dimensions(dataset: xr.Dataset, format: str = \"NETCDF4\") -> dict[str, int]`\n  Behavior: Finds the trailing dimensions that the store's encoding adds beyond each variable's original dims, named the way the backend names them. Raises ValueError if one added name ends up with two different lengths.\n  Returns: dict mapping each dimension name added by encoding (str) to its length (int), keys inserted in ascending sorted order; empty dict if none\n\n- `unwritable_variables(dataset: xr.Dataset, format: str = \"NETCDF4\") -> list[tuple[str, str]]`\n  Behavior: For each variable, runs the store's encoding and then resolves its datatype with invalid-encoding checks turned on, exactly as the store does when creating a variable. Records the class name of any ValueError or NotImplementedError raised. Must not change the input dataset.\n  Returns: list of (variable name, exception class name str) tuples, in dataset.variables order; only failing variables appear",
+      "targets": [
+        {
+          "name": "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+          "kind": "repo",
+          "callees": [
+            "xarray.backends.netCDF4_._encode_nc4_variable",
+            "xarray.backends.netCDF4_._force_native_endianness",
+            "xarray.backends.netcdf3.encode_nc3_variable"
+          ]
+        },
+        {
+          "name": "xarray.backends.netCDF4_._get_datatype",
+          "kind": "repo",
+          "callees": [
+            "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string",
+            "xarray.backends.netCDF4_._nc4_dtype"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 190,
+          "end": 300,
+          "why": "encode_variable checks byte order first, then picks the encoding path. Only format == 'NETCDF4' takes the nc4 coders; NETCDF4_CLASSIC and NETCDF3_* go through the nc3 encoder. _force_native_endianness converts non-native data and drops encoding['endian'], but raises NotImplementedError when native data asks for endian != 'native'. _nc4_dtype pops encoding['dtype'] (it changes the encoding) and maps unicode to vlen str. bool and other kinds outside i/u/f/c/S raise ValueError."
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 300,
+          "end": 330,
+          "why": "_get_datatype returns the str type itself (not a numpy dtype) for vlen strings. For non-NETCDF4 models, encoding dtype=str raises ValueError only when raise_on_invalid_encoding=True. _check_encoding_dtype_is_vlen_string requires the encoding dtype to be the str type itself."
+        },
+        {
+          "path": "xarray/backends/netcdf3.py",
+          "start": 40,
+          "end": 140,
+          "why": "coerce_nc3_dtype narrows int64/uint* to int32/int16/int8 and bool to int8, and raises ValueError when values don't fit. encode_nc3_variable runs EncodedStringCoder(allows_unicode=False), which turns unicode into UTF-8 bytes before the char-array conversion."
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 40,
+          "end": 200,
+          "why": "EncodedStringCoder leaves unicode alone when allows_unicode=True, and deletes encoding['dtype'] only when it is 'S1'. CharacterArrayCoder skips the conversion when encoding dtype is the str type. Otherwise it appends a trailing char dimension, taking the name from encoding['char_dim_name'] if set (and removing it) or defaulting to f'string{N}' with N = byte width. ensure_fixed_length_bytes and bytes_to_char give the S1 layout."
+        }
+      ],
+      "calls": [
+        {
+          "code": "planned_layout(xr.Dataset({\"a\": (\"x\", np.array([1, 2], dtype=\"int64\"))}), \"NETCDF4\")  # [('a', ('x',), 'i8')]",
+          "expected": "[('a', ('x',), 'i8')]"
+        },
+        {
+          "code": "planned_layout(xr.Dataset({\"a\": (\"x\", np.array([1, 2], dtype=\"int64\"))}), \"NETCDF4_CLASSIC\")  # [('a', ('x',), 'i4')]",
+          "expected": "[('a', ('x',), 'i4')]"
+        },
+        {
+          "code": "planned_layout(xr.Dataset({\"s\": (\"x\", [\"ab\", \"xyz\"])}), \"NETCDF4\")  # [('s', ('x',), 'str')]",
+          "expected": "[('s', ('x',), 'str')]"
+        },
+        {
+          "code": "planned_layout(xr.Dataset({\"s\": (\"x\", [\"ab\", \"xyz\"])}), \"NETCDF4_CLASSIC\")  # [('s', ('x', 'string3'), 'S1')]",
+          "expected": "[('s', ('x', 'string3'), 'S1')]"
+        },
+        {
+          "code": "planned_layout(xr.Dataset({\"b\": (\"x\", np.array([b\"ab\", b\"xyz\"]))}))  # [('b', ('x', 'string3'), 'S1')]",
+          "expected": "[('b', ('x', 'string3'), 'S1')]"
+        },
+        {
+          "code": "planned_layout(xr.Dataset({\"f\": (\"x\", np.array([1.0], dtype=\">f8\")), \"m\": (\"x\", [True])}), \"NETCDF3_64BIT\")  # [('f', ('x',), 'f8'), ('m', ('x',), 'i1')]",
+          "expected": "[('f', ('x',), 'f8'), ('m', ('x',), 'i1')]"
+        },
+        {
+          "code": "char_dimensions(xr.Dataset({\"p\": (\"x\", np.array([b\"abc\"])), \"q\": (\"y\", np.array([b\"hello\"]))}))  # {'string3': 3, 'string5': 5}",
+          "expected": "{'string3': 3, 'string5': 5}"
+        },
+        {
+          "code": "char_dimensions(xr.Dataset({\"s\": (\"x\", [\"ab\", \"xyz\"])}))  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "char_dimensions(xr.Dataset({\"s\": xr.Variable(\"x\", [\"\u00e9\"], encoding={\"char_dim_name\": \"nchar\"})}), \"NETCDF4_CLASSIC\")  # {'nchar': 2}",
+          "expected": "{'nchar': 2}"
+        },
+        {
+          "code": "unwritable_variables(xr.Dataset({\"m\": (\"x\", [True]), \"a\": (\"x\", [1])}), \"NETCDF4\")  # [('m', 'ValueError')]",
+          "expected": "[('m', 'ValueError')]"
+        },
+        {
+          "code": "unwritable_variables(xr.Dataset({\"a\": (\"x\", np.array([2**40]))}), \"NETCDF4_CLASSIC\")  # [('a', 'ValueError')]",
+          "expected": "[('a', 'ValueError')]"
+        },
+        {
+          "code": "unwritable_variables(xr.Dataset({\"t\": xr.Variable(\"x\", [1.0], encoding={\"endian\": \"big\"}), \"u\": xr.Variable(\"x\", np.array([1.0], dtype=\">f8\"), encoding={\"endian\": \"big\"})}))  # [('t', 'NotImplementedError')]",
+          "expected": "[('t', 'NotImplementedError')]"
+        },
+        {
+          "code": "unwritable_variables(xr.Dataset({\"s\": xr.Variable(\"x\", [\"ab\"], encoding={\"dtype\": str})}), \"NETCDF4_CLASSIC\")  # [('s', 'ValueError')]",
+          "expected": "[('s', 'ValueError')]"
+        },
+        {
+          "code": "unwritable_variables(xr.Dataset({\"s\": xr.Variable(\"x\", [\"ab\"], encoding={\"dtype\": str})}), \"NETCDF4\")  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+        "xarray.backends.netCDF4_._encode_nc4_variable",
+        "xarray.backends.netCDF4_._get_datatype",
+        "xarray.backends.netCDF4_._nc4_dtype",
+        "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string"
+      ],
+      "reference": "import types\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.backends.netCDF4_ import NetCDF4DataStore, _get_datatype\n\n\ndef planned_layout(dataset, format=\"NETCDF4\"):\n    store = types.SimpleNamespace(format=format)\n    result = []\n    for name, original in dataset.variables.items():\n        var = original.copy(deep=False)\n        encoded = NetCDF4DataStore.encode_variable(store, var, name=name)\n        dtype = _get_datatype(encoded, nc_format=format, raise_on_invalid_encoding=False)\n        if dtype is str:\n            label = \"str\"\n        else:\n            label = np.dtype(dtype).str[1:]\n        result.append((name, tuple(encoded.dims), label))\n    return result\n\n\ndef char_dimensions(dataset, format=\"NETCDF4\"):\n    store = types.SimpleNamespace(format=format)\n    found = {}\n    for name, original in dataset.variables.items():\n        var = original.copy(deep=False)\n        encoded = NetCDF4DataStore.encode_variable(store, var, name=name)\n        extra = tuple(encoded.dims)[len(original.dims):]\n        for offset, dim in enumerate(extra):\n            size = int(encoded.shape[len(original.dims) + offset])\n            if dim in found and found[dim] != size:\n                raise ValueError(\n                    f\"dimension {dim!r} would be created with lengths {found[dim]} and {size}\"\n                )\n            found[dim] = size\n    return {dim: found[dim] for dim in sorted(found)}\n\n\ndef unwritable_variables(dataset, format=\"NETCDF4\"):\n    store = types.SimpleNamespace(format=format)\n    failures = []\n    for name, original in dataset.variables.items():\n        var = original.copy(deep=False)\n        try:\n            encoded = NetCDF4DataStore.encode_variable(store, var, name=name)\n            _get_datatype(encoded, nc_format=format, raise_on_invalid_encoding=True)\n        except (ValueError, NotImplementedError) as err:\n            failures.append((name, type(err).__name__))\n    return failures\n"
+    },
+    {
+      "index": 2,
+      "module": "xarray.backends.netcdf4_string_audit",
+      "path": "xarray/backends/netcdf4_string_audit.py",
+      "goal": "Before writing to netCDF4, users want to know how the netCDF4 backend will store each string variable: as variable-length strings, or as fixed-width character arrays with an extra dimension. They also need to know which of the encoding hints they set (dtype, char_dim_name, _Encoding, ...) the backend actually uses up, as opposed to silently ignoring them. Finally, they want a list of the variables whose stored datatype or dimensions would change if they switched from the NETCDF4 data model to NETCDF4_CLASSIC. Every answer must match what the netCDF4 store does at write time, without opening a file and without modifying the input dataset.",
+      "functions": [
+        {
+          "name": "string_storage",
+          "signature": "string_storage(dataset: xr.Dataset) -> dict[str, str]",
+          "returns": "dict mapping variable name (str) to 'vlen' or 'char' (str); keys in dataset.variables order; only variables stored as strings or characters appear; empty dict if none",
+          "behavior": "Runs each variable through the netCDF4 store's NETCDF4 encoding and datatype resolution. Maps it to 'vlen' if the store resolves a variable-length string type, and to 'char' if it resolves a fixed-width bytes type. Skips variables whose datatype the store rejects with ValueError, and skips non-string types."
+        },
+        {
+          "name": "consumed_encoding",
+          "signature": "consumed_encoding(dataset: xr.Dataset) -> dict[str, list[str]]",
+          "returns": "dict mapping variable name (str) to a list of encoding key names (str) sorted in ascending order; keys in dataset.variables order; variables with nothing consumed are omitted",
+          "behavior": "For each variable, lists the encoding keys that the store's NETCDF4 string encoding plus datatype resolution removes from the variable's encoding. Keys the store leaves in place are not reported. Errors the store raises propagate. Must not change the input."
+        },
+        {
+          "name": "classic_changes",
+          "signature": "classic_changes(dataset: xr.Dataset) -> list[tuple[str, str, str, tuple[str, ...]]]",
+          "returns": "list of (variable name str, NETCDF4 label str, NETCDF4_CLASSIC label str, tuple of str dimension names present only in the classic layout, in stored order) tuples, in dataset.variables order; only variables whose label or dims differ",
+          "behavior": "Compares the planned NETCDF4 layout with the planned NETCDF4_CLASSIC layout, using the same labels as the existing write-plan module. Reports each variable whose stored datatype label or stored dims differ between the two, along with the dimensions only the classic layout has. Errors propagate."
+        }
+      ],
+      "requirement": "Before writing to netCDF4, users want to know how the netCDF4 backend will store each string variable: as variable-length strings, or as fixed-width character arrays with an extra dimension. They also need to know which of the encoding hints they set (dtype, char_dim_name, _Encoding, ...) the backend actually uses up, as opposed to silently ignoring them. Finally, they want a list of the variables whose stored datatype or dimensions would change if they switched from the NETCDF4 data model to NETCDF4_CLASSIC. Every answer must match what the netCDF4 store does at write time, without opening a file and without modifying the input dataset.\n\nCreate the file `xarray/backends/netcdf4_string_audit.py`, importable as `xarray.backends.netcdf4_string_audit`, with these functions:\n\n- `string_storage(dataset: xr.Dataset) -> dict[str, str]`\n  Behavior: Runs each variable through the netCDF4 store's NETCDF4 encoding and datatype resolution. Maps it to 'vlen' if the store resolves a variable-length string type, and to 'char' if it resolves a fixed-width bytes type. Skips variables whose datatype the store rejects with ValueError, and skips non-string types.\n  Returns: dict mapping variable name (str) to 'vlen' or 'char' (str); keys in dataset.variables order; only variables stored as strings or characters appear; empty dict if none\n\n- `consumed_encoding(dataset: xr.Dataset) -> dict[str, list[str]]`\n  Behavior: For each variable, lists the encoding keys that the store's NETCDF4 string encoding plus datatype resolution removes from the variable's encoding. Keys the store leaves in place are not reported. Errors the store raises propagate. Must not change the input.\n  Returns: dict mapping variable name (str) to a list of encoding key names (str) sorted in ascending order; keys in dataset.variables order; variables with nothing consumed are omitted\n\n- `classic_changes(dataset: xr.Dataset) -> list[tuple[str, str, str, tuple[str, ...]]]`\n  Behavior: Compares the planned NETCDF4 layout with the planned NETCDF4_CLASSIC layout, using the same labels as the existing write-plan module. Reports each variable whose stored datatype label or stored dims differ between the two, along with the dimensions only the classic layout has. Errors propagate.\n  Returns: list of (variable name str, NETCDF4 label str, NETCDF4_CLASSIC label str, tuple of str dimension names present only in the classic layout, in stored order) tuples, in dataset.variables order; only variables whose label or dims differ",
+      "targets": [
+        {
+          "name": "xarray.backends.netCDF4_._encode_nc4_variable",
+          "kind": "repo",
+          "callees": [
+            "xarray.coding.strings.CharacterArrayCoder",
+            "xarray.coding.strings.EncodedStringCoder"
+          ]
+        },
+        {
+          "name": "xarray.backends.netCDF4_._nc4_dtype",
+          "kind": "repo",
+          "callees": [
+            "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string",
+            "xarray.coding.strings.is_unicode_dtype"
+          ]
+        },
+        {
+          "name": "xarray.backends.netcdf4_write_plan.planned_layout",
+          "kind": "self",
+          "callees": [
+            "numpy.dtype",
+            "types.SimpleNamespace",
+            "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+            "xarray.backends.netCDF4_._get_datatype"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/backends/netcdf4_write_plan.py",
+          "start": 1,
+          "end": 60,
+          "why": "planned_layout's label convention: 'str' for the vlen sentinel, otherwise dtype.str with the byte-order character stripped; returns tuples in variables order, which classic_changes zips on"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 250,
+          "end": 310,
+          "why": "_nc4_dtype returns the bare `str` type, not a numpy dtype, for vlen strings. It pops 'dtype' out of var.encoding, which is a mutation, raises ValueError for kinds other than i/u/f/c/S such as bool, object, and datetime, and AssertionError via _check_encoding_dtype_is_vlen_string for a non-str encoding dtype. _encode_nc4_variable applies only the string coders and does not force native endianness"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 60,
+          "end": 120,
+          "why": "NetCDF4ArrayWrapper.get_array turns off auto mask/scale and chartostring on read, so the char arrays written by CharacterArrayCoder come back as raw S1 data"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 540,
+          "end": 640,
+          "why": "prepare_variable shows the write-time order: encode_variable, then _get_datatype with raise_on_invalid_encoding=True. The audit functions mirror this order"
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 30,
+          "end": 120,
+          "why": "is_unicode_dtype, and EncodedStringCoder: unicode is encoded to bytes only when encoding dtype == 'S1' or unicode isn't allowed; it deletes 'dtype' and pops '_Encoding' into attrs only in that case, otherwise leaves both untouched"
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 180,
+          "end": 300,
+          "why": "ensure_fixed_length_bytes and CharacterArrayCoder: S-kind data becomes S1 with a trailing char dimension unless encoding dtype is str. The dimension is named via a popped char_dim_name, or f'string{N}' by default; char_dim_name is ignored for vlen data. bytes_to_char gives the S1 view"
+        },
+        {
+          "path": "xarray/backends/netcdf3.py",
+          "start": 40,
+          "end": 190,
+          "why": "encode_nc3_variable (the NETCDF4_CLASSIC path) uses EncodedStringCoder(allows_unicode=False), so unicode always becomes chars. coerce_nc3_dtype's coercion table narrows int64 to int32, which is why classic labels differ from NETCDF4 labels"
+        }
+      ],
+      "calls": [
+        {
+          "code": "string_storage(xr.Dataset({\"u\": (\"x\", [\"ab\", \"c\"]), \"b\": (\"x\", [b\"ab\", b\"c\"]), \"f\": (\"x\", [1.0, 2.0])}))  # {'u': 'vlen', 'b': 'char'}",
+          "expected": "{'u': 'vlen', 'b': 'char'}"
+        },
+        {
+          "code": "string_storage(xr.Dataset({\"u\": xr.Variable(\"x\", [\"ab\"], encoding={\"dtype\": \"S1\"}), \"b\": xr.Variable(\"x\", [b\"ab\"], encoding={\"dtype\": str})}))  # {'u': 'char', 'b': 'vlen'}",
+          "expected": "{'u': 'char', 'b': 'vlen'}"
+        },
+        {
+          "code": "consumed_encoding(xr.Dataset({\"u\": xr.Variable(\"x\", [\"ab\"], encoding={\"dtype\": \"S1\", \"_Encoding\": \"latin-1\", \"char_dim_name\": \"nchar\"})}))  # {'u': ['_Encoding', 'char_dim_name', 'dtype']}",
+          "expected": "{'u': ['_Encoding', 'char_dim_name', 'dtype']}"
+        },
+        {
+          "code": "consumed_encoding(xr.Dataset({\"u\": xr.Variable(\"x\", [\"ab\"], encoding={\"char_dim_name\": \"n\", \"_Encoding\": \"utf-8\"}), \"f\": xr.Variable(\"x\", [1.0], encoding={\"zlib\": True})}))  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "consumed_encoding(xr.Dataset({\"b\": xr.Variable(\"x\", [b\"ab\"], encoding={\"char_dim_name\": \"n\"}), \"s\": xr.Variable(\"x\", [\"q\"], encoding={\"dtype\": str})}))  # {'b': ['char_dim_name'], 's': ['dtype']}",
+          "expected": "{'b': ['char_dim_name'], 's': ['dtype']}"
+        },
+        {
+          "code": "consumed_encoding(xr.Dataset({\"f\": (\"x\", [1.0, 2.0])}))  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "classic_changes(xr.Dataset({\"a\": (\"x\", np.array([1, 2], dtype=\"int64\")), \"b\": (\"x\", [0.5, 1.5])}))  # [('a', 'i8', 'i4', ())]",
+          "expected": "[('a', 'i8', 'i4', ())]"
+        },
+        {
+          "code": "classic_changes(xr.Dataset({\"s\": (\"x\", [\"ab\", \"cde\"]), \"c\": (\"x\", [b\"ab\", b\"c\"])}))  # [('s', 'str', 'S1', ('string3',))]",
+          "expected": "[('s', 'str', 'S1', ('string3',))]"
+        },
+        {
+          "code": "classic_changes(xr.Dataset({\"f\": (\"x\", np.array([1, 2], dtype=\"float32\"))}))  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "classic_changes(xr.Dataset({\"e\": (\"x\", np.array([1, 2], dtype=\">i8\"))}))  # [('e', 'i8', 'i4', ())]",
+          "expected": "[('e', 'i8', 'i4', ())]"
+        },
+        {
+          "code": "string_storage(xr.Dataset())  # {}",
+          "expected": "{}"
+        }
+      ],
+      "evidence": [
+        "xarray.backends.netcdf4_write_plan.planned_layout",
+        "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+        "xarray.backends.netCDF4_._encode_nc4_variable",
+        "xarray.backends.netCDF4_._get_datatype",
+        "xarray.backends.netCDF4_._nc4_dtype",
+        "xarray.backends.netCDF4_.NetCDF4ArrayWrapper.get_array"
+      ],
+      "reference": "import numpy as np\nimport xarray as xr\n\nfrom xarray.backends.netCDF4_ import _encode_nc4_variable, _nc4_dtype\nfrom xarray.backends.netcdf4_write_plan import planned_layout\n\n\ndef string_storage(dataset):\n    result = {}\n    for name, original in dataset.variables.items():\n        encoded = _encode_nc4_variable(original.copy(deep=False), name=name)\n        try:\n            dtype = _nc4_dtype(encoded)\n        except ValueError:\n            continue\n        if dtype is str:\n            result[name] = \"vlen\"\n        elif np.dtype(dtype).kind == \"S\":\n            result[name] = \"char\"\n    return result\n\n\ndef consumed_encoding(dataset):\n    result = {}\n    for name, original in dataset.variables.items():\n        before = set(original.encoding)\n        encoded = _encode_nc4_variable(original.copy(deep=False), name=name)\n        _nc4_dtype(encoded)\n        gone = sorted(before - set(encoded.encoding))\n        if gone:\n            result[name] = gone\n    return result\n\n\ndef classic_changes(dataset):\n    modern = planned_layout(dataset, format=\"NETCDF4\")\n    classic = planned_layout(dataset, format=\"NETCDF4_CLASSIC\")\n    changes = []\n    for (name, dims4, label4), (_, dims3, label3) in zip(modern, classic):\n        if label4 == label3 and dims4 == dims3:\n            continue\n        extra = tuple(d for d in dims3 if d not in dims4)\n        changes.append((name, label4, label3, extra))\n    return changes\n"
+    },
+    {
+      "index": 3,
+      "module": "xarray.backends.netcdf4_hint_check",
+      "path": "xarray/backends/netcdf4_hint_check.py",
+      "goal": "Before writing to netCDF4, users need to know which variables carry an encoding 'dtype' hint that the netCDF4 backend would reject. These are hints that get past the string-encoding stage and then fail the backend's variable-length-string check. They also want to find variables that are not unicode in memory but would still be stored as variable-length strings because of an accepted hint. Finally, they want to see which encoding keys the backend consumes for every variable whose hints are valid. All of this has to run without opening a file or changing the input dataset.",
+      "functions": [
+        {
+          "name": "rejected_dtype_hints",
+          "signature": "rejected_dtype_hints(dataset: xr.Dataset) -> list[tuple[str, str]]",
+          "returns": "list of (variable name str, repr() of the surviving 'dtype' hint str) tuples, in dataset.variables order; only rejected variables appear; empty list if none",
+          "behavior": "Runs each variable through the netCDF4 store's NETCDF4 string encoding. If a 'dtype' hint is still in the encoding afterwards, it is checked the way the store's datatype resolution checks it. Hints that fail that check are reported. The input is not changed."
+        },
+        {
+          "name": "vlen_coercions",
+          "signature": "vlen_coercions(dataset: xr.Dataset) -> list[tuple[str, str]]",
+          "returns": "list of (variable name str, in-memory numpy dtype.str with its first (byte-order) character removed, e.g. 'i8', 'S2') tuples, in dataset.variables order; empty list if none",
+          "behavior": "Reports variables whose in-memory dtype the package does not treat as unicode, but which the store would still resolve to a variable-length string type after its NETCDF4 string encoding, because a 'dtype' hint survives that encoding and passes the store's hint check. The input is not changed."
+        },
+        {
+          "name": "consumable_hints",
+          "signature": "consumable_hints(dataset: xr.Dataset) -> dict[str, list[str]]",
+          "returns": "dict mapping variable name (str) to a list of consumed encoding key names (str) sorted ascending; keys in dataset.variables order; variables with nothing consumed and variables with rejected dtype hints are omitted",
+          "behavior": "Reports the encoding keys the store's NETCDF4 string encoding and datatype resolution consume, using the package's existing per-variable consumed-encoding report. Variables whose 'dtype' hint would be rejected are left out, so they do not abort the report. Any other errors the store raises propagate. The input is not changed."
+        }
+      ],
+      "requirement": "Before writing to netCDF4, users need to know which variables carry an encoding 'dtype' hint that the netCDF4 backend would reject. These are hints that get past the string-encoding stage and then fail the backend's variable-length-string check. They also want to find variables that are not unicode in memory but would still be stored as variable-length strings because of an accepted hint. Finally, they want to see which encoding keys the backend consumes for every variable whose hints are valid. All of this has to run without opening a file or changing the input dataset.\n\nCreate the file `xarray/backends/netcdf4_hint_check.py`, importable as `xarray.backends.netcdf4_hint_check`, with these functions:\n\n- `rejected_dtype_hints(dataset: xr.Dataset) -> list[tuple[str, str]]`\n  Behavior: Runs each variable through the netCDF4 store's NETCDF4 string encoding. If a 'dtype' hint is still in the encoding afterwards, it is checked the way the store's datatype resolution checks it. Hints that fail that check are reported. The input is not changed.\n  Returns: list of (variable name str, repr() of the surviving 'dtype' hint str) tuples, in dataset.variables order; only rejected variables appear; empty list if none\n\n- `vlen_coercions(dataset: xr.Dataset) -> list[tuple[str, str]]`\n  Behavior: Reports variables whose in-memory dtype the package does not treat as unicode, but which the store would still resolve to a variable-length string type after its NETCDF4 string encoding, because a 'dtype' hint survives that encoding and passes the store's hint check. The input is not changed.\n  Returns: list of (variable name str, in-memory numpy dtype.str with its first (byte-order) character removed, e.g. 'i8', 'S2') tuples, in dataset.variables order; empty list if none\n\n- `consumable_hints(dataset: xr.Dataset) -> dict[str, list[str]]`\n  Behavior: Reports the encoding keys the store's NETCDF4 string encoding and datatype resolution consume, using the package's existing per-variable consumed-encoding report. Variables whose 'dtype' hint would be rejected are left out, so they do not abort the report. Any other errors the store raises propagate. The input is not changed.\n  Returns: dict mapping variable name (str) to a list of consumed encoding key names (str) sorted ascending; keys in dataset.variables order; variables with nothing consumed and variables with rejected dtype hints are omitted",
+      "targets": [
+        {
+          "name": "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "xarray.backends.netCDF4_._encode_nc4_variable",
+          "kind": "repo",
+          "callees": [
+            "xarray.coding.strings.CharacterArrayCoder",
+            "xarray.coding.strings.EncodedStringCoder"
+          ]
+        },
+        {
+          "name": "xarray.backends.netCDF4_._nc4_dtype",
+          "kind": "repo",
+          "callees": [
+            "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string",
+            "xarray.coding.strings.is_unicode_dtype"
+          ]
+        },
+        {
+          "name": "xarray.backends.netcdf4_string_audit.consumed_encoding",
+          "kind": "self",
+          "callees": [
+            "xarray.backends.netCDF4_._encode_nc4_variable",
+            "xarray.backends.netCDF4_._nc4_dtype"
+          ]
+        },
+        {
+          "name": "xarray.coding.strings.is_unicode_dtype",
+          "kind": "repo",
+          "callees": [
+            "xarray.coding.strings.check_vlen_dtype"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/backends/netcdf4_string_audit.py",
+          "start": 1,
+          "end": 60,
+          "why": "consumed_encoding compares key sets before and after encoding on a shallow copy, sorts the removed keys, leaves out variables with nothing removed, and passes on any error from _nc4_dtype, including the AssertionError for a rejected hint."
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 100,
+          "end": 140,
+          "why": "_encode_nc4_variable runs EncodedStringCoder(allows_unicode=True) and then CharacterArrayCoder. Under that order a 'dtype' hint other than 'S1' passes through to _nc4_dtype untouched."
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 200,
+          "end": 260,
+          "why": "_nc4_dtype pops a 'dtype' hint before it looks at the data dtype and passes it to _check_encoding_dtype_is_vlen_string. That check accepts only the str builtin, using identity, and raises AssertionError rather than ValueError. A str hint therefore makes numeric or bytes data resolve to vlen str."
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 1,
+          "end": 60,
+          "why": "is_unicode_dtype counts the 'U' and 'T' kinds, plus object dtypes whose vlen metadata element_type is str, as unicode. check_vlen_dtype reads that metadata."
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 60,
+          "end": 130,
+          "why": "EncodedStringCoder.encode deletes the 'dtype' hint only when it compares equal to 'S1', so np.dtype('S1') is consumed but bytes is not. It pops '_Encoding' only for unicode data being encoded as chars."
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 130,
+          "end": 240,
+          "why": "ensure_fixed_length_bytes turns vlen bytes into fixed-width bytes. CharacterArrayCoder skips char conversion when the hint is the str builtin, and pops 'char_dim_name' only for 'S' data it actually converts."
+        },
+        {
+          "path": "xarray/coding/common.py",
+          "start": 1,
+          "end": 80,
+          "why": "unpack_for_encoding copies attrs and encoding, so the coders pop keys from a copy and the input variable's encoding is never mutated."
+        },
+        {
+          "path": "xarray/core/variable.py",
+          "start": 950,
+          "end": 1030,
+          "why": "Variable.copy(deep=False) shallow-copies the encoding dict, which keeps the caller's encoding untouched when hints are popped later."
+        }
+      ],
+      "calls": [
+        {
+          "code": "rejected_dtype_hints(xr.Dataset({'a': xr.Variable('x', ['ab', 'c'], encoding={'dtype': 'i4'})})) == [('a', \"'i4'\")]",
+          "expected": "True"
+        },
+        {
+          "code": "rejected_dtype_hints(xr.Dataset({'a': xr.Variable('x', ['ab', 'c'], encoding={'dtype': 'S1'})})) == []",
+          "expected": "True"
+        },
+        {
+          "code": "rejected_dtype_hints(xr.Dataset({'a': xr.Variable('x', ['ab', 'c'], encoding={'dtype': bytes})})) == [('a', \"<class 'bytes'>\")]",
+          "expected": "True"
+        },
+        {
+          "code": "rejected_dtype_hints(xr.Dataset({'a': xr.Variable('x', ['ab', 'c'], encoding={'dtype': str})})) == []",
+          "expected": "True"
+        },
+        {
+          "code": "rejected_dtype_hints(xr.Dataset({'f': xr.Variable('x', [1.0, 2.0], encoding={'dtype': np.dtype('float32')})})) == [('f', \"dtype('float32')\")]",
+          "expected": "True"
+        },
+        {
+          "code": "vlen_coercions(xr.Dataset({'n': xr.Variable('x', np.array([1, 2], dtype='int64'), encoding={'dtype': str})})) == [('n', 'i8')]",
+          "expected": "True"
+        },
+        {
+          "code": "vlen_coercions(xr.Dataset({'b': xr.Variable('x', np.array([b'ab', b'c']), encoding={'dtype': str})})) == [('b', 'S2')]",
+          "expected": "True"
+        },
+        {
+          "code": "vlen_coercions(xr.Dataset({'s': xr.Variable('x', ['ab', 'c'], encoding={'dtype': str})})) == []",
+          "expected": "True"
+        },
+        {
+          "code": "vlen_coercions(xr.Dataset({'b': xr.Variable('x', np.array([b'ab', b'c']))})) == []",
+          "expected": "True"
+        },
+        {
+          "code": "consumable_hints(xr.Dataset({'s': xr.Variable('x', ['ab', 'c'], encoding={'dtype': 'S1', 'char_dim_name': 'nchar', '_Encoding': 'utf-8'})})) == {'s': ['_Encoding', 'char_dim_name', 'dtype']}",
+          "expected": "True"
+        },
+        {
+          "code": "consumable_hints(xr.Dataset({'a': xr.Variable('x', ['ab', 'c'], encoding={'dtype': 'i4'}), 's': xr.Variable('x', ['ab', 'c'], encoding={'dtype': str})})) == {'s': ['dtype']}",
+          "expected": "True"
+        },
+        {
+          "code": "consumable_hints(xr.Dataset({'s': xr.Variable('x', ['ab', 'c'], encoding={'char_dim_name': 'nchar'})})) == {}",
+          "expected": "True"
+        },
+        {
+          "code": "consumable_hints(xr.Dataset({'b': xr.Variable('x', np.array([b'ab', b'c']), encoding={'char_dim_name': 'nchar'})})) == {'b': ['char_dim_name']}",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.backends.netcdf4_string_audit.consumed_encoding",
+        "xarray.backends.netCDF4_._encode_nc4_variable",
+        "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string",
+        "xarray.backends.netCDF4_._nc4_dtype",
+        "xarray.coding.strings.is_unicode_dtype"
+      ],
+      "reference": "import numpy as np\nimport xarray as xr\n\nfrom xarray.backends.netCDF4_ import (\n    _check_encoding_dtype_is_vlen_string,\n    _encode_nc4_variable,\n    _nc4_dtype,\n)\nfrom xarray.backends.netcdf4_string_audit import consumed_encoding\nfrom xarray.coding.strings import is_unicode_dtype\n\n\ndef rejected_dtype_hints(dataset):\n    rejected = []\n    for name, original in dataset.variables.items():\n        encoded = _encode_nc4_variable(original.copy(deep=False), name=name)\n        if \"dtype\" not in encoded.encoding:\n            continue\n        hint = encoded.encoding[\"dtype\"]\n        try:\n            _check_encoding_dtype_is_vlen_string(hint)\n        except AssertionError:\n            rejected.append((name, repr(hint)))\n    return rejected\n\n\ndef vlen_coercions(dataset):\n    coerced = []\n    for name, original in dataset.variables.items():\n        if is_unicode_dtype(original.dtype):\n            continue\n        encoded = _encode_nc4_variable(original.copy(deep=False), name=name)\n        if \"dtype\" not in encoded.encoding:\n            continue\n        try:\n            _check_encoding_dtype_is_vlen_string(encoded.encoding[\"dtype\"])\n        except AssertionError:\n            continue\n        if _nc4_dtype(encoded) is str:\n            coerced.append((name, original.dtype.str[1:]))\n    return coerced\n\n\ndef consumable_hints(dataset):\n    bad = [name for name, _ in rejected_dtype_hints(dataset)]\n    usable = dataset.drop_vars(bad) if bad else dataset\n    consumed = consumed_encoding(usable)\n    result = {}\n    for name in dataset.variables:\n        if name in consumed:\n            result[name] = list(consumed[name])\n    return result\n"
+    },
+    {
+      "index": 4,
+      "module": "xarray.backends.netcdf4_readback_preview",
+      "path": "xarray/backends/netcdf4_readback_preview.py",
+      "goal": "Before writing a Dataset with the netCDF4 backend, users want to see what reading the file back would return: the raw stored values before any decoding. That means character arrays with their extra character dimension, bytes produced by string encoding, and data affected by 'dtype' hints. They want to read a given index key from any variable's stored form, and to find which variables a key cannot be read from. They also want the first stored value of every variable that a 'dtype' hint quietly turns into variable-length strings. This must go through the backend's own NETCDF4 encoding and array-read path, without opening a file and without changing the input.",
+      "functions": [
+        {
+          "name": "raw_slice",
+          "signature": "raw_slice(dataset: xr.Dataset, name: str, key: tuple) -> object",
+          "returns": "the result of numpy .tolist() on the values read: a nested list of Python scalars (bytes/str/int/float), or a single Python scalar when key selects one element",
+          "behavior": "Encodes the named variable as the netCDF4 store does for the NETCDF4 data model. Then reads `key` from the stored array through the backend's netCDF4 array-read routine, as if the array were the file variable. IndexErrors come from that routine and propagate. A missing name raises KeyError. The input is not changed."
+        },
+        {
+          "name": "unreadable_keys",
+          "signature": "unreadable_keys(dataset: xr.Dataset, key: tuple) -> list[str]",
+          "returns": "list of variable names (str) in dataset.variables order; empty list if every variable can be read",
+          "behavior": "For each variable, encodes it as the netCDF4 store does for NETCDF4 and reads `key` from the stored array through the backend's netCDF4 array-read routine. Reports the variables for which that routine raises IndexError. Encoding errors propagate. The input is not changed."
+        },
+        {
+          "name": "coerced_heads",
+          "signature": "coerced_heads(dataset: xr.Dataset) -> dict[str, object]",
+          "returns": "dict mapping variable name (str) to a Python scalar (via numpy .item()) or None; keys in the order the package's existing vlen-coercion report lists them; empty dict if none",
+          "behavior": "For each variable the package's existing report says a 'dtype' hint turns into variable-length strings, encodes it as the store does for NETCDF4. Then reads its first stored element (index 0 on every stored axis; empty key for 0-d) through the backend's array-read routine. The value is None if that read raises IndexError."
+        }
+      ],
+      "requirement": "Before writing a Dataset with the netCDF4 backend, users want to see what reading the file back would return: the raw stored values before any decoding. That means character arrays with their extra character dimension, bytes produced by string encoding, and data affected by 'dtype' hints. They want to read a given index key from any variable's stored form, and to find which variables a key cannot be read from. They also want the first stored value of every variable that a 'dtype' hint quietly turns into variable-length strings. This must go through the backend's own NETCDF4 encoding and array-read path, without opening a file and without changing the input.\n\nCreate the file `xarray/backends/netcdf4_readback_preview.py`, importable as `xarray.backends.netcdf4_readback_preview`, with these functions:\n\n- `raw_slice(dataset: xr.Dataset, name: str, key: tuple) -> object`\n  Behavior: Encodes the named variable as the netCDF4 store does for the NETCDF4 data model. Then reads `key` from the stored array through the backend's netCDF4 array-read routine, as if the array were the file variable. IndexErrors come from that routine and propagate. A missing name raises KeyError. The input is not changed.\n  Returns: the result of numpy .tolist() on the values read: a nested list of Python scalars (bytes/str/int/float), or a single Python scalar when key selects one element\n\n- `unreadable_keys(dataset: xr.Dataset, key: tuple) -> list[str]`\n  Behavior: For each variable, encodes it as the netCDF4 store does for NETCDF4 and reads `key` from the stored array through the backend's netCDF4 array-read routine. Reports the variables for which that routine raises IndexError. Encoding errors propagate. The input is not changed.\n  Returns: list of variable names (str) in dataset.variables order; empty list if every variable can be read\n\n- `coerced_heads(dataset: xr.Dataset) -> dict[str, object]`\n  Behavior: For each variable the package's existing report says a 'dtype' hint turns into variable-length strings, encodes it as the store does for NETCDF4. Then reads its first stored element (index 0 on every stored axis; empty key for 0-d) through the backend's array-read routine. The value is None if that read raises IndexError.\n  Returns: dict mapping variable name (str) to a Python scalar (via numpy .item()) or None; keys in the order the package's existing vlen-coercion report lists them; empty dict if none",
+      "targets": [
+        {
+          "name": "xarray.backends.netCDF4_.NetCDF4ArrayWrapper._getitem",
+          "kind": "repo",
+          "callees": [
+            "functools.partial",
+            "xarray.backends.netCDF4_.NetCDF4ArrayWrapper.get_array"
+          ]
+        },
+        {
+          "name": "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+          "kind": "repo",
+          "callees": [
+            "xarray.backends.netCDF4_._encode_nc4_variable",
+            "xarray.backends.netCDF4_._force_native_endianness",
+            "xarray.backends.netcdf3.encode_nc3_variable"
+          ]
+        },
+        {
+          "name": "xarray.backends.netcdf4_hint_check.vlen_coercions",
+          "kind": "self",
+          "callees": [
+            "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string",
+            "xarray.backends.netCDF4_._encode_nc4_variable",
+            "xarray.backends.netCDF4_._nc4_dtype",
+            "xarray.coding.strings.is_unicode_dtype"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 60,
+          "end": 135,
+          "why": "BaseNetCDF4Array/NetCDF4ArrayWrapper: _getitem only touches self.datastore.is_remote, self.datastore.lock (a context manager) and self.get_array(needs_lock=False); it wraps any IndexError in a new IndexError and uses operator.getitem for local stores"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 270,
+          "end": 320,
+          "why": "_encode_nc4_variable runs EncodedStringCoder(allows_unicode=True) and then CharacterArrayCoder; _nc4_dtype pops a surviving 'dtype' hint and resolves it to str"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 540,
+          "end": 575,
+          "why": "NetCDF4DataStore.encode_variable needs only self.format; it forces native endianness before the NETCDF4 string encoding"
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 40,
+          "end": 100,
+          "why": "EncodedStringCoder: a dtype=='S1' hint is deleted and unicode is utf-8 encoded (_Encoding) into a lazy bytes array; dtype=str hints are left in place"
+        },
+        {
+          "path": "xarray/coding/strings.py",
+          "start": 100,
+          "end": 200,
+          "why": "CharacterArrayCoder/bytes_to_char: S arrays without a dtype=str hint become S1 arrays with a trailing string{N} char dimension appended last, padded with b''"
+        },
+        {
+          "path": "xarray/backends/netcdf4_hint_check.py",
+          "start": 1,
+          "end": 60,
+          "why": "vlen_coercions skips unicode variables and rejected hints and returns (name, dtype label) pairs in dataset.variables order; its keys define the iteration order"
+        }
+      ],
+      "calls": [
+        {
+          "code": "raw_slice(xr.Dataset({'b': ('x', np.array([b'ab', b'c']))}), 'b', (1,))  # -> [b'c', b'']",
+          "expected": "[b'c', b'']"
+        },
+        {
+          "code": "raw_slice(xr.Dataset({'b': ('x', np.array([b'ab', b'c']))}), 'b', (slice(None), 0))  # -> [b'a', b'c']",
+          "expected": "[b'a', b'c']"
+        },
+        {
+          "code": "raw_slice(xr.Dataset({'u': ('x', np.array(['\u00e9']), {}, {'dtype': 'S1'})}), 'u', (0,))  # -> [b'\\xc3', b'\\xa9']",
+          "expected": "[b'\\xc3', b'\\xa9']"
+        },
+        {
+          "code": "raw_slice(xr.Dataset({'u': ('x', np.array(['hi', 'a']))}), 'u', (0,))  # -> 'hi'",
+          "expected": "'hi'"
+        },
+        {
+          "code": "unreadable_keys(xr.Dataset({'b': ('x', np.array([b'ab', b'c'])), 'n': ('x', np.array([1, 2]))}), (0, 1))  # -> ['n']",
+          "expected": "['n']"
+        },
+        {
+          "code": "unreadable_keys(xr.Dataset({'b': ('x', np.array([b'ab', b'c'])), 'n': ('x', np.array([1, 2]))}), (2,))  # -> ['b', 'n']",
+          "expected": "['b', 'n']"
+        },
+        {
+          "code": "unreadable_keys(xr.Dataset({'b': ('x', np.array([b'ab', b'c']))}), (0, 2))  # -> ['b']",
+          "expected": "['b']"
+        },
+        {
+          "code": "unreadable_keys(xr.Dataset({'n': ('x', np.array([1, 2]))}), (1,))  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "coerced_heads(xr.Dataset({'s': ((), np.int32(5), {}, {'dtype': str})}))  # -> {'s': 5}",
+          "expected": "{'s': 5}"
+        },
+        {
+          "code": "coerced_heads(xr.Dataset({'e': ('x', np.array([], dtype='i4'), {}, {'dtype': str})}))  # -> {'e': None}",
+          "expected": "{'e': None}"
+        },
+        {
+          "code": "coerced_heads(xr.Dataset({'n': ('x', np.array([1]), {}, {'dtype': 'S1'})}))  # -> {}",
+          "expected": "{}"
+        }
+      ],
+      "evidence": [
+        "xarray.backends.netcdf4_hint_check.vlen_coercions",
+        "xarray.backends.netCDF4_._nc4_dtype",
+        "xarray.backends.netCDF4_._check_encoding_dtype_is_vlen_string",
+        "xarray.backends.netCDF4_._encode_nc4_variable",
+        "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+        "xarray.backends.netCDF4_.NetCDF4ArrayWrapper._getitem"
+      ],
+      "reference": "import threading\nimport types\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.backends.netCDF4_ import NetCDF4ArrayWrapper, NetCDF4DataStore\nfrom xarray.backends.netcdf4_hint_check import vlen_coercions\n\n\ndef raw_slice(dataset, name, key):\n    original = dataset.variables[name]\n    store = types.SimpleNamespace(format=\"NETCDF4\")\n    encoded = NetCDF4DataStore.encode_variable(store, original.copy(deep=False), name=name)\n    stored = np.asarray(encoded.values)\n    reader = types.SimpleNamespace(\n        datastore=types.SimpleNamespace(is_remote=False, lock=threading.Lock()),\n        get_array=lambda needs_lock=True: stored,\n    )\n    values = NetCDF4ArrayWrapper._getitem(reader, tuple(key))\n    return np.asarray(values).tolist()\n\n\ndef unreadable_keys(dataset, key):\n    store = types.SimpleNamespace(format=\"NETCDF4\")\n    failing = []\n    for name, original in dataset.variables.items():\n        encoded = NetCDF4DataStore.encode_variable(store, original.copy(deep=False), name=name)\n        stored = np.asarray(encoded.values)\n        reader = types.SimpleNamespace(\n            datastore=types.SimpleNamespace(is_remote=False, lock=threading.Lock()),\n            get_array=lambda needs_lock=True, arr=stored: arr,\n        )\n        try:\n            NetCDF4ArrayWrapper._getitem(reader, tuple(key))\n        except IndexError:\n            failing.append(name)\n    return failing\n\n\ndef coerced_heads(dataset):\n    store = types.SimpleNamespace(format=\"NETCDF4\")\n    heads = {}\n    for name, _ in vlen_coercions(dataset):\n        original = dataset.variables[name]\n        encoded = NetCDF4DataStore.encode_variable(store, original.copy(deep=False), name=name)\n        stored = np.asarray(encoded.values)\n        reader = types.SimpleNamespace(\n            datastore=types.SimpleNamespace(is_remote=False, lock=threading.Lock()),\n            get_array=lambda needs_lock=True, arr=stored: arr,\n        )\n        try:\n            first = NetCDF4ArrayWrapper._getitem(reader, (0,) * stored.ndim)\n        except IndexError:\n            heads[name] = None\n            continue\n        heads[name] = np.asarray(first).item()\n    return heads\n"
+    },
+    {
+      "index": 5,
+      "module": "xarray.backends.netcdf4_byteorder_preview",
+      "path": "xarray/backends/netcdf4_byteorder_preview.py",
+      "goal": "Before writing a Dataset, users want to know which variables the netCDF4 backend will silently convert to the machine's native byte order, and which ones it will refuse because of their 'endian' encoding hint. They also want to compare the netCDF4 engine with the h5netcdf engine (NETCDF4 data model). For every variable whose stored dtype differs between the two engines, report both dtypes and what the netCDF4 readback would return for a given index key. None of this should open a file or change the input dataset.",
+      "functions": [
+        {
+          "name": "byteorder_changes",
+          "signature": "byteorder_changes(dataset: xr.Dataset) -> dict[str, tuple[str, str]]",
+          "returns": "dict mapping variable name (str) to a (original numpy dtype.str, stored numpy dtype.str) tuple of str; keys in dataset.variables order; only variables whose dtype the netCDF4 store changes; empty dict if none",
+          "behavior": "Applies the netCDF4 store's byte-order normalisation to a shallow copy of each variable and reports the ones whose dtype it changes. Which dtypes count as needing conversion is whatever the store decides. Variables the store refuses for byte-order reasons are skipped. The input is not changed."
+        },
+        {
+          "name": "endian_refusals",
+          "signature": "endian_refusals(dataset: xr.Dataset) -> list[tuple[str, str]]",
+          "returns": "list of (variable name str, repr() of the variable's original encoding['endian'] value str) tuples, in dataset.variables order; empty list if none",
+          "behavior": "Runs the netCDF4 store's byte-order normalisation on a shallow copy of each variable. Reports the variables for which the store raises NotImplementedError because of their 'endian' encoding hint. Exactly when a hint is dropped and when it is rejected follows the store's own rule. The input is not changed."
+        },
+        {
+          "name": "engine_readback",
+          "signature": "engine_readback(dataset: xr.Dataset, key: tuple) -> list[tuple[str, str, str, object]]",
+          "returns": "list of (variable name str, h5netcdf stored dtype.str, netCDF4 stored dtype.str, value) tuples in dataset.variables order; value is what the package's existing netCDF4 raw-slice readback returns for key (nested list or Python scalar), or None if that read raises IndexError",
+          "behavior": "Encodes each variable the way the netCDF4 store and the h5netcdf store (NETCDF4 data model) each do. Lists the variables whose stored numpy dtype.str differs between the two engines, along with the netCDF4 readback of key. Variables the netCDF4 store refuses with NotImplementedError are omitted. The input is not changed."
+        }
+      ],
+      "requirement": "Before writing a Dataset, users want to know which variables the netCDF4 backend will silently convert to the machine's native byte order, and which ones it will refuse because of their 'endian' encoding hint. They also want to compare the netCDF4 engine with the h5netcdf engine (NETCDF4 data model). For every variable whose stored dtype differs between the two engines, report both dtypes and what the netCDF4 readback would return for a given index key. None of this should open a file or change the input dataset.\n\nCreate the file `xarray/backends/netcdf4_byteorder_preview.py`, importable as `xarray.backends.netcdf4_byteorder_preview`, with these functions:\n\n- `byteorder_changes(dataset: xr.Dataset) -> dict[str, tuple[str, str]]`\n  Behavior: Applies the netCDF4 store's byte-order normalisation to a shallow copy of each variable and reports the ones whose dtype it changes. Which dtypes count as needing conversion is whatever the store decides. Variables the store refuses for byte-order reasons are skipped. The input is not changed.\n  Returns: dict mapping variable name (str) to a (original numpy dtype.str, stored numpy dtype.str) tuple of str; keys in dataset.variables order; only variables whose dtype the netCDF4 store changes; empty dict if none\n\n- `endian_refusals(dataset: xr.Dataset) -> list[tuple[str, str]]`\n  Behavior: Runs the netCDF4 store's byte-order normalisation on a shallow copy of each variable. Reports the variables for which the store raises NotImplementedError because of their 'endian' encoding hint. Exactly when a hint is dropped and when it is rejected follows the store's own rule. The input is not changed.\n  Returns: list of (variable name str, repr() of the variable's original encoding['endian'] value str) tuples, in dataset.variables order; empty list if none\n\n- `engine_readback(dataset: xr.Dataset, key: tuple) -> list[tuple[str, str, str, object]]`\n  Behavior: Encodes each variable the way the netCDF4 store and the h5netcdf store (NETCDF4 data model) each do. Lists the variables whose stored numpy dtype.str differs between the two engines, along with the netCDF4 readback of key. Variables the netCDF4 store refuses with NotImplementedError are omitted. The input is not changed.\n  Returns: list of (variable name str, h5netcdf stored dtype.str, netCDF4 stored dtype.str, value) tuples in dataset.variables order; value is what the package's existing netCDF4 raw-slice readback returns for key (nested list or Python scalar), or None if that read raises IndexError",
+      "targets": [
+        {
+          "name": "xarray.backends.h5netcdf_.H5NetCDFStore.encode_variable",
+          "kind": "repo",
+          "callees": [
+            "xarray.backends.netCDF4_._encode_nc4_variable",
+            "xarray.backends.netcdf3.encode_nc3_variable"
+          ]
+        },
+        {
+          "name": "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+          "kind": "repo",
+          "callees": [
+            "xarray.backends.netCDF4_._encode_nc4_variable",
+            "xarray.backends.netCDF4_._force_native_endianness",
+            "xarray.backends.netcdf3.encode_nc3_variable"
+          ]
+        },
+        {
+          "name": "xarray.backends.netCDF4_._force_native_endianness",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.variable.Variable"
+          ]
+        },
+        {
+          "name": "xarray.backends.netcdf4_readback_preview.raw_slice",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "threading.Lock",
+            "types.SimpleNamespace",
+            "xarray.backends.netCDF4_.NetCDF4ArrayWrapper._getitem",
+            "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 0,
+          "end": 0,
+          "why": "_force_native_endianness: converts only when dtype.byteorder is not '=' or '|' (numpy reports an explicit '<' as '=' on little-endian hosts), drops encoding['endian'] only after converting, and raises NotImplementedError for any remaining non-'native' hint, including 'little' on a native dtype"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 0,
+          "end": 0,
+          "why": "NetCDF4DataStore.encode_variable: forces native endianness before the NETCDF4 string coders, so a refused hint aborts encoding with NotImplementedError"
+        },
+        {
+          "path": "xarray/backends/h5netcdf_.py",
+          "start": 0,
+          "end": 0,
+          "why": "H5NetCDFStore.encode_variable: uses only self.format and never normalises byte order, so non-native dtypes come through unchanged for NETCDF4"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 0,
+          "end": 0,
+          "why": "_encode_nc4_variable: the string and character coders only act on unicode/bytes dtypes, so numeric byte order is the only difference between the two engines"
+        },
+        {
+          "path": "xarray/backends/netcdf4_readback_preview.py",
+          "start": 0,
+          "end": 0,
+          "why": "raw_slice: re-encodes through the netCDF4 store, reads via NetCDF4ArrayWrapper._getitem, and returns .tolist() (Python scalar for 0-d or full-index keys)"
+        },
+        {
+          "path": "xarray/backends/netCDF4_.py",
+          "start": 0,
+          "end": 0,
+          "why": "NetCDF4ArrayWrapper._getitem: re-raises out-of-range reads as IndexError, which callers turn into None"
+        },
+        {
+          "path": "xarray/core/variable.py",
+          "start": 0,
+          "end": 0,
+          "why": "Variable encoding setter copies the dict, so popping 'endian' inside _force_native_endianness on a shallow copy leaves the input untouched"
+        }
+      ],
+      "calls": [
+        {
+          "code": "byteorder_changes(xr.Dataset({\"a\": (\"x\", np.array([1, 2], dtype=\">i4\")), \"b\": (\"x\", np.array([1.5, 2.5]))}))  # {'a': ('>i4', '<i4')}",
+          "expected": "{'a': ('>i4', '<i4')}"
+        },
+        {
+          "code": "byteorder_changes(xr.Dataset({\"a\": (\"x\", np.array([1], dtype=\"<i2\"))}))  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "byteorder_changes(xr.Dataset({\"a\": xr.Variable(\"x\", np.array([1.0], dtype=\">f8\"), encoding={\"endian\": \"big\"})}))  # {'a': ('>f8', '<f8')}",
+          "expected": "{'a': ('>f8', '<f8')}"
+        },
+        {
+          "code": "byteorder_changes(xr.Dataset({\"c\": xr.Variable(\"x\", [1], encoding={\"endian\": \"big\"})}))  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "endian_refusals(xr.Dataset({\"c\": xr.Variable(\"x\", [1], encoding={\"endian\": \"big\"}), \"d\": xr.Variable(\"x\", [2], encoding={\"endian\": \"native\"})}))  # [('c', \"'big'\")]",
+          "expected": "[('c', \"'big'\")]"
+        },
+        {
+          "code": "endian_refusals(xr.Dataset({\"a\": xr.Variable(\"x\", np.array([1], dtype=\">i4\"), encoding={\"endian\": \"big\"})}))  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "endian_refusals(xr.Dataset({\"e\": xr.Variable(\"x\", np.array([1], dtype=\"<i4\"), encoding={\"endian\": \"little\"})}))  # [('e', \"'little'\")]",
+          "expected": "[('e', \"'little'\")]"
+        },
+        {
+          "code": "engine_readback(xr.Dataset({\"a\": (\"x\", np.array([3, 4], dtype=\">i4\")), \"s\": (\"x\", np.array([\"ab\", \"c\"]))}), (1,))  # [('a', '>i4', '<i4', 4)]",
+          "expected": "[('a', '>i4', '<i4', 4)]"
+        },
+        {
+          "code": "engine_readback(xr.Dataset({\"a\": (\"x\", np.array([3, 4], dtype=\">i4\"))}), (5,))  # [('a', '>i4', '<i4', None)]",
+          "expected": "[('a', '>i4', '<i4', None)]"
+        },
+        {
+          "code": "engine_readback(xr.Dataset({\"m\": ((\"x\", \"y\"), np.arange(4, dtype=\">f4\").reshape(2, 2))}), (slice(None), 0))  # [('m', '>f4', '<f4', [0.0, 2.0])]",
+          "expected": "[('m', '>f4', '<f4', [0.0, 2.0])]"
+        },
+        {
+          "code": "engine_readback(xr.Dataset({\"c\": xr.Variable(\"x\", [1], encoding={\"endian\": \"big\"})}), (0,))  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "engine_readback(xr.Dataset({\"z\": ((), np.array(7, dtype=\">i8\"))}), ())  # [('z', '>i8', '<i8', 7)]",
+          "expected": "[('z', '>i8', '<i8', 7)]"
+        }
+      ],
+      "evidence": [
+        "xarray.backends.netcdf4_readback_preview.raw_slice",
+        "xarray.backends.netCDF4_.NetCDF4ArrayWrapper._getitem",
+        "xarray.backends.netCDF4_._encode_nc4_variable",
+        "xarray.backends.netCDF4_.NetCDF4DataStore.encode_variable",
+        "xarray.backends.netCDF4_._force_native_endianness",
+        "xarray.backends.h5netcdf_.H5NetCDFStore.encode_variable"
+      ],
+      "reference": "import types\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.backends.h5netcdf_ import H5NetCDFStore\nfrom xarray.backends.netCDF4_ import NetCDF4DataStore, _force_native_endianness\nfrom xarray.backends.netcdf4_readback_preview import raw_slice\n\n\ndef byteorder_changes(dataset):\n    changes = {}\n    for name, original in dataset.variables.items():\n        try:\n            native = _force_native_endianness(original.copy(deep=False))\n        except NotImplementedError:\n            continue\n        before = original.dtype.str\n        after = native.dtype.str\n        if before != after:\n            changes[name] = (before, after)\n    return changes\n\n\ndef endian_refusals(dataset):\n    refused = []\n    for name, original in dataset.variables.items():\n        hint = original.encoding.get(\"endian\")\n        try:\n            _force_native_endianness(original.copy(deep=False))\n        except NotImplementedError:\n            refused.append((name, repr(hint)))\n    return refused\n\n\ndef engine_readback(dataset, key):\n    nc_store = types.SimpleNamespace(format=\"NETCDF4\")\n    h5_store = types.SimpleNamespace(format=\"NETCDF4\")\n    rows = []\n    for name, original in dataset.variables.items():\n        try:\n            nc = NetCDF4DataStore.encode_variable(nc_store, original.copy(deep=False), name=name)\n        except NotImplementedError:\n            continue\n        h5 = H5NetCDFStore.encode_variable(h5_store, original.copy(deep=False), name=name)\n        nc_label = np.dtype(nc.dtype).str\n        h5_label = np.dtype(h5.dtype).str\n        if nc_label == h5_label:\n            continue\n        try:\n            value = raw_slice(dataset, name, tuple(key))\n        except IndexError:\n            value = None\n        rows.append((name, h5_label, nc_label, value))\n    return rows\n"
+    }
+  ]
+}

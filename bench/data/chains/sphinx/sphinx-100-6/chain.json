@@ -1,0 +1,797 @@
+{
+  "chain_id": "sphinx-100-6",
+  "repo": "sphinx",
+  "sha": "479428338eb86b6fe2984ef22eee1f73269f9cb4",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sphinx.transforms.post_transforms.code_block_preview",
+      "path": "sphinx/transforms/post_transforms/code_block_preview.py",
+      "goal": "Documentation authors want to know, without a full build, what Sphinx's code post-transforms will do to their literal blocks. Add a helper module that predicts the highlight language and line-number setting each block will get, the text a block will show once doctest flags are trimmed, and which blocks in a page the trimming step would actually change. The predictions must match the real post-transform pipeline exactly, including its edge cases.",
+      "functions": [
+        {
+          "name": "assign_highlighting",
+          "signature": "def assign_highlighting(blocks: list[tuple[str | None, str]], default_language: str = 'default', highlight: tuple[str, int] | None = None) -> list[tuple[str, bool]]",
+          "returns": "list of (language: str, linenos: bool) tuples, one per input block, in input order",
+          "behavior": "Each block is (explicit language or None, source). `highlight`, when given, acts like a `highlight` directive at the top of the page that sets the language and line-number threshold. Returns the language and line-number flag that Sphinx's highlight-language post-transform assigns to each block. The flag is returned as a plain bool."
+        },
+        {
+          "name": "trimmed_console_text",
+          "signature": "def trimmed_console_text(source: str, language: str = 'default', trim_flags: bool | None = None, trim_doctest_flags: bool = True) -> str",
+          "returns": "str: the block text after the doctest-flag trimming post-transform",
+          "behavior": "Returns the text a literal block with this language and source shows after Sphinx's doctest-flag trimming transform has run. `trim_flags` is the per-block override (None means it is not set) and `trim_doctest_flags` is the project config value. Uses the transform's own rules for console detection and for what gets removed."
+        },
+        {
+          "name": "trimmed_block_indices",
+          "signature": "def trimmed_block_indices(blocks: list[tuple[str | None, str]], default_language: str = 'default') -> list[int]",
+          "returns": "list[int] of 0-based block indices in ascending order",
+          "behavior": "Treats `blocks` as one page of (explicit language or None, source) literal blocks, uses the project default config, and runs the language assignment followed by doctest-flag trimming in the order Sphinx's post-transforms run. Returns the indices of the blocks whose displayed text actually changes."
+        }
+      ],
+      "requirement": "Documentation authors want to know, without a full build, what Sphinx's code post-transforms will do to their literal blocks. Add a helper module that predicts the highlight language and line-number setting each block will get, the text a block will show once doctest flags are trimmed, and which blocks in a page the trimming step would actually change. The predictions must match the real post-transform pipeline exactly, including its edge cases.\n\nCreate the file `sphinx/transforms/post_transforms/code_block_preview.py`, importable as `sphinx.transforms.post_transforms.code_block_preview`, with these functions:\n\n- `def assign_highlighting(blocks: list[tuple[str | None, str]], default_language: str = 'default', highlight: tuple[str, int] | None = None) -> list[tuple[str, bool]]`\n  Behavior: Each block is (explicit language or None, source). `highlight`, when given, acts like a `highlight` directive at the top of the page that sets the language and line-number threshold. Returns the language and line-number flag that Sphinx's highlight-language post-transform assigns to each block. The flag is returned as a plain bool.\n  Returns: list of (language: str, linenos: bool) tuples, one per input block, in input order\n\n- `def trimmed_console_text(source: str, language: str = 'default', trim_flags: bool | None = None, trim_doctest_flags: bool = True) -> str`\n  Behavior: Returns the text a literal block with this language and source shows after Sphinx's doctest-flag trimming transform has run. `trim_flags` is the per-block override (None means it is not set) and `trim_doctest_flags` is the project config value. Uses the transform's own rules for console detection and for what gets removed.\n  Returns: str: the block text after the doctest-flag trimming post-transform\n\n- `def trimmed_block_indices(blocks: list[tuple[str | None, str]], default_language: str = 'default') -> list[int]`\n  Behavior: Treats `blocks` as one page of (explicit language or None, source) literal blocks, uses the project default config, and runs the language assignment followed by doctest-flag trimming in the order Sphinx's post-transforms run. Returns the indices of the blocks whose displayed text actually changes.\n  Returns: list[int] of 0-based block indices in ascending order",
+      "targets": [
+        {
+          "name": "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.is_pyconsole",
+          "kind": "repo",
+          "callees": [
+            "pygments.lexers.guess_lexer"
+          ]
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.strip_doctest_flags",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.Text",
+            "sphinx.ext.doctest.blankline_re.sub",
+            "sphinx.ext.doctest.doctestopt_re.sub"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 20,
+          "end": 60,
+          "why": "HighlightSetting tuple layout (language, force, lineno_threshold); the default setting uses a sys.maxsize threshold; HighlightLanguageTransform priority"
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 55,
+          "end": 100,
+          "why": "HighlightLanguageVisitor: the settings stack starts empty and is only pushed in visit_document/visit_start_of_file; highlightlang node keys 'lang'/'force'/'linenothreshold'; linenos compares the newline count against threshold - 1; an explicit language is never overridden"
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 100,
+          "end": 150,
+          "why": "TrimDoctestFlagsTransform: priority runs right after highlight assignment; is_pyconsole is a staticmethod with language sets, an exact '>>>' prefix check and a rawsource==astext guard for parsed-literal; strip_doctest_flags lets the node's 'trim_flags' override config and replaces node children with Text"
+        },
+        {
+          "path": "sphinx/ext/doctest.py",
+          "start": 35,
+          "end": 50,
+          "why": "blankline_re and doctestopt_re: <BLANKLINE> is removed but its line break stays, the MULTILINE ^\\s* pattern can also swallow a preceding empty line, and option comments are stripped together with the spaces/tabs before them"
+        },
+        {
+          "path": "sphinx/addnodes.py",
+          "start": 395,
+          "end": 410,
+          "why": "highlightlang node definition, the attribute names the visitor reads"
+        }
+      ],
+      "calls": [
+        {
+          "code": "assign_highlighting([(None, 'x = 1'), ('c', 'int x;')])  # -> [('default', False), ('c', False)]",
+          "expected": "[('default', False), ('c', False)]"
+        },
+        {
+          "code": "assign_highlighting([(None, 'a\\nb\\nc'), (None, 'a\\nb')], 'python', ('pycon', 3))  # -> [('pycon', True), ('pycon', False)]",
+          "expected": "[('pycon', True), ('pycon', False)]"
+        },
+        {
+          "code": "assign_highlighting([('rst', '')], highlight=('none', 1))  # -> [('rst', True)]",
+          "expected": "[('rst', True)]"
+        },
+        {
+          "code": "assign_highlighting([])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "trimmed_console_text('>>> f()  # doctest: +SKIP\\n1')  # -> '>>> f()\\n1'",
+          "expected": "'>>> f()\\n1'"
+        },
+        {
+          "code": "trimmed_console_text('>>> show()\\na\\n<BLANKLINE>\\nb')  # -> '>>> show()\\na\\n\\nb'",
+          "expected": "'>>> show()\\na\\n\\nb'"
+        },
+        {
+          "code": "trimmed_console_text('>>> show()\\na\\n\\n<BLANKLINE>', 'pycon')  # -> '>>> show()\\na\\n'",
+          "expected": "'>>> show()\\na\\n'"
+        },
+        {
+          "code": "trimmed_console_text(' >>> f()  # doctest: +SKIP', 'python')  # -> ' >>> f()  # doctest: +SKIP'",
+          "expected": "' >>> f()  # doctest: +SKIP'"
+        },
+        {
+          "code": "trimmed_console_text('x = 1  # doctest: +SKIP', 'pycon3')  # -> 'x = 1'",
+          "expected": "'x = 1'"
+        },
+        {
+          "code": "trimmed_console_text('>>> f()  # doctest: +SKIP', trim_doctest_flags=False)  # -> '>>> f()  # doctest: +SKIP'",
+          "expected": "'>>> f()  # doctest: +SKIP'"
+        },
+        {
+          "code": "trimmed_console_text('>>> f()  # doctest: +SKIP', trim_flags=True, trim_doctest_flags=False)  # -> '>>> f()'",
+          "expected": "'>>> f()'"
+        },
+        {
+          "code": "trimmed_console_text('>>> f()  # doctest: +SKIP', 'ruby')  # -> '>>> f()  # doctest: +SKIP'",
+          "expected": "'>>> f()  # doctest: +SKIP'"
+        },
+        {
+          "code": "trimmed_block_indices([(None, '>>> f()  # doctest: +SKIP'), ('python', 'g()  # doctest: +SKIP'), ('pycon', '>>> h()'), ('text', '>>> f() # doctest: +ELLIPSIS')])  # -> [0]",
+          "expected": "[0]"
+        },
+        {
+          "code": "trimmed_block_indices([(None, '>>> f()  # doctest: +SKIP'), (None, 'x  # doctest: +SKIP')], 'pycon')  # -> [0, 1]",
+          "expected": "[0, 1]"
+        }
+      ],
+      "evidence": [
+        "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.strip_doctest_flags",
+        "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.is_pyconsole",
+        "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.apply",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_literal_block",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom types import SimpleNamespace\n\nfrom docutils import nodes\nfrom docutils.utils import new_document\n\nfrom sphinx import addnodes\nfrom sphinx.transforms.post_transforms.code import (\n    HighlightLanguageVisitor,\n    TrimDoctestFlagsTransform,\n)\n\n\ndef assign_highlighting(blocks, default_language='default', highlight=None):\n    document = new_document('<highlighting>')\n    if highlight is not None:\n        lang, threshold = highlight\n        document += addnodes.highlightlang(\n            lang=lang, force=False, linenothreshold=threshold\n        )\n    literal_nodes = []\n    for language, source in blocks:\n        node = nodes.literal_block(source, source)\n        if language is not None:\n            node['language'] = language\n        document += node\n        literal_nodes.append(node)\n    # walkabout dispatches visit_document first, which pushes the default setting\n    document.walkabout(HighlightLanguageVisitor(document, default_language))\n    return [(node['language'], bool(node['linenos'])) for node in literal_nodes]\n\n\ndef trimmed_console_text(source, language='default', trim_flags=None, trim_doctest_flags=True):\n    node = nodes.literal_block(source, source, language=language)\n    if trim_flags is not None:\n        node['trim_flags'] = trim_flags\n    if not TrimDoctestFlagsTransform.is_pyconsole(node):\n        return node.astext()\n    fake_transform = SimpleNamespace(\n        config=SimpleNamespace(trim_doctest_flags=trim_doctest_flags)\n    )\n    TrimDoctestFlagsTransform.strip_doctest_flags(fake_transform, node)\n    return node.astext()\n\n\ndef trimmed_block_indices(blocks, default_language='default'):\n    document = new_document('<trimming>')\n    literal_nodes = []\n    for language, source in blocks:\n        node = nodes.literal_block(source, source)\n        if language is not None:\n            node['language'] = language\n        document += node\n        literal_nodes.append(node)\n    # language assignment runs before trimming (priority + 1)\n    document.walkabout(HighlightLanguageVisitor(document, default_language))\n    fake_transform = SimpleNamespace(config=SimpleNamespace(trim_doctest_flags=True))\n    changed = []\n    for index, node in enumerate(literal_nodes):\n        before = node.astext()\n        if TrimDoctestFlagsTransform.is_pyconsole(node):\n            TrimDoctestFlagsTransform.strip_doctest_flags(fake_transform, node)\n        if node.astext() != before:\n            changed.append(index)\n    return changed\n"
+    },
+    {
+      "index": 2,
+      "module": "sphinx.transforms.post_transforms.merged_highlight_preview",
+      "path": "sphinx/transforms/post_transforms/merged_highlight_preview.py",
+      "goal": "Builders like singlehtml and LaTeX merge many source files into one doctree, and authors keep asking why a code block gets a different language, line numbering or doctest trimming in the merged output than in its own page. Add a helper module that takes a flat event stream describing such a merged document (included-file boundaries, highlight directives and literal blocks) and predicts what the highlight-language post-transform assigns to every block, what highlight settings are in force at the end of the stream, and which blocks the doctest-flag trimming step then rewrites. The predictions must match the real post-transform pipeline exactly.",
+      "functions": [
+        {
+          "name": "merged_block_highlighting",
+          "signature": "def merged_block_highlighting(events: list[tuple], default_language: str = 'default') -> list[tuple[str, bool, bool]]",
+          "returns": "list of (language: str, force: bool, linenos: bool) tuples, one per ('block', ...) event, in event order",
+          "behavior": "Events are ('file',) opening an included file, ('end',) closing the innermost one (a surplus ('end',) is ignored), ('highlight', lang, threshold, force), and ('block', lang or None, source). Returns what Sphinx's highlight-language post-transform assigns to each block in the merged doctree. force and linenos are plain bools; an unset force is False."
+        },
+        {
+          "name": "pending_highlight_settings",
+          "signature": "def pending_highlight_settings(events: list[tuple], default_language: str = 'default') -> list[tuple[str, bool, int | None]]",
+          "returns": "list of (language: str, force: bool, threshold: int | None) tuples, outermost document level first, innermost open file last",
+          "behavior": "Same event format. Returns the highlight-setting stack the post-transform's visitor holds after the last event, with still-open files left open, extra ('end',) ignored. Report the line-number threshold as None when it is the visitor's unlimited default, otherwise as an int."
+        },
+        {
+          "name": "trimmed_merged_blocks",
+          "signature": "def trimmed_merged_blocks(events: list[tuple], default_language: str = 'default', trim_doctest_flags: bool = True) -> list[tuple[int, str]]",
+          "returns": "list of (block_index: int, shown_text: str) tuples, 0-based block indices in ascending order, only for blocks whose text changes",
+          "behavior": "Same event format; trim_doctest_flags is the project config value and no block sets its own override. Runs language assignment and then doctest-flag trimming the way Sphinx's post-transforms do on the merged doctree, and reports each block whose displayed text changes together with its new text."
+        }
+      ],
+      "requirement": "Builders like singlehtml and LaTeX merge many source files into one doctree, and authors keep asking why a code block gets a different language, line numbering or doctest trimming in the merged output than in its own page. Add a helper module that takes a flat event stream describing such a merged document (included-file boundaries, highlight directives and literal blocks) and predicts what the highlight-language post-transform assigns to every block, what highlight settings are in force at the end of the stream, and which blocks the doctest-flag trimming step then rewrites. The predictions must match the real post-transform pipeline exactly.\n\nCreate the file `sphinx/transforms/post_transforms/merged_highlight_preview.py`, importable as `sphinx.transforms.post_transforms.merged_highlight_preview`, with these functions:\n\n- `def merged_block_highlighting(events: list[tuple], default_language: str = 'default') -> list[tuple[str, bool, bool]]`\n  Behavior: Events are ('file',) opening an included file, ('end',) closing the innermost one (a surplus ('end',) is ignored), ('highlight', lang, threshold, force), and ('block', lang or None, source). Returns what Sphinx's highlight-language post-transform assigns to each block in the merged doctree. force and linenos are plain bools; an unset force is False.\n  Returns: list of (language: str, force: bool, linenos: bool) tuples, one per ('block', ...) event, in event order\n\n- `def pending_highlight_settings(events: list[tuple], default_language: str = 'default') -> list[tuple[str, bool, int | None]]`\n  Behavior: Same event format. Returns the highlight-setting stack the post-transform's visitor holds after the last event, with still-open files left open, extra ('end',) ignored. Report the line-number threshold as None when it is the visitor's unlimited default, otherwise as an int.\n  Returns: list of (language: str, force: bool, threshold: int | None) tuples, outermost document level first, innermost open file last\n\n- `def trimmed_merged_blocks(events: list[tuple], default_language: str = 'default', trim_doctest_flags: bool = True) -> list[tuple[int, str]]`\n  Behavior: Same event format; trim_doctest_flags is the project config value and no block sets its own override. Runs language assignment and then doctest-flag trimming the way Sphinx's post-transforms do on the merged doctree, and reports each block whose displayed text changes together with its new text.\n  Returns: list of (block_index: int, shown_text: str) tuples, 0-based block indices in ascending order, only for blocks whose text changes",
+      "targets": [
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.unknown_visit",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_document",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+          "kind": "repo",
+          "callees": [
+            "sphinx.transforms.post_transforms.code.HighlightSetting"
+          ]
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_literal_block",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code_block_preview.trimmed_console_text",
+          "kind": "self",
+          "callees": [
+            "docutils.nodes.literal_block",
+            "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.is_pyconsole",
+            "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.strip_doctest_flags",
+            "types.SimpleNamespace"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 1,
+          "end": 100,
+          "why": "HighlightSetting field order and HighlightLanguageVisitor: default setting is (default_language, False, sys.maxsize); visit_document/visit_start_of_file push a fresh default and depart pops it back to the outer scope; visit_highlightlang replaces settings[-1] rather than pushing; visit_literal_block only fills language/force when language is absent and computes linenos as newline count >= threshold - 1; unknown_visit/unknown_departure swallow other nodes"
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 100,
+          "end": 145,
+          "why": "TrimDoctestFlagsTransform: priority is one after the highlight transform (languages assigned first); is_pyconsole language sets ('default'/'python3' need a leading '>>>', 'pycon' always, anything else never); strip_doctest_flags uses per-node trim_flags falling back to config"
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/code_block_preview.py",
+          "start": 1,
+          "end": 70,
+          "why": "trimmed_console_text: positional order (source, language, trim_flags, trim_doctest_flags), None means no per-block override, returns the untouched text for non-console blocks"
+        },
+        {
+          "path": "sphinx/ext/doctest.py",
+          "start": 30,
+          "end": 60,
+          "why": "blankline_re and doctestopt_re: <BLANKLINE> lines become empty lines (newline kept) and the '# doctest:' comment plus preceding spaces is removed to end of line"
+        },
+        {
+          "path": "sphinx/addnodes.py",
+          "start": 1,
+          "end": 700,
+          "why": "start_of_file and highlightlang node classes: attribute names lang/force/linenothreshold read by the visitor and tagnames that drive visitor dispatch in merged doctrees"
+        }
+      ],
+      "calls": [
+        {
+          "code": "merged_block_highlighting([('block', None, 'x = 1')])  # -> [('default', False, False)]",
+          "expected": "[('default', False, False)]"
+        },
+        {
+          "code": "merged_block_highlighting([])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "merged_block_highlighting([('highlight', 'python3', 3, False), ('block', None, 'a\\nb'), ('block', None, 'a\\nb\\nc'), ('block', 'c', 'x\\ny\\nz')])  # -> [('python3', False, False), ('python3', False, True), ('c', False, True)]",
+          "expected": "[('python3', False, False), ('python3', False, True), ('c', False, True)]"
+        },
+        {
+          "code": "merged_block_highlighting([('highlight', 'ruby', 1, True), ('file',), ('block', None, 'p'), ('highlight', 'perl', 1, False), ('block', None, 'q'), ('end',), ('block', None, 'r')], 'python')  # -> [('python', False, False), ('perl', False, True), ('ruby', True, True)]",
+          "expected": "[('python', False, False), ('perl', False, True), ('ruby', True, True)]"
+        },
+        {
+          "code": "pending_highlight_settings([])  # -> [('default', False, None)]",
+          "expected": "[('default', False, None)]"
+        },
+        {
+          "code": "pending_highlight_settings([('highlight', 'rst', 5, False), ('file',), ('file',), ('highlight', 'c', 2, True)], 'python3')  # -> [('rst', False, 5), ('python3', False, None), ('python3', False, None)][:0] or [('rst', False, 5), ('python3', False, None), ('c', True, 2)]",
+          "expected": "[('rst', False, 5), ('python3', False, None), ('c', True, 2)]"
+        },
+        {
+          "code": "pending_highlight_settings([('file',), ('highlight', 'c', 2, False), ('end',), ('end',)], 'none')  # -> [('none', False, None)]",
+          "expected": "[('none', False, None)]"
+        },
+        {
+          "code": "pending_highlight_settings([('highlight', 'sh', 3, False), ('highlight', 'bash', 4, True), ('block', None, 'echo')])  # -> [('bash', True, 4)]",
+          "expected": "[('bash', True, 4)]"
+        },
+        {
+          "code": "trimmed_merged_blocks([('block', None, '>>> f()  # doctest: +SKIP\\n1')])  # -> [(0, '>>> f()\\n1')]",
+          "expected": "[(0, '>>> f()\\n1')]"
+        },
+        {
+          "code": "trimmed_merged_blocks([('highlight', 'text', 10, False), ('block', None, '>>> 1 # doctest: +ELLIPSIS'), ('file',), ('block', None, '>>> 2 # doctest: +ELLIPSIS'), ('end',), ('block', 'pycon', '>>> x\\n<BLANKLINE>')])  # -> [(1, '>>> 2'), (2, '>>> x\\n')]",
+          "expected": "[(1, '>>> 2'), (2, '>>> x\\n')]"
+        },
+        {
+          "code": "trimmed_merged_blocks([('block', None, '>>> 1 # doctest: +SKIP')], trim_doctest_flags=False)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "trimmed_merged_blocks([('highlight', 'python3', 1, False), ('block', None, 'print(1)  # doctest: +SKIP'), ('block', None, '>>> 3  # doctest: +SKIP')], 'none')  # -> [(1, '>>> 3')]",
+          "expected": "[(1, '>>> 3')]"
+        },
+        {
+          "code": "trimmed_merged_blocks([('block', None, '>>> 1  # doctest: +SKIP')], 'none')  # -> []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sphinx.transforms.post_transforms.code_block_preview.trimmed_console_text",
+        "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.is_pyconsole",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_literal_block",
+        "sphinx.transforms.post_transforms.code.TrimDoctestFlagsTransform.strip_doctest_flags",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.unknown_visit"
+      ],
+      "reference": "from __future__ import annotations\n\nimport sys\n\nfrom docutils import nodes\nfrom docutils.utils import new_document\n\nfrom sphinx import addnodes\nfrom sphinx.transforms.post_transforms.code import HighlightLanguageVisitor\nfrom sphinx.transforms.post_transforms.code_block_preview import trimmed_console_text\n\n\ndef merged_block_highlighting(events, default_language='default'):\n    document = new_document('<merged>')\n    stack = [document]\n    blocks = []\n    for event in events:\n        kind = event[0]\n        if kind == 'file':\n            container = addnodes.start_of_file(docname=f'included{len(stack)}')\n            stack[-1] += container\n            stack.append(container)\n        elif kind == 'end':\n            if len(stack) > 1:\n                stack.pop()\n        elif kind == 'highlight':\n            _, lang, threshold, force = event\n            stack[-1] += addnodes.highlightlang(\n                lang=lang, force=force, linenothreshold=threshold\n            )\n        else:\n            _, language, source = event\n            node = nodes.literal_block(source, source)\n            if language is not None:\n                node['language'] = language\n            stack[-1] += node\n            blocks.append(node)\n    # walkabout: visit_document pushes the default setting, start_of_file pushes\n    # a fresh default and restores the outer one on departure, highlightlang\n    # replaces the innermost setting, Text nodes fall through to unknown_visit.\n    document.walkabout(HighlightLanguageVisitor(document, default_language))\n    return [\n        (node['language'], bool(node.get('force', False)), bool(node['linenos']))\n        for node in blocks\n    ]\n\n\ndef pending_highlight_settings(events, default_language='default'):\n    document = new_document('<pending>')\n    visitor = HighlightLanguageVisitor(document, default_language)\n    visitor.visit_document(document)\n    open_files = []\n    for event in events:\n        kind = event[0]\n        if kind == 'file':\n            container = addnodes.start_of_file(docname='included')\n            visitor.visit_start_of_file(container)\n            open_files.append(container)\n        elif kind == 'end':\n            if open_files:\n                visitor.depart_start_of_file(open_files.pop())\n        elif kind == 'highlight':\n            _, lang, threshold, force = event\n            visitor.visit_highlightlang(\n                addnodes.highlightlang(lang=lang, force=force, linenothreshold=threshold)\n            )\n        else:\n            _, language, source = event\n            node = nodes.literal_block(source, source)\n            visitor.unknown_visit(node.children[0])\n            visitor.visit_literal_block(node)\n    return [\n        (s.language, bool(s.force),\n         None if s.lineno_threshold == sys.maxsize else s.lineno_threshold)\n        for s in visitor.settings\n    ]\n\n\ndef trimmed_merged_blocks(events, default_language='default', trim_doctest_flags=True):\n    assigned = merged_block_highlighting(events, default_language)\n    sources = [event[2] for event in events if event[0] == 'block']\n    changed = []\n    for index, (assignment, source) in enumerate(zip(assigned, sources)):\n        language = assignment[0]\n        shown = trimmed_console_text(source, language, None, trim_doctest_flags)\n        if shown != source:\n            changed.append((index, shown))\n    return changed\n"
+    },
+    {
+      "index": 3,
+      "module": "sphinx.transforms.post_transforms.highlight_stack_diagnostics",
+      "path": "sphinx/transforms/post_transforms/highlight_stack_diagnostics.py",
+      "goal": "Merged doctrees built by singlehtml and LaTeX sometimes end with included files still open, and authors also get confused about when line numbers turn on and why a `:force:` highlight setting doesn't reach some blocks. Add a diagnostics module that uses the same flat event stream as the merged-highlight preview helpers. It should report which highlight settings the highlight-language visitor would still hold if the document were departed while files are still open, give the line-number cutoff each block is checked against, and list the blocks that do not inherit an active `force` flag. All results must match the real visitor's behaviour exactly.",
+      "functions": [
+        {
+          "name": "stack_after_premature_close",
+          "signature": "def stack_after_premature_close(events: list[tuple], default_language: str = 'default') -> list[tuple[str, bool, int | None]]",
+          "returns": "list of (language: str, force: bool, threshold: int | None) tuples, ordered the way the existing pending-settings preview orders its stack (outermost first)",
+          "behavior": "Same event format as the merged-highlight preview helpers. Replays the events through the highlight-language visitor, leaves any open included files open, then has the visitor depart the document. Returns the settings that remain. Threshold is None where the preview helpers report None. force is a plain bool."
+        },
+        {
+          "name": "line_number_cutoffs",
+          "signature": "def line_number_cutoffs(events: list[tuple], default_language: str = 'default') -> list[int | None]",
+          "returns": "list of int | None, one per ('block', ...) event, in event order",
+          "behavior": "For each block, returns the smallest count of newline characters in the block's text at which the highlight-language visitor turns on line numbers under the setting in force at that block. Use the visitor's own counting rule. Returns a non-negative int, or None when line numbers can never turn on."
+        },
+        {
+          "name": "unforced_explicit_blocks",
+          "signature": "def unforced_explicit_blocks(events: list[tuple], default_language: str = 'default') -> list[tuple[int, str]]",
+          "returns": "list of (block_index: int, block_language: str) tuples, 0-based block indices in ascending order",
+          "behavior": "Lists the blocks that reach a point where the highlight setting in force has force enabled but, under the visitor's own rule for which blocks receive the setting's force flag, do not receive it. Each entry pairs the block's index with its language string."
+        }
+      ],
+      "requirement": "Merged doctrees built by singlehtml and LaTeX sometimes end with included files still open, and authors also get confused about when line numbers turn on and why a `:force:` highlight setting doesn't reach some blocks. Add a diagnostics module that uses the same flat event stream as the merged-highlight preview helpers. It should report which highlight settings the highlight-language visitor would still hold if the document were departed while files are still open, give the line-number cutoff each block is checked against, and list the blocks that do not inherit an active `force` flag. All results must match the real visitor's behaviour exactly.\n\nCreate the file `sphinx/transforms/post_transforms/highlight_stack_diagnostics.py`, importable as `sphinx.transforms.post_transforms.highlight_stack_diagnostics`, with these functions:\n\n- `def stack_after_premature_close(events: list[tuple], default_language: str = 'default') -> list[tuple[str, bool, int | None]]`\n  Behavior: Same event format as the merged-highlight preview helpers. Replays the events through the highlight-language visitor, leaves any open included files open, then has the visitor depart the document. Returns the settings that remain. Threshold is None where the preview helpers report None. force is a plain bool.\n  Returns: list of (language: str, force: bool, threshold: int | None) tuples, ordered the way the existing pending-settings preview orders its stack (outermost first)\n\n- `def line_number_cutoffs(events: list[tuple], default_language: str = 'default') -> list[int | None]`\n  Behavior: For each block, returns the smallest count of newline characters in the block's text at which the highlight-language visitor turns on line numbers under the setting in force at that block. Use the visitor's own counting rule. Returns a non-negative int, or None when line numbers can never turn on.\n  Returns: list of int | None, one per ('block', ...) event, in event order\n\n- `def unforced_explicit_blocks(events: list[tuple], default_language: str = 'default') -> list[tuple[int, str]]`\n  Behavior: Lists the blocks that reach a point where the highlight setting in force has force enabled but, under the visitor's own rule for which blocks receive the setting's force flag, do not receive it. Each entry pairs the block's index with its language string.\n  Returns: list of (block_index: int, block_language: str) tuples, 0-based block indices in ascending order",
+      "targets": [
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_document",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_document",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+          "kind": "repo",
+          "callees": [
+            "sphinx.transforms.post_transforms.code.HighlightSetting"
+          ]
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.merged_highlight_preview.pending_highlight_settings",
+          "kind": "self",
+          "callees": [
+            "docutils.nodes.literal_block",
+            "docutils.utils.new_document",
+            "sphinx.addnodes.highlightlang",
+            "sphinx.addnodes.start_of_file",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.unknown_visit",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_document",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_literal_block",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 20,
+          "end": 100,
+          "why": "HighlightSetting fields; default_setting uses force=False and lineno_threshold=sys.maxsize; visit/depart_document and visit/depart_start_of_file push/pop the innermost entry without checking which one it is; visit_highlightlang replaces settings[-1]; visit_literal_block copies language and force only when 'language' is absent, and sets linenos = astext().count('\\n') >= lineno_threshold - 1"
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/merged_highlight_preview.py",
+          "start": 1,
+          "end": 80,
+          "why": "pending_highlight_settings defines the event-stream format (surplus 'end' ignored, open files left open), reports the stack outermost first, and maps sys.maxsize to None"
+        },
+        {
+          "path": "sphinx/addnodes.py",
+          "start": 1,
+          "end": 120,
+          "why": "highlightlang node attribute names (lang, force, linenothreshold) and start_of_file node that the visitor dispatches on"
+        }
+      ],
+      "calls": [
+        {
+          "code": "stack_after_premature_close([]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "stack_after_premature_close([('file',)]) == [('default', False, None)]",
+          "expected": "True"
+        },
+        {
+          "code": "stack_after_premature_close([('highlight', 'python', 5, True), ('file',), ('highlight', 'c', 2, False)]) == [('python', True, 5)]",
+          "expected": "True"
+        },
+        {
+          "code": "stack_after_premature_close([('file',), ('end',), ('end',)], 'rst') == []",
+          "expected": "True"
+        },
+        {
+          "code": "stack_after_premature_close([('file',), ('file',)], 'none') == [('none', False, None), ('none', False, None)]",
+          "expected": "True"
+        },
+        {
+          "code": "line_number_cutoffs([('block', None, 'x'), ('highlight', 'py', 10, False)]) == [None]",
+          "expected": "True"
+        },
+        {
+          "code": "line_number_cutoffs([('highlight', 'python', 3, False), ('block', None, 'a'), ('file',), ('block', 'c', 'b'), ('end',), ('block', None, 'c')]) == [2, None, 2]",
+          "expected": "True"
+        },
+        {
+          "code": "line_number_cutoffs([('highlight', 'python', 0, False), ('block', None, 'a'), ('highlight', 'python', 1, False), ('block', None, 'b')]) == [0, 0]",
+          "expected": "True"
+        },
+        {
+          "code": "line_number_cutoffs([]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "unforced_explicit_blocks([('highlight', 'python', 5, True), ('block', None, 'a'), ('block', 'c', 'b'), ('file',), ('block', 'rst', 'c'), ('end',), ('block', 'js', 'd')]) == [(1, 'c'), (3, 'js')]",
+          "expected": "True"
+        },
+        {
+          "code": "unforced_explicit_blocks([('block', 'c', 'x')]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "unforced_explicit_blocks([('file',), ('highlight', 'py', 2, True), ('end',), ('end',), ('block', 'py', 'x')]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "unforced_explicit_blocks([('file',), ('highlight', 'py', 2, True), ('block', 'c', 'x')]) == [(0, 'c')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.transforms.post_transforms.merged_highlight_preview.pending_highlight_settings",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_document",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_document"
+      ],
+      "reference": "from __future__ import annotations\n\nimport sys\n\nfrom docutils.utils import new_document\n\nfrom sphinx import addnodes\nfrom sphinx.transforms.post_transforms.code import HighlightLanguageVisitor\nfrom sphinx.transforms.post_transforms.merged_highlight_preview import (\n    pending_highlight_settings,\n)\n\n\ndef stack_after_premature_close(events, default_language='default'):\n    document = new_document('<premature>')\n    visitor = HighlightLanguageVisitor(document, default_language)\n    visitor.visit_document(document)\n    open_files = []\n    for event in events:\n        kind = event[0]\n        if kind == 'file':\n            container = addnodes.start_of_file(docname='included')\n            visitor.visit_start_of_file(container)\n            open_files.append(container)\n        elif kind == 'end':\n            if open_files:\n                visitor.depart_start_of_file(open_files.pop())\n        elif kind == 'highlight':\n            _, lang, threshold, force = event\n            visitor.visit_highlightlang(\n                addnodes.highlightlang(lang=lang, force=force, linenothreshold=threshold)\n            )\n    # depart_document blindly pops the innermost entry, which is the still-open\n    # file's setting rather than the document-level one.\n    visitor.depart_document(document)\n    return [\n        (s.language, bool(s.force),\n         None if s.lineno_threshold == sys.maxsize else s.lineno_threshold)\n        for s in visitor.settings\n    ]\n\n\ndef line_number_cutoffs(events, default_language='default'):\n    cutoffs = []\n    for position, event in enumerate(events):\n        if event[0] != 'block':\n            continue\n        settings = pending_highlight_settings(events[:position], default_language)\n        threshold = settings[-1][2]\n        if threshold is None:\n            cutoffs.append(None)\n        else:\n            # visitor: linenos = text.count('\\n') >= lineno_threshold - 1\n            cutoffs.append(max(threshold - 1, 0))\n    return cutoffs\n\n\ndef unforced_explicit_blocks(events, default_language='default'):\n    result = []\n    index = 0\n    for position, event in enumerate(events):\n        if event[0] != 'block':\n            continue\n        language = event[1]\n        _, force, _ = pending_highlight_settings(events[:position], default_language)[-1]\n        # the visitor only copies language+force onto blocks without a language\n        if language is not None and force:\n            result.append((index, language))\n        index += 1\n    return result\n"
+    },
+    {
+      "index": 4,
+      "module": "sphinx.transforms.post_transforms.highlight_departure_trace",
+      "path": "sphinx/transforms/post_transforms/highlight_departure_trace.py",
+      "goal": "Merged doctrees from singlehtml and LaTeX sometimes leave included files open, and the highlight settings stack then gets out of step with the tree. Maintainers want a tracing module that takes a flat event stream for a merged document and shows three things: which visitor method handles each node's departure when the highlight-language visitor walks the tree, how deep the visitor's settings stack is after each event, and which highlight directives still have their setting on the stack when the document is departed while files are still open. All results must match the real visitor and the existing highlight-stack diagnostics exactly.",
+      "functions": [
+        {
+          "name": "departure_handlers",
+          "signature": "def departure_handlers(events: list[tuple], default_language: str = 'default') -> list[tuple[str, str]]",
+          "returns": "list of (node_class_name: str, handler_method_name: str) tuples, in the order the visitor's tree walk departs nodes, ending with the document",
+          "behavior": "Events: ('file',) opens a nested included file, ('end',) closes the innermost one (surplus ignored), ('highlight', lang, threshold, force), ('block', lang or None, source). Builds the merged doctree, has the highlight-language visitor walk it, and records every departed node (text nodes included) with the visitor method the walk dispatches its departure to."
+        },
+        {
+          "name": "settings_depth_trace",
+          "signature": "def settings_depth_trace(events: list[tuple], default_language: str = 'default') -> list[int]",
+          "returns": "list[int] of len(events) + 1 entries: the settings-stack depth after each event in event order, then the depth after the premature document close",
+          "behavior": "Same event format. Replays the events through the highlight-language visitor, dispatching both the visit and the departure of each highlight and block node. Records the length of the visitor's settings stack after each event. The final entry is the stack length the existing premature-close diagnostic reports."
+        },
+        {
+          "name": "surviving_highlight_events",
+          "signature": "def surviving_highlight_events(events: list[tuple], default_language: str = 'default') -> list[int]",
+          "returns": "list[int] of 0-based positions in `events` (not highlight ordinals), ascending",
+          "behavior": "Same event format. Returns the positions of the highlight events whose setting is still on the visitor's stack after the document is departed with open files left open, following the existing premature-close diagnostic. A setting counts only while its own stack entry is still there and no later highlight has replaced it."
+        }
+      ],
+      "requirement": "Merged doctrees from singlehtml and LaTeX sometimes leave included files open, and the highlight settings stack then gets out of step with the tree. Maintainers want a tracing module that takes a flat event stream for a merged document and shows three things: which visitor method handles each node's departure when the highlight-language visitor walks the tree, how deep the visitor's settings stack is after each event, and which highlight directives still have their setting on the stack when the document is departed while files are still open. All results must match the real visitor and the existing highlight-stack diagnostics exactly.\n\nCreate the file `sphinx/transforms/post_transforms/highlight_departure_trace.py`, importable as `sphinx.transforms.post_transforms.highlight_departure_trace`, with these functions:\n\n- `def departure_handlers(events: list[tuple], default_language: str = 'default') -> list[tuple[str, str]]`\n  Behavior: Events: ('file',) opens a nested included file, ('end',) closes the innermost one (surplus ignored), ('highlight', lang, threshold, force), ('block', lang or None, source). Builds the merged doctree, has the highlight-language visitor walk it, and records every departed node (text nodes included) with the visitor method the walk dispatches its departure to.\n  Returns: list of (node_class_name: str, handler_method_name: str) tuples, in the order the visitor's tree walk departs nodes, ending with the document\n\n- `def settings_depth_trace(events: list[tuple], default_language: str = 'default') -> list[int]`\n  Behavior: Same event format. Replays the events through the highlight-language visitor, dispatching both the visit and the departure of each highlight and block node. Records the length of the visitor's settings stack after each event. The final entry is the stack length the existing premature-close diagnostic reports.\n  Returns: list[int] of len(events) + 1 entries: the settings-stack depth after each event in event order, then the depth after the premature document close\n\n- `def surviving_highlight_events(events: list[tuple], default_language: str = 'default') -> list[int]`\n  Behavior: Same event format. Returns the positions of the highlight events whose setting is still on the visitor's stack after the document is departed with open files left open, following the existing premature-close diagnostic. A setting counts only while its own stack entry is still there and no later highlight has replaced it.\n  Returns: list[int] of 0-based positions in `events` (not highlight ordinals), ascending",
+      "targets": [
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.unknown_departure",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_document",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+          "kind": "repo",
+          "callees": [
+            "sphinx.transforms.post_transforms.code.HighlightSetting"
+          ]
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_literal_block",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.highlight_stack_diagnostics.stack_after_premature_close",
+          "kind": "self",
+          "callees": [
+            "docutils.utils.new_document",
+            "sphinx.addnodes.highlightlang",
+            "sphinx.addnodes.start_of_file",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_document",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_document",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 25,
+          "end": 100,
+          "why": "HighlightLanguageVisitor: unknown_departure is a no-op; only document and start_of_file define depart_ methods (both blindly pop the innermost entry); visit_start_of_file pushes a fresh default_setting instead of inheriting the outer one; visit_highlightlang overwrites settings[-1]; visit_literal_block reads settings[-1] without changing stack depth"
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/highlight_stack_diagnostics.py",
+          "start": 1,
+          "end": 45,
+          "why": "stack_after_premature_close: replays file/end/highlight events (block events ignored, surplus end ignored), then depart_document pops the still-open innermost file's entry, so the stack it returns is the outer entries only"
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/merged_highlight_preview.py",
+          "start": 1,
+          "end": 50,
+          "why": "event-stream convention: how ('file',)/('end',)/('highlight',...)/('block',...) map onto nested start_of_file containers, highlightlang nodes and literal_block nodes in the merged doctree"
+        },
+        {
+          "path": "sphinx/addnodes.py",
+          "start": 1,
+          "end": 700,
+          "why": "highlightlang is a childless Element and start_of_file a container Element; their class names (__name__) are what departure dispatch keys on"
+        },
+        {
+          "path": "docutils/nodes.py",
+          "start": 1,
+          "end": 2200,
+          "why": "Node.walkabout departs children before parents and dispatches departure for Text nodes too; NodeVisitor.dispatch_departure looks up 'depart_' + node.__class__.__name__ and falls back to unknown_departure; TextElement.__init__ adds no Text child when text is ''"
+        }
+      ],
+      "calls": [
+        {
+          "code": "departure_handlers([])  # -> [('document', 'depart_document')]",
+          "expected": "[('document', 'depart_document')]"
+        },
+        {
+          "code": "departure_handlers([('block', None, 'x')])  # -> [('Text', 'unknown_departure'), ('literal_block', 'unknown_departure'), ('document', 'depart_document')]",
+          "expected": "[('Text', 'unknown_departure'), ('literal_block', 'unknown_departure'), ('document', 'depart_document')]"
+        },
+        {
+          "code": "departure_handlers([('file',), ('highlight', 'python', 5, False), ('block', 'c', ''), ('end',), ('end',)])  # -> [('highlightlang', 'unknown_departure'), ('literal_block', 'unknown_departure'), ('start_of_file', 'depart_start_of_file'), ('document', 'depart_document')]",
+          "expected": "[('highlightlang', 'unknown_departure'), ('literal_block', 'unknown_departure'), ('start_of_file', 'depart_start_of_file'), ('document', 'depart_document')]"
+        },
+        {
+          "code": "departure_handlers([('file',), ('file',)])  # -> [('start_of_file', 'depart_start_of_file'), ('start_of_file', 'depart_start_of_file'), ('document', 'depart_document')]",
+          "expected": "[('start_of_file', 'depart_start_of_file'), ('start_of_file', 'depart_start_of_file'), ('document', 'depart_document')]"
+        },
+        {
+          "code": "settings_depth_trace([])  # -> [0]",
+          "expected": "[0]"
+        },
+        {
+          "code": "settings_depth_trace([('file',), ('highlight', 'python', 3, True), ('block', None, 'a\\nb'), ('end',), ('end',)])  # -> [2, 2, 2, 1, 1, 0]",
+          "expected": "[2, 2, 2, 1, 1, 0]"
+        },
+        {
+          "code": "settings_depth_trace([('file',), ('file',), ('end',), ('file',)])  # -> [2, 3, 2, 3, 2]",
+          "expected": "[2, 3, 2, 3, 2]"
+        },
+        {
+          "code": "settings_depth_trace([('block', 'rst', '')])  # -> [1, 0]",
+          "expected": "[1, 0]"
+        },
+        {
+          "code": "surviving_highlight_events([])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "surviving_highlight_events([('highlight', 'python', 10, False)])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "surviving_highlight_events([('highlight', 'python', 10, False), ('file',), ('highlight', 'c', 1, True)])  # -> [0]",
+          "expected": "[0]"
+        },
+        {
+          "code": "surviving_highlight_events([('highlight', 'python', 10, False), ('highlight', 'rst', 2, False), ('file',), ('file',), ('highlight', 'c', 1, True), ('end',), ('highlight', 'bash', 4, False), ('file',)])  # -> [1, 6]",
+          "expected": "[1, 6]"
+        },
+        {
+          "code": "surviving_highlight_events([('file',), ('highlight', 'c', 1, True), ('end',), ('file',)])  # -> []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sphinx.transforms.post_transforms.highlight_stack_diagnostics.stack_after_premature_close",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_document",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.unknown_departure"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom docutils import nodes\nfrom docutils.utils import new_document\n\nfrom sphinx import addnodes\nfrom sphinx.transforms.post_transforms.code import HighlightLanguageVisitor\nfrom sphinx.transforms.post_transforms.highlight_stack_diagnostics import (\n    stack_after_premature_close,\n)\n\n\ndef departure_handlers(events, default_language='default'):\n    document = new_document('<departures>')\n    stack = [document]\n    for event in events:\n        kind = event[0]\n        if kind == 'file':\n            container = addnodes.start_of_file(docname=f'included{len(stack)}')\n            stack[-1] += container\n            stack.append(container)\n        elif kind == 'end':\n            if len(stack) > 1:\n                stack.pop()\n        elif kind == 'highlight':\n            _, lang, threshold, force = event\n            stack[-1] += addnodes.highlightlang(\n                lang=lang, force=force, linenothreshold=threshold\n            )\n        else:\n            _, language, source = event\n            node = nodes.literal_block(source, source)  # '' source -> no Text child\n            if language is not None:\n                node['language'] = language\n            stack[-1] += node\n    visitor = HighlightLanguageVisitor(document, default_language)\n    trace = []\n\n    def recording_departure(node):\n        # mirrors docutils NodeVisitor.dispatch_departure lookup\n        name = node.__class__.__name__\n        handler = getattr(visitor, f'depart_{name}', visitor.unknown_departure)\n        trace.append((name, handler.__name__))\n        handler(node)\n\n    visitor.dispatch_departure = recording_departure\n    document.walkabout(visitor)\n    return trace\n\n\ndef settings_depth_trace(events, default_language='default'):\n    document = new_document('<depth>')\n    visitor = HighlightLanguageVisitor(document, default_language)\n    visitor.visit_document(document)\n    open_files = []\n    depths = []\n    for event in events:\n        kind = event[0]\n        if kind == 'file':\n            container = addnodes.start_of_file(docname='included')\n            visitor.visit_start_of_file(container)\n            open_files.append(container)\n        elif kind == 'end':\n            if open_files:\n                visitor.depart_start_of_file(open_files.pop())\n        elif kind == 'highlight':\n            _, lang, threshold, force = event\n            node = addnodes.highlightlang(lang=lang, force=force, linenothreshold=threshold)\n            visitor.visit_highlightlang(node)\n            # no depart_highlightlang: docutils falls back to unknown_departure\n            visitor.unknown_departure(node)\n        else:\n            _, language, source = event\n            node = nodes.literal_block(source, source)\n            if language is not None:\n                node['language'] = language\n            visitor.visit_literal_block(node)\n            visitor.unknown_departure(node)\n        depths.append(len(visitor.settings))\n    depths.append(len(stack_after_premature_close(events, default_language)))\n    return depths\n\n\ndef surviving_highlight_events(events, default_language='default'):\n    # one slot per live settings entry; start_of_file pushes a fresh default,\n    # highlightlang overwrites the innermost entry\n    frames = [None]\n    for position, event in enumerate(events):\n        kind = event[0]\n        if kind == 'file':\n            frames.append(None)\n        elif kind == 'end':\n            if len(frames) > 1:\n                frames.pop()\n        elif kind == 'highlight':\n            frames[-1] = position\n    # depart_document pops the innermost entry, so only the outer ones remain\n    remaining = stack_after_premature_close(events, default_language)\n    survivors = [index for index in frames[:len(remaining)] if index is not None]\n    return sorted(survivors)\n"
+    },
+    {
+      "index": 5,
+      "module": "sphinx.transforms.post_transforms.highlight_stack_census",
+      "path": "sphinx/transforms/post_transforms/highlight_stack_census.py",
+      "goal": "Maintainers debugging singlehtml and LaTeX merged doctrees want a small census module that takes the flat merged-document event stream already used by the highlight post-transform helpers: ('file',), ('end',), ('highlight', lang, threshold, force) and ('block', lang or None, source). For each event it should report where the highlight-language visitor's settings stack grows or shrinks, including the final premature document close. It should also run the real highlight-language post-transform on the merged doctree, then report which included files are left with no content and what each block got, together with how deep the settings stack was at that block. All results must match the real transform and the existing depth trace exactly.",
+      "functions": [
+        {
+          "name": "stack_depth_deltas",
+          "signature": "def stack_depth_deltas(events: list[tuple], default_language: str = 'default') -> list[tuple[int, int]]",
+          "returns": "list of (position: int, delta: int) tuples in ascending position order; position len(events) stands for the premature document close",
+          "behavior": "Reports every point where the highlight-language visitor's settings-stack depth changes, measured against the existing per-event depth trace. The baseline is the depth the visitor has once it has visited the document. Each delta is the signed int change from the previous depth. Events that leave the depth unchanged are left out."
+        },
+        {
+          "name": "emptied_included_files",
+          "signature": "def emptied_included_files(events: list[tuple]) -> list[int]",
+          "returns": "list[int] of 0-based ordinals of ('file',) events, ascending",
+          "behavior": "Builds the merged doctree. Files nest, surplus ('end',) events are ignored and unclosed files stay open to the end. Runs Sphinx's highlight-language post-transform itself on that doctree, using the project default config. Returns the included files whose start_of_file container has no child nodes left afterwards."
+        },
+        {
+          "name": "block_settings_by_depth",
+          "signature": "def block_settings_by_depth(events: list[tuple], highlight_language: str = 'default') -> list[tuple[int, str, bool]]",
+          "returns": "list of (stack_depth: int, language: str, linenos: bool) tuples, one per ('block', ...) event, in event order",
+          "behavior": "Builds the merged doctree in the same way as emptied_included_files and runs Sphinx's highlight-language post-transform on it, with highlight_language as the config value. For each block, returns the depth the existing depth trace reports at that block's event, the language the transform leaves on the block, and its linenos value as a plain bool."
+        }
+      ],
+      "requirement": "Maintainers debugging singlehtml and LaTeX merged doctrees want a small census module that takes the flat merged-document event stream already used by the highlight post-transform helpers: ('file',), ('end',), ('highlight', lang, threshold, force) and ('block', lang or None, source). For each event it should report where the highlight-language visitor's settings stack grows or shrinks, including the final premature document close. It should also run the real highlight-language post-transform on the merged doctree, then report which included files are left with no content and what each block got, together with how deep the settings stack was at that block. All results must match the real transform and the existing depth trace exactly.\n\nCreate the file `sphinx/transforms/post_transforms/highlight_stack_census.py`, importable as `sphinx.transforms.post_transforms.highlight_stack_census`, with these functions:\n\n- `def stack_depth_deltas(events: list[tuple], default_language: str = 'default') -> list[tuple[int, int]]`\n  Behavior: Reports every point where the highlight-language visitor's settings-stack depth changes, measured against the existing per-event depth trace. The baseline is the depth the visitor has once it has visited the document. Each delta is the signed int change from the previous depth. Events that leave the depth unchanged are left out.\n  Returns: list of (position: int, delta: int) tuples in ascending position order; position len(events) stands for the premature document close\n\n- `def emptied_included_files(events: list[tuple]) -> list[int]`\n  Behavior: Builds the merged doctree. Files nest, surplus ('end',) events are ignored and unclosed files stay open to the end. Runs Sphinx's highlight-language post-transform itself on that doctree, using the project default config. Returns the included files whose start_of_file container has no child nodes left afterwards.\n  Returns: list[int] of 0-based ordinals of ('file',) events, ascending\n\n- `def block_settings_by_depth(events: list[tuple], highlight_language: str = 'default') -> list[tuple[int, str, bool]]`\n  Behavior: Builds the merged doctree in the same way as emptied_included_files and runs Sphinx's highlight-language post-transform on it, with highlight_language as the config value. For each block, returns the depth the existing depth trace reports at that block's event, the language the transform leaves on the block, and its linenos value as a plain bool.\n  Returns: list of (stack_depth: int, language: str, linenos: bool) tuples, one per ('block', ...) event, in event order",
+      "targets": [
+        {
+          "name": "sphinx.transforms.post_transforms.code.HighlightLanguageTransform.apply",
+          "kind": "repo",
+          "callees": [
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor"
+          ]
+        },
+        {
+          "name": "sphinx.transforms.post_transforms.highlight_departure_trace.settings_depth_trace",
+          "kind": "self",
+          "callees": [
+            "docutils.nodes.literal_block",
+            "docutils.utils.new_document",
+            "sphinx.addnodes.highlightlang",
+            "sphinx.addnodes.start_of_file",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.unknown_departure",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_document",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_literal_block",
+            "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file",
+            "sphinx.transforms.post_transforms.highlight_stack_diagnostics.stack_after_premature_close"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 1,
+          "end": 60,
+          "why": "HighlightSetting field order (language, force, lineno_threshold), and HighlightLanguageTransform.apply reading config.highlight_language, walking the whole document with walkabout, then detaching every highlightlang node from its parent. This is the removal rule that leaves include containers empty."
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/code.py",
+          "start": 60,
+          "end": 110,
+          "why": "HighlightLanguageVisitor: default_setting uses sys.maxsize as the threshold. visit_document and visit_start_of_file push, their departures pop, and visit_highlightlang replaces settings[-1] instead of pushing. visit_literal_block copies language and force only when the block has no language, and sets linenos = text.count('\\n') >= threshold - 1."
+        },
+        {
+          "path": "sphinx/transforms/__init__.py",
+          "start": 40,
+          "end": 90,
+          "why": "SphinxTransform.env and .config properties resolve through document.settings.env. That is why apply can be driven with an object that exposes document and config.highlight_language."
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/highlight_departure_trace.py",
+          "start": 1,
+          "end": 90,
+          "why": "settings_depth_trace returns len(events)+1 depths: the stack starts at 1 after visit_document, surplus ('end',) is ignored, highlight and block events never change depth, and the last entry is the premature-close length."
+        },
+        {
+          "path": "sphinx/transforms/post_transforms/highlight_stack_diagnostics.py",
+          "start": 1,
+          "end": 45,
+          "why": "stack_after_premature_close: depart_document blindly pops the innermost entry while files are still open. So the final depth is always one less than the depth after the last event."
+        },
+        {
+          "path": "sphinx/addnodes.py",
+          "start": 1,
+          "end": 700,
+          "why": "The start_of_file and highlightlang node classes. Their class names decide which visitor methods walkabout dispatches to, and highlightlang carries the lang/force/linenothreshold attribute keys."
+        }
+      ],
+      "calls": [
+        {
+          "code": "stack_depth_deltas([])  # -> [(0, -1)]",
+          "expected": "[(0, -1)]"
+        },
+        {
+          "code": "stack_depth_deltas([('file',), ('block', None, 'x'), ('end',)])  # -> [(0, 1), (2, -1), (3, -1)]",
+          "expected": "[(0, 1), (2, -1), (3, -1)]"
+        },
+        {
+          "code": "stack_depth_deltas([('end',), ('highlight', 'c', 3, False), ('file',), ('file',)])  # -> [(2, 1), (3, 1), (4, -1)]",
+          "expected": "[(2, 1), (3, 1), (4, -1)]"
+        },
+        {
+          "code": "stack_depth_deltas([('block', 'c', 'x'), ('highlight', 'c', 5, True)])  # -> [(2, -1)]",
+          "expected": "[(2, -1)]"
+        },
+        {
+          "code": "emptied_included_files([])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "emptied_included_files([('file',), ('highlight', 'python', 10, False), ('end',), ('file',), ('block', None, ''), ('end',)])  # -> [0]",
+          "expected": "[0]"
+        },
+        {
+          "code": "emptied_included_files([('file',), ('file',), ('highlight', 'c', 1, True), ('end',), ('end',), ('file',)])  # -> [1, 2]",
+          "expected": "[1, 2]"
+        },
+        {
+          "code": "block_settings_by_depth([])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "block_settings_by_depth([('block', None, 'a\\nb')])  # -> [(1, 'default', False)]",
+          "expected": "[(1, 'default', False)]"
+        },
+        {
+          "code": "block_settings_by_depth([('highlight', 'python', 2, False), ('file',), ('block', None, 'a\\nb'), ('end',), ('block', None, 'a\\nb')], 'none')  # -> [(2, 'none', False), (1, 'python', True)]",
+          "expected": "[(2, 'none', False), (1, 'python', True)]"
+        },
+        {
+          "code": "block_settings_by_depth([('file',), ('highlight', 'rust', 1, True), ('block', 'c', ''), ('block', None, '')])  # -> [(2, 'c', True), (2, 'rust', True)]",
+          "expected": "[(2, 'c', True), (2, 'rust', True)]"
+        },
+        {
+          "code": "block_settings_by_depth([('end',), ('end',), ('block', 'python', '')])  # -> [(1, 'python', False)]",
+          "expected": "[(1, 'python', False)]"
+        }
+      ],
+      "evidence": [
+        "sphinx.transforms.post_transforms.highlight_departure_trace.settings_depth_trace",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_highlightlang",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_start_of_file",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.depart_document",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageVisitor.visit_start_of_file",
+        "sphinx.transforms.post_transforms.code.HighlightLanguageTransform.apply"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom types import SimpleNamespace\n\nfrom docutils import nodes\nfrom docutils.utils import new_document\n\nfrom sphinx import addnodes\nfrom sphinx.transforms.post_transforms.code import HighlightLanguageTransform\nfrom sphinx.transforms.post_transforms.highlight_departure_trace import (\n    settings_depth_trace,\n)\n\n\ndef stack_depth_deltas(events, default_language='default'):\n    depths = settings_depth_trace(events, default_language)\n    # visit_document pushes the document-level setting before any event runs\n    previous = 1\n    deltas = []\n    for position, depth in enumerate(depths):\n        if depth != previous:\n            deltas.append((position, depth - previous))\n        previous = depth\n    return deltas\n\n\ndef emptied_included_files(events):\n    document = new_document('<emptied>')\n    stack = [document]\n    containers = []\n    for event in events:\n        kind = event[0]\n        if kind == 'file':\n            container = addnodes.start_of_file(docname=f'included{len(containers)}')\n            stack[-1] += container\n            stack.append(container)\n            containers.append(container)\n        elif kind == 'end':\n            if len(stack) > 1:\n                stack.pop()\n        elif kind == 'highlight':\n            _, lang, threshold, force = event\n            stack[-1] += addnodes.highlightlang(\n                lang=lang, force=force, linenothreshold=threshold\n            )\n        else:\n            _, language, source = event\n            node = nodes.literal_block(source, source)\n            if language is not None:\n                node['language'] = language\n            stack[-1] += node\n    # SphinxTransform.config resolves via document.settings.env; supply it directly\n    fake_transform = SimpleNamespace(\n        document=document, config=SimpleNamespace(highlight_language='default')\n    )\n    # apply walks the tree and then detaches every highlightlang node\n    HighlightLanguageTransform.apply(fake_transform)\n    return [\n        ordinal for ordinal, container in enumerate(containers)\n        if len(container.children) == 0\n    ]\n\n\ndef block_settings_by_depth(events, highlight_language='default'):\n    document = new_document('<by-depth>')\n    stack = [document]\n    blocks = []\n    for event in events:\n        kind = event[0]\n        if kind == 'file':\n            container = addnodes.start_of_file(docname=f'included{len(stack)}')\n            stack[-1] += container\n            stack.append(container)\n        elif kind == 'end':\n            if len(stack) > 1:\n                stack.pop()\n        elif kind == 'highlight':\n            _, lang, threshold, force = event\n            stack[-1] += addnodes.highlightlang(\n                lang=lang, force=force, linenothreshold=threshold\n            )\n        else:\n            _, language, source = event\n            node = nodes.literal_block(source, source)\n            if language is not None:\n                node['language'] = language\n            stack[-1] += node\n            blocks.append(node)\n    fake_transform = SimpleNamespace(\n        document=document,\n        config=SimpleNamespace(highlight_language=highlight_language),\n    )\n    HighlightLanguageTransform.apply(fake_transform)\n    depths = settings_depth_trace(events, highlight_language)\n    result = []\n    block_index = 0\n    for position, event in enumerate(events):\n        if event[0] != 'block':\n            continue\n        node = blocks[block_index]\n        block_index += 1\n        result.append((depths[position], node['language'], bool(node['linenos'])))\n    return result\n"
+    }
+  ]
+}

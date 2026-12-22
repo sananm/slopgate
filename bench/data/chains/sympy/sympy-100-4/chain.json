@@ -1,0 +1,1015 @@
+{
+  "chain_id": "sympy-100-4",
+  "repo": "sympy",
+  "sha": "fe935ceb303891d1f8bea4c03b19fd9ec9464b02",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sympy.polys.ground_content_normalize",
+      "path": "sympy/polys/ground_content_normalize.py",
+      "goal": "Add helpers that normalise dense multivariate polynomials over ZZ or QQ by their ground content. Each input is a nested coefficient list of Python ints or Fractions, in the layout sympy's dense polynomials already use. The helpers should split one polynomial into its content and primitive part, take out the content shared by a pair, and divide by a ground constant only when the division is exact. All results go back as plain Python numbers, so callers never handle domain elements.",
+      "functions": [
+        {
+          "name": "split_content",
+          "signature": "split_content(f: list, u: int, domain: str) -> tuple",
+          "returns": "tuple (content, primitive) where content is an int for 'ZZ' or a fractions.Fraction for 'QQ', and primitive is a nested list with the same depth and coefficient order as f, whose leaves are ints ('ZZ') or Fractions ('QQ')",
+          "behavior": "Returns the ground content of f and its primitive part. Content, sign handling, and the zero polynomial follow the package's own dense ground-primitive routine for the given domain, including how it defines content over QQ. Leaves are converted to int or Fraction."
+        },
+        {
+          "name": "common_content",
+          "signature": "common_content(f: list, g: list, u: int, domain: str) -> tuple",
+          "returns": "tuple (gcd, f_reduced, g_reduced): gcd is an int ('ZZ') or Fraction ('QQ'); the two reduced polynomials are nested lists in the input layout with int/Fraction leaves",
+          "behavior": "Takes out the ground content that f and g share, in the way the package's dense pair-extraction routine does. When both inputs are the zero polynomial, it returns 0 and both inputs unchanged (in the zero layout the package uses) instead of failing."
+        },
+        {
+          "name": "exact_ground_quotient",
+          "signature": "exact_ground_quotient(f: list, c, u: int, domain: str) -> list | None",
+          "returns": "nested list in the input layout with int ('ZZ') or Fraction ('QQ') leaves, or None",
+          "behavior": "Divides every coefficient of f by the ground constant c using the package's dense ground-quotient routine. Returns None when c is zero, or when that routine's quotient times c does not give back f (the routine does not complain when the division is inexact)."
+        }
+      ],
+      "requirement": "Add helpers that normalise dense multivariate polynomials over ZZ or QQ by their ground content. Each input is a nested coefficient list of Python ints or Fractions, in the layout sympy's dense polynomials already use. The helpers should split one polynomial into its content and primitive part, take out the content shared by a pair, and divide by a ground constant only when the division is exact. All results go back as plain Python numbers, so callers never handle domain elements.\n\nCreate the file `sympy/polys/ground_content_normalize.py`, importable as `sympy.polys.ground_content_normalize`, with these functions:\n\n- `split_content(f: list, u: int, domain: str) -> tuple`\n  Behavior: Returns the ground content of f and its primitive part. Content, sign handling, and the zero polynomial follow the package's own dense ground-primitive routine for the given domain, including how it defines content over QQ. Leaves are converted to int or Fraction.\n  Returns: tuple (content, primitive) where content is an int for 'ZZ' or a fractions.Fraction for 'QQ', and primitive is a nested list with the same depth and coefficient order as f, whose leaves are ints ('ZZ') or Fractions ('QQ')\n\n- `common_content(f: list, g: list, u: int, domain: str) -> tuple`\n  Behavior: Takes out the ground content that f and g share, in the way the package's dense pair-extraction routine does. When both inputs are the zero polynomial, it returns 0 and both inputs unchanged (in the zero layout the package uses) instead of failing.\n  Returns: tuple (gcd, f_reduced, g_reduced): gcd is an int ('ZZ') or Fraction ('QQ'); the two reduced polynomials are nested lists in the input layout with int/Fraction leaves\n\n- `exact_ground_quotient(f: list, c, u: int, domain: str) -> list | None`\n  Behavior: Divides every coefficient of f by the ground constant c using the package's dense ground-quotient routine. Returns None when c is zero, or when that routine's quotient times c does not give back f (the routine does not complain when the division is inexact).\n  Returns: nested list in the input layout with int ('ZZ') or Fraction ('QQ') leaves, or None",
+      "targets": [
+        {
+          "name": "sympy.polys.densearith.dmp_mul_ground",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_mul_ground"
+          ]
+        },
+        {
+          "name": "sympy.polys.densearith.dmp_quo_ground",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_quo_ground"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dmp_zero_p",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densetools.dmp_ground_content",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dmp_zero_p",
+            "sympy.polys.densetools.dup_content"
+          ]
+        },
+        {
+          "name": "sympy.polys.densetools.dmp_ground_extract",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dmp_quo_ground",
+            "sympy.polys.densetools.dmp_ground_content"
+          ]
+        },
+        {
+          "name": "sympy.polys.densetools.dmp_ground_primitive",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dmp_quo_ground",
+            "sympy.polys.densebasic.dmp_zero_p",
+            "sympy.polys.densetools.dmp_ground_content",
+            "sympy.polys.densetools.dup_primitive"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 560,
+          "end": 720,
+          "why": "dup_content / dmp_ground_content: the gcd starts from K.zero, so content is never negative and a zero polynomial has content 0. QQ uses a separate loop with no early stop. The u==0 case goes to the univariate routine, and the zero test assumes the nested [[...[]]] layout."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 600,
+          "end": 760,
+          "why": "dup_primitive / dmp_ground_primitive: zero polynomials come back as (K.zero, f). When the content is 1 the primitive part is the input object itself. The sign stays in the primitive part, not the content."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 740,
+          "end": 780,
+          "why": "dmp_ground_extract: takes K.gcd of the two contents and skips the division when it is one. With gcd 0 (both inputs zero) it still calls dmp_quo_ground with c=0, which raises."
+        },
+        {
+          "path": "sympy/polys/densearith.py",
+          "start": 260,
+          "end": 330,
+          "why": "dup_quo_ground / dmp_quo_ground: c==0 raises ZeroDivisionError before the empty-list check. Rings use floor division `cf // c` (inexact division passes silently), while fields use K.quo. The recursion keeps the nested layout."
+        },
+        {
+          "path": "sympy/polys/densearith.py",
+          "start": 220,
+          "end": 260,
+          "why": "dup_mul_ground / dmp_mul_ground: needed to turn the silent floor quotient back into an exactness check, in the same nested layout."
+        },
+        {
+          "path": "sympy/polys/domains/rationalfield.py",
+          "start": 1,
+          "end": 200,
+          "why": "RationalField.gcd/lcm: gcd over QQ is gcd(numerators)/lcm(denominators). That defines the QQ content (e.g. 1/6 for [1/2, 1/3]) and the integer-valued primitive part."
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 1,
+          "end": 120,
+          "why": "dmp_zero_p / dmp_zero: the zero polynomial in u variables is u+1 nested empty lists, which the zero-pair rule must keep."
+        }
+      ],
+      "calls": [
+        {
+          "code": "split_content([[2, 6], [4, 12]], 1, 'ZZ')  # -> (2, [[1, 3], [2, 6]])",
+          "expected": "(2, [[1, 3], [2, 6]])"
+        },
+        {
+          "code": "split_content([-4, 6, -8], 0, 'ZZ')  # -> (2, [-2, 3, -4])",
+          "expected": "(2, [-2, 3, -4])"
+        },
+        {
+          "code": "split_content([Fraction(1, 2), Fraction(1, 3)], 0, 'QQ')  # -> (Fraction(1, 6), [Fraction(3, 1), Fraction(2, 1)])",
+          "expected": "(Fraction(1, 6), [Fraction(3, 1), Fraction(2, 1)])"
+        },
+        {
+          "code": "split_content([[Fraction(2, 3)], [Fraction(4, 9), Fraction(2, 1)]], 1, 'QQ')  # -> (Fraction(2, 9), [[Fraction(3, 1)], [Fraction(2, 1), Fraction(9, 1)]])",
+          "expected": "(Fraction(2, 9), [[Fraction(3, 1)], [Fraction(2, 1), Fraction(9, 1)]])"
+        },
+        {
+          "code": "split_content([[]], 1, 'ZZ')  # -> (0, [[]])",
+          "expected": "(0, [[]])"
+        },
+        {
+          "code": "common_content([[6, 12], [18]], [[4, 8], [12]], 1, 'ZZ')  # -> (2, [[3, 6], [9]], [[2, 4], [6]])",
+          "expected": "(2, [[3, 6], [9]], [[2, 4], [6]])"
+        },
+        {
+          "code": "common_content([3, 5], [10, 20], 0, 'ZZ')  # -> (1, [3, 5], [10, 20])",
+          "expected": "(1, [3, 5], [10, 20])"
+        },
+        {
+          "code": "common_content([], [-6, 9], 0, 'ZZ')  # -> (3, [], [-2, 3])",
+          "expected": "(3, [], [-2, 3])"
+        },
+        {
+          "code": "common_content([[]], [[]], 1, 'ZZ')  # -> (0, [[]], [[]])",
+          "expected": "(0, [[]], [[]])"
+        },
+        {
+          "code": "common_content([Fraction(1, 2), 1], [Fraction(3, 4)], 0, 'QQ')  # -> (Fraction(1, 4), [Fraction(2, 1), Fraction(4, 1)], [Fraction(3, 1)])",
+          "expected": "(Fraction(1, 4), [Fraction(2, 1), Fraction(4, 1)], [Fraction(3, 1)])"
+        },
+        {
+          "code": "exact_ground_quotient([[2, 0, 3]], 2, 1, 'ZZ')  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "exact_ground_quotient([-3, 6], -3, 0, 'ZZ')  # -> [1, -2]",
+          "expected": "[1, -2]"
+        },
+        {
+          "code": "exact_ground_quotient([1, 3], Fraction(1, 2), 0, 'QQ')  # -> [Fraction(2, 1), Fraction(6, 1)]",
+          "expected": "[Fraction(2, 1), Fraction(6, 1)]"
+        },
+        {
+          "code": "exact_ground_quotient([5], 0, 0, 'ZZ')  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.densetools.dmp_ground_extract",
+        "sympy.polys.densetools.dmp_ground_content",
+        "sympy.polys.densetools.dmp_ground_primitive",
+        "sympy.polys.densearith.dmp_quo_ground"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import ZZ, QQ\nfrom sympy.polys.densebasic import dmp_zero_p\nfrom sympy.polys.densearith import dmp_quo_ground, dmp_mul_ground\nfrom sympy.polys.densetools import (\n    dmp_ground_content, dmp_ground_primitive, dmp_ground_extract)\n\n\ndef split_content(f, u, domain):\n    K = QQ if domain == \"QQ\" else ZZ\n\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        return K(p.numerator, p.denominator) if K == QQ else K(int(p))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        if K == QQ:\n            return Fraction(int(p.numerator), int(p.denominator))\n        return int(p)\n\n    F = to_dom(f)\n    cont, prim = dmp_ground_primitive(F, u, K)\n    # sanity: content agrees with the standalone content routine\n    assert cont == dmp_ground_content(F, u, K)\n    return to_py(cont), to_py(prim)\n\n\ndef common_content(f, g, u, domain):\n    K = QQ if domain == \"QQ\" else ZZ\n\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        return K(p.numerator, p.denominator) if K == QQ else K(int(p))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        if K == QQ:\n            return Fraction(int(p.numerator), int(p.denominator))\n        return int(p)\n\n    F, G = to_dom(f), to_dom(g)\n    if dmp_zero_p(F, u) and dmp_zero_p(G, u):\n        return to_py(K.zero), to_py(F), to_py(G)\n    gcd, F2, G2 = dmp_ground_extract(F, G, u, K)\n    return to_py(gcd), to_py(F2), to_py(G2)\n\n\ndef exact_ground_quotient(f, c, u, domain):\n    K = QQ if domain == \"QQ\" else ZZ\n\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        return K(p.numerator, p.denominator) if K == QQ else K(int(p))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        if K == QQ:\n            return Fraction(int(p.numerator), int(p.denominator))\n        return int(p)\n\n    F = to_dom(f)\n    C = to_dom(c)\n    if not C:\n        return None\n    Q = dmp_quo_ground(F, C, u, K)\n    # over ZZ the quotient floors silently; verify by multiplying back\n    if dmp_mul_ground(Q, C, u, K) != F:\n        return None\n    return to_py(Q)\n"
+    },
+    {
+      "index": 2,
+      "module": "sympy.polys.gaussian_ground_content",
+      "path": "sympy/polys/gaussian_ground_content.py",
+      "goal": "Add helpers for dense multivariate polynomials with Gaussian-integer coefficients, given as nested coefficient lists in sympy's dense layout. A leaf is either a Python int or an (re, im) pair of ints. The helpers should factor such a polynomial over ZZ[i], divide it exactly by a rational integer, and take out the largest rational-integer content shared by the real and imaginary parts. Results come back as plain Python ints and (re, im) int tuples, never as domain elements.",
+      "functions": [
+        {
+          "name": "gaussian_factor_list",
+          "signature": "gaussian_factor_list(f: list, u: int) -> tuple",
+          "returns": "tuple (coeff, factors): coeff is an (re, im) tuple of ints; factors is a list of (factor, multiplicity) tuples, where factor is a nested list in the dense layout with (re, im) int-tuple leaves and multiplicity is an int, in the order the package's ZZ[i] multivariate factorizer returns them",
+          "behavior": "Factors f into irreducibles over the Gaussian integers using the package's own ZZ[i] factorizer. The leading unit and content, the normalisation of each factor and the order of the factors all follow that routine. Every coefficient is returned as an (re, im) tuple of Python ints."
+        },
+        {
+          "name": "divide_by_rational_integer",
+          "signature": "divide_by_rational_integer(f: list, c: int, u: int) -> list | None",
+          "returns": "nested list in the same layout and coefficient order as f, with (re, im) int-tuple leaves; or None",
+          "behavior": "Divides the real and the imaginary part of every coefficient by the integer c. Each part is handled separately by the package's exact ZZ ground-quotient helper. Returns None if that helper rejects either part. Otherwise the two parts are joined back leaf by leaf into (re, im) int tuples, keeping that helper's layout."
+        },
+        {
+          "name": "rational_integer_content",
+          "signature": "rational_integer_content(f: list, u: int) -> tuple",
+          "returns": "tuple (n, reduced): n is a Python int; reduced is a nested list in the input layout with (re, im) int-tuple leaves",
+          "behavior": "Finds the largest rational integer dividing every real and imaginary coefficient part of f, and the polynomial after dividing by it. The two parts are handled as a pair of ZZ polynomials by the package's shared-content helper. Its sign convention and its handling of the zero polynomial are kept as they are."
+        }
+      ],
+      "requirement": "Add helpers for dense multivariate polynomials with Gaussian-integer coefficients, given as nested coefficient lists in sympy's dense layout. A leaf is either a Python int or an (re, im) pair of ints. The helpers should factor such a polynomial over ZZ[i], divide it exactly by a rational integer, and take out the largest rational-integer content shared by the real and imaginary parts. Results come back as plain Python ints and (re, im) int tuples, never as domain elements.\n\nCreate the file `sympy/polys/gaussian_ground_content.py`, importable as `sympy.polys.gaussian_ground_content`, with these functions:\n\n- `gaussian_factor_list(f: list, u: int) -> tuple`\n  Behavior: Factors f into irreducibles over the Gaussian integers using the package's own ZZ[i] factorizer. The leading unit and content, the normalisation of each factor and the order of the factors all follow that routine. Every coefficient is returned as an (re, im) tuple of Python ints.\n  Returns: tuple (coeff, factors): coeff is an (re, im) tuple of ints; factors is a list of (factor, multiplicity) tuples, where factor is a nested list in the dense layout with (re, im) int-tuple leaves and multiplicity is an int, in the order the package's ZZ[i] multivariate factorizer returns them\n\n- `divide_by_rational_integer(f: list, c: int, u: int) -> list | None`\n  Behavior: Divides the real and the imaginary part of every coefficient by the integer c. Each part is handled separately by the package's exact ZZ ground-quotient helper. Returns None if that helper rejects either part. Otherwise the two parts are joined back leaf by leaf into (re, im) int tuples, keeping that helper's layout.\n  Returns: nested list in the same layout and coefficient order as f, with (re, im) int-tuple leaves; or None\n\n- `rational_integer_content(f: list, u: int) -> tuple`\n  Behavior: Finds the largest rational integer dividing every real and imaginary coefficient part of f, and the polynomial after dividing by it. The two parts are handled as a pair of ZZ polynomials by the package's shared-content helper. Its sign convention and its handling of the zero polynomial are kept as they are.\n  Returns: tuple (n, reduced): n is a Python int; reduced is a nested list in the input layout with (re, im) int-tuple leaves",
+      "targets": [
+        {
+          "name": "sympy.polys.factortools.dmp_zz_i_factor",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dmp_convert",
+            "sympy.polys.densetools.dmp_clear_denoms",
+            "sympy.polys.densetools.dmp_ground_primitive",
+            "sympy.polys.factortools.dmp_qq_i_factor"
+          ]
+        },
+        {
+          "name": "sympy.polys.ground_content_normalize.common_content",
+          "kind": "self",
+          "callees": [
+            "fractions.Fraction",
+            "sympy.polys.densebasic.dmp_zero_p",
+            "sympy.polys.densetools.dmp_ground_extract"
+          ]
+        },
+        {
+          "name": "sympy.polys.ground_content_normalize.exact_ground_quotient",
+          "kind": "self",
+          "callees": [
+            "fractions.Fraction",
+            "sympy.polys.densearith.dmp_mul_ground",
+            "sympy.polys.densearith.dmp_quo_ground"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1360,
+          "end": 1460,
+          "why": "dmp_zz_i_factor / dup_zz_i_factor / dmp_qq_i_factor: the routine factors over QQ<I> and gets back monic factors. It then clears denominators and takes each factor's ZZ_I primitive part. The leading unit (for example i), the content and the inverse denominators all go into coeff, and the factor order is kept as given."
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1260,
+          "end": 1340,
+          "why": "dup_ext_factor / dmp_ext_factor: the polynomial is made monic first and the leading coefficient comes back as lc. Degree-1 input and input whose norm is irreducible go back as one factor whose multiplicity is n // degree. A constant input gives (lc, [])."
+        },
+        {
+          "path": "sympy/polys/ground_content_normalize.py",
+          "start": 54,
+          "end": 77,
+          "why": "exact_ground_quotient: returns None when c == 0 and when the floored ZZ quotient times c does not give back f. It divides coefficient by coefficient and never strips, so unstripped part lists such as [0, 1] stay in their layout."
+        },
+        {
+          "path": "sympy/polys/ground_content_normalize.py",
+          "start": 32,
+          "end": 51,
+          "why": "common_content: if both inputs are dmp_zero_p it returns 0 and the inputs unchanged. Otherwise it defers to dmp_ground_extract. A part that is all zeros but not stripped (for example [0, 0]) is not treated as zero."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 600,
+          "end": 760,
+          "why": "dup_content / dmp_ground_content / dmp_ground_primitive / dmp_ground_extract: content is a running K.gcd that starts from K.zero. Over ZZ it is non-negative, and an all-zero part has content 0. The primitive part is f quo content, unchanged when the content is one."
+        },
+        {
+          "path": "sympy/polys/densearith.py",
+          "start": 280,
+          "end": 330,
+          "why": "dup_quo_ground / dmp_quo_ground: over a ring each coefficient is floor-divided (cf // c) with no exactness check, and the result is not stripped."
+        },
+        {
+          "path": "sympy/polys/domains/gaussiandomains.py",
+          "start": 1,
+          "end": 120,
+          "why": "GaussianElement stores its parts in slots x and y. ZZ_I(a, b) builds a + b*i, and arithmetic between QQ_I and ZZ_I converts through the parent. These are the leaf conversions to and from (re, im) tuples."
+        },
+        {
+          "path": "sympy/polys/domains/gaussiandomains.py",
+          "start": 380,
+          "end": 480,
+          "why": "GaussianIntegerRing.normalize / gcd: the gcd is turned into the first-quadrant associate. This is why monic factors keep content 1 and the unit ends up in coeff."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 1180,
+          "end": 1260,
+          "why": "dup_clear_denoms / dmp_clear_denoms: they return (common, f*common), with common in the ring K0.get_ring(). That denominator is what dmp_zz_i_factor divides out of coeff."
+        }
+      ],
+      "calls": [
+        {
+          "code": "gaussian_factor_list([(1, 0), (0, 2), (-1, 0)], 0)  # ((1, 0), [([(1, 0), (0, 1)], 2)])",
+          "expected": "((1, 0), [([(1, 0), (0, 1)], 2)])"
+        },
+        {
+          "code": "gaussian_factor_list([(0, 1), 1], 0)  # ((0, 1), [([(1, 0), (0, -1)], 1)])",
+          "expected": "((0, 1), [([(1, 0), (0, -1)], 1)])"
+        },
+        {
+          "code": "gaussian_factor_list([2, 1], 0)  # ((1, 0), [([(2, 0), (1, 0)], 1)])",
+          "expected": "((1, 0), [([(2, 0), (1, 0)], 1)])"
+        },
+        {
+          "code": "gaussian_factor_list([(3, 0)], 0)  # ((3, 0), [])",
+          "expected": "((3, 0), [])"
+        },
+        {
+          "code": "gaussian_factor_list([[1], [(0, 1), 0]], 1)  # ((1, 0), [([[(1, 0)], [(0, 1), (0, 0)]], 1)])",
+          "expected": "((1, 0), [([[(1, 0)], [(0, 1), (0, 0)]], 1)])"
+        },
+        {
+          "code": "divide_by_rational_integer([(2, 4), (6, 0)], 2, 0)  # [(1, 2), (3, 0)]",
+          "expected": "[(1, 2), (3, 0)]"
+        },
+        {
+          "code": "divide_by_rational_integer([(2, 3), (6, 0)], 2, 0)  # None",
+          "expected": "None"
+        },
+        {
+          "code": "divide_by_rational_integer([(1, 1)], 0, 0)  # None",
+          "expected": "None"
+        },
+        {
+          "code": "divide_by_rational_integer([[(4, 0)], [(0, -6), 0]], 2, 1)  # [[(2, 0)], [(0, -3), (0, 0)]]",
+          "expected": "[[(2, 0)], [(0, -3), (0, 0)]]"
+        },
+        {
+          "code": "divide_by_rational_integer([(3, 0), (0, -6)], -3, 0)  # [(-1, 0), (0, 2)]",
+          "expected": "[(-1, 0), (0, 2)]"
+        },
+        {
+          "code": "rational_integer_content([(-4, 6), (8, 0)], 0)  # (2, [(-2, 3), (4, 0)])",
+          "expected": "(2, [(-2, 3), (4, 0)])"
+        },
+        {
+          "code": "rational_integer_content([(0, 2), (0, 4)], 0)  # (2, [(0, 1), (0, 2)])",
+          "expected": "(2, [(0, 1), (0, 2)])"
+        },
+        {
+          "code": "rational_integer_content([[]], 1)  # (0, [[]])",
+          "expected": "(0, [[]])"
+        },
+        {
+          "code": "rational_integer_content([[(6, 0)], [(0, 9), 3]], 1)  # (3, [[(2, 0)], [(0, 3), (1, 0)]])",
+          "expected": "(3, [[(2, 0)], [(0, 3), (1, 0)]])"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.ground_content_normalize.exact_ground_quotient",
+        "sympy.polys.densearith.dmp_quo_ground",
+        "sympy.polys.densetools.dmp_ground_primitive",
+        "sympy.polys.factortools.dmp_zz_i_factor"
+      ],
+      "reference": "from sympy.polys.domains import ZZ_I\nfrom sympy.polys.factortools import dmp_zz_i_factor\nfrom sympy.polys.ground_content_normalize import (\n    exact_ground_quotient, common_content)\n\n\ndef gaussian_factor_list(f, u):\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        if isinstance(p, tuple):\n            return ZZ_I(int(p[0]), int(p[1]))\n        return ZZ_I(int(p), 0)\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        return (int(p.x), int(p.y))\n\n    coeff, factors = dmp_zz_i_factor(to_dom(f), u, ZZ_I)\n    return to_py(coeff), [(to_py(fac), int(k)) for fac, k in factors]\n\n\ndef divide_by_rational_integer(f, c, u):\n    def part(p, k):\n        if isinstance(p, list):\n            return [part(x, k) for x in p]\n        if isinstance(p, tuple):\n            return int(p[k])\n        return int(p) if k == 0 else 0\n\n    def join(a, b):\n        if isinstance(a, list):\n            return [join(x, y) for x, y in zip(a, b)]\n        return (int(a), int(b))\n\n    re = exact_ground_quotient(part(f, 0), c, u, \"ZZ\")\n    im = exact_ground_quotient(part(f, 1), c, u, \"ZZ\")\n    if re is None or im is None:\n        return None\n    return join(re, im)\n\n\ndef rational_integer_content(f, u):\n    def part(p, k):\n        if isinstance(p, list):\n            return [part(x, k) for x in p]\n        if isinstance(p, tuple):\n            return int(p[k])\n        return int(p) if k == 0 else 0\n\n    def join(a, b):\n        if isinstance(a, list):\n            return [join(x, y) for x, y in zip(a, b)]\n        return (int(a), int(b))\n\n    g, re, im = common_content(part(f, 0), part(f, 1), u, \"ZZ\")\n    return int(g), join(re, im)\n"
+    },
+    {
+      "index": 3,
+      "module": "sympy.polys.gaussian_rational_factor",
+      "path": "sympy/polys/gaussian_rational_factor.py",
+      "goal": "Add helpers for dense multivariate polynomials over the Gaussian rationals QQ(i), given as nested coefficient lists in sympy's dense layout. A leaf is an int, a Fraction, a 'p/q' string, or an (re, im) pair of those. The helpers should factor such a polynomial over QQ(i), clear its denominators into a Gaussian-integer polynomial, and, for a Gaussian-integer input, give the QQ(i) scale factor that turns each monic QQ(i) irreducible into the matching ZZ[i] irreducible. Results come back as plain Python ints, Fractions and tuples, never as domain elements.",
+      "functions": [
+        {
+          "name": "gaussian_rational_factor_list",
+          "signature": "gaussian_rational_factor_list(f: list, u: int) -> tuple",
+          "returns": "tuple (coeff, factors): coeff is an (re, im) tuple of fractions.Fraction; factors is a list of (factor, multiplicity) tuples, where factor is a nested dense list with (Fraction, Fraction) leaves and multiplicity is an int, in the order the package's QQ(i) factorizer returns them",
+          "behavior": "Factors f into irreducibles over QQ(i) with the package's own QQ(i) multivariate factorizer. The leading coefficient, how each factor is normalised, how a power of the main variable is split off, how the zero polynomial is treated, and factor order all follow that routine as it is. Each coefficient comes back as a pair of Fractions."
+        },
+        {
+          "name": "clear_gaussian_denominators",
+          "signature": "clear_gaussian_denominators(f: list, u: int) -> tuple",
+          "returns": "tuple (d, g): d is a positive Python int; g is a nested list in the same layout and coefficient order as f, with (re, im) int-tuple leaves",
+          "behavior": "Clears every denominator in f with the package's dense denominator-clearing routine, going from QQ(i) to ZZ[i]. The common multiple follows the way that routine and the Gaussian-rational domain decide each coefficient's denominator. Raises ValueError if that multiple is not a rational integer. The zero layout is kept as the routine returns it."
+        },
+        {
+          "name": "integral_factor_scales",
+          "signature": "integral_factor_scales(f: list, u: int) -> list",
+          "returns": "list of ((re, im), multiplicity) tuples, where re and im are fractions.Fraction and multiplicity is an int, one entry per irreducible in the order the package's ZZ[i] factorizer returns them",
+          "behavior": "f has Gaussian-integer leaves. Each irreducible from the package's ZZ[i] factor list is paired with the QQ(i) irreducible it comes from, following how that factorizer derives its factors from the QQ(i) ones. Returns the QQ(i) constant s with ZZ[i] factor = s * QQ(i) factor, checked coefficient by coefficient; raises ValueError on a mismatch."
+        }
+      ],
+      "requirement": "Add helpers for dense multivariate polynomials over the Gaussian rationals QQ(i), given as nested coefficient lists in sympy's dense layout. A leaf is an int, a Fraction, a 'p/q' string, or an (re, im) pair of those. The helpers should factor such a polynomial over QQ(i), clear its denominators into a Gaussian-integer polynomial, and, for a Gaussian-integer input, give the QQ(i) scale factor that turns each monic QQ(i) irreducible into the matching ZZ[i] irreducible. Results come back as plain Python ints, Fractions and tuples, never as domain elements.\n\nCreate the file `sympy/polys/gaussian_rational_factor.py`, importable as `sympy.polys.gaussian_rational_factor`, with these functions:\n\n- `gaussian_rational_factor_list(f: list, u: int) -> tuple`\n  Behavior: Factors f into irreducibles over QQ(i) with the package's own QQ(i) multivariate factorizer. The leading coefficient, how each factor is normalised, how a power of the main variable is split off, how the zero polynomial is treated, and factor order all follow that routine as it is. Each coefficient comes back as a pair of Fractions.\n  Returns: tuple (coeff, factors): coeff is an (re, im) tuple of fractions.Fraction; factors is a list of (factor, multiplicity) tuples, where factor is a nested dense list with (Fraction, Fraction) leaves and multiplicity is an int, in the order the package's QQ(i) factorizer returns them\n\n- `clear_gaussian_denominators(f: list, u: int) -> tuple`\n  Behavior: Clears every denominator in f with the package's dense denominator-clearing routine, going from QQ(i) to ZZ[i]. The common multiple follows the way that routine and the Gaussian-rational domain decide each coefficient's denominator. Raises ValueError if that multiple is not a rational integer. The zero layout is kept as the routine returns it.\n  Returns: tuple (d, g): d is a positive Python int; g is a nested list in the same layout and coefficient order as f, with (re, im) int-tuple leaves\n\n- `integral_factor_scales(f: list, u: int) -> list`\n  Behavior: f has Gaussian-integer leaves. Each irreducible from the package's ZZ[i] factor list is paired with the QQ(i) irreducible it comes from, following how that factorizer derives its factors from the QQ(i) ones. Returns the QQ(i) constant s with ZZ[i] factor = s * QQ(i) factor, checked coefficient by coefficient; raises ValueError on a mismatch.\n  Returns: list of ((re, im), multiplicity) tuples, where re and im are fractions.Fraction and multiplicity is an int, one entry per irreducible in the order the package's ZZ[i] factorizer returns them",
+      "targets": [
+        {
+          "name": "sympy.polys.densearith.dmp_mul_ground",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_mul_ground"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dmp_convert",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dmp_strip",
+            "sympy.polys.densebasic.dup_convert"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dmp_ground_LC",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densetools.dmp_clear_denoms",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dmp_mul_ground",
+            "sympy.polys.densebasic.dmp_convert",
+            "sympy.polys.densetools._rec_clear_denoms",
+            "sympy.polys.densetools.dup_clear_denoms"
+          ]
+        },
+        {
+          "name": "sympy.polys.factortools.dmp_qq_i_factor",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dmp_convert",
+            "sympy.polys.factortools.dmp_factor_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.gaussian_ground_content.gaussian_factor_list",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.domains.gaussiandomains.ZZ_I",
+            "sympy.polys.factortools.dmp_zz_i_factor"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1270,
+          "end": 1330,
+          "why": "dmp_qq_i_factor goes through QQ<I> and converts back. dmp_zz_i_factor rescales the QQ_I factors in their existing order, clears each one's denominators and takes its ZZ_I primitive part, so factors match up by position and the coefficient picks up content**i // denom**i"
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1140,
+          "end": 1200,
+          "why": "dup_ext_factor/dmp_ext_factor make the factors monic over the algebraic field and return the (ground) leading coefficient as the constant; constants return (lc, []); the zero polynomial returns (0, [])"
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1370,
+          "end": 1420,
+          "why": "dup_factor_list/dmp_factor_list split off powers of x with terms_gcd and insert [1, 0] with that multiplicity, then reorder everything with _sort_factors"
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 80,
+          "end": 110,
+          "why": "_sort_factors orders by (length, multiplicity, coefficient list), which decides e.g. that x - i comes before x + i"
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 1190,
+          "end": 1290,
+          "why": "dup_clear_denoms/_rec_clear_denoms/dmp_clear_denoms start the common multiple at K1.one, lcm it with K0.denom(c) for each coefficient, skip the multiply when it stays one, and convert to K1 only when convert=True"
+        },
+        {
+          "path": "sympy/polys/domains/gaussiandomains.py",
+          "start": 540,
+          "end": 620,
+          "why": "GaussianRationalField.denom gives the ZZ lcm of the real-part and imaginary-part denominators as a rational ZZ_I element; get_ring/has_assoc_Ring pair QQ_I with ZZ_I"
+        },
+        {
+          "path": "sympy/polys/domains/gaussiandomains.py",
+          "start": 380,
+          "end": 470,
+          "why": "GaussianIntegerRing gcd/lcm/normalize/canonical_unit move a gcd into the first quadrant, which decides the ZZ_I primitive part and so the scale (e.g. 1 - i for 2x + 1 + i)"
+        },
+        {
+          "path": "sympy/polys/domains/gaussiandomains.py",
+          "start": 20,
+          "end": 200,
+          "why": "GaussianElement keeps x/y as base-domain (QQ or ZZ) values, coerces mixed ZZ_I/QQ_I arithmetic through the parent domain (_get_xy), and defines quadrant() and floordiv for GaussianRational"
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 560,
+          "end": 620,
+          "why": "dup_convert/dmp_convert convert leaf by leaf through K1.convert(c, K0) and strip leading zeros; they return f unchanged when the domains are equal"
+        },
+        {
+          "path": "sympy/polys/gaussian_ground_content.py",
+          "start": 1,
+          "end": 25,
+          "why": "gaussian_factor_list leaves are (re, im) int tuples, and its factor order is exactly what dmp_zz_i_factor returns"
+        }
+      ],
+      "calls": [
+        {
+          "code": "gaussian_rational_factor_list([2, 1], 0)  # ((Fraction(2, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(1, 2), Fraction(0, 1))], 1)])",
+          "expected": "((Fraction(2, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(1, 2), Fraction(0, 1))], 1)])"
+        },
+        {
+          "code": "gaussian_rational_factor_list([1, 0, 1], 0)  # ((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-1, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)])",
+          "expected": "((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-1, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)])"
+        },
+        {
+          "code": "gaussian_rational_factor_list([4, 4, 1], 0)  # ((Fraction(4, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(1, 2), Fraction(0, 1))], 2)])",
+          "expected": "((Fraction(4, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(1, 2), Fraction(0, 1))], 2)])"
+        },
+        {
+          "code": "gaussian_rational_factor_list([1, 0, 0], 0)  # ((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))], 2)])",
+          "expected": "((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))], 2)])"
+        },
+        {
+          "code": "gaussian_rational_factor_list([], 0)  # ((Fraction(0, 1), Fraction(0, 1)), [])",
+          "expected": "((Fraction(0, 1), Fraction(0, 1)), [])"
+        },
+        {
+          "code": "clear_gaussian_denominators([('1/2', '1/3'), '3/4'], 0)  # (12, [(6, 4), (9, 0)])",
+          "expected": "(12, [(6, 4), (9, 0)])"
+        },
+        {
+          "code": "clear_gaussian_denominators([1, (0, 1)], 0)  # (1, [(1, 0), (0, 1)])",
+          "expected": "(1, [(1, 0), (0, 1)])"
+        },
+        {
+          "code": "clear_gaussian_denominators([['1/2'], [(0, '1/3'), 1]], 1)  # (6, [[(3, 0)], [(0, 2), (6, 0)]])",
+          "expected": "(6, [[(3, 0)], [(0, 2), (6, 0)]])"
+        },
+        {
+          "code": "clear_gaussian_denominators([[]], 1)  # (1, [[]])",
+          "expected": "(1, [[]])"
+        },
+        {
+          "code": "clear_gaussian_denominators(['-1/2', ('-3/4', 0)], 0)  # (4, [(-2, 0), (-3, 0)])",
+          "expected": "(4, [(-2, 0), (-3, 0)])"
+        },
+        {
+          "code": "integral_factor_scales([2, (1, 1)], 0)  # [((Fraction(1, 1), Fraction(-1, 1)), 1)]",
+          "expected": "[((Fraction(1, 1), Fraction(-1, 1)), 1)]"
+        },
+        {
+          "code": "integral_factor_scales([4, 4, 1], 0)  # [((Fraction(2, 1), Fraction(0, 1)), 2)]",
+          "expected": "[((Fraction(2, 1), Fraction(0, 1)), 2)]"
+        },
+        {
+          "code": "integral_factor_scales([1, 0, 1], 0)  # [((Fraction(1, 1), Fraction(0, 1)), 1), ((Fraction(1, 1), Fraction(0, 1)), 1)]",
+          "expected": "[((Fraction(1, 1), Fraction(0, 1)), 1), ((Fraction(1, 1), Fraction(0, 1)), 1)]"
+        },
+        {
+          "code": "integral_factor_scales([], 0)  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.gaussian_ground_content.gaussian_factor_list",
+        "sympy.polys.factortools.dmp_zz_i_factor",
+        "sympy.polys.factortools.dmp_qq_i_factor",
+        "sympy.polys.densebasic.dmp_convert",
+        "sympy.polys.densetools.dmp_clear_denoms",
+        "sympy.polys.factortools.dup_zz_hensel_lift"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import QQ, ZZ_I, QQ_I\nfrom sympy.polys.densebasic import dmp_convert, dmp_ground_LC\nfrom sympy.polys.densearith import dmp_mul_ground\nfrom sympy.polys.densetools import dmp_clear_denoms\nfrom sympy.polys.factortools import dmp_qq_i_factor\nfrom sympy.polys.gaussian_ground_content import gaussian_factor_list\n\n\ndef gaussian_rational_factor_list(f, u):\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        re, im = p if isinstance(p, tuple) else (p, 0)\n        re, im = Fraction(re), Fraction(im)\n        return QQ_I(QQ(re.numerator, re.denominator),\n                    QQ(im.numerator, im.denominator))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        return (Fraction(int(p.x.numerator), int(p.x.denominator)),\n                Fraction(int(p.y.numerator), int(p.y.denominator)))\n\n    coeff, factors = dmp_qq_i_factor(to_dom(f), u, QQ_I)\n    return to_py(coeff), [(to_py(fac), int(k)) for fac, k in factors]\n\n\ndef clear_gaussian_denominators(f, u):\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        re, im = p if isinstance(p, tuple) else (p, 0)\n        re, im = Fraction(re), Fraction(im)\n        return QQ_I(QQ(re.numerator, re.denominator),\n                    QQ(im.numerator, im.denominator))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        return (int(p.x), int(p.y))\n\n    common, g = dmp_clear_denoms(to_dom(f), u, QQ_I, ZZ_I, convert=True)\n    # the common multiple is built from QQ_I.denom, which is a rational\n    # integer embedded in ZZ_I; anything else is a contract violation\n    if common.y:\n        raise ValueError(\"common denominator is not a rational integer\")\n    return int(common.x), to_py(g)\n\n\ndef integral_factor_scales(f, u):\n    def to_qq(p):\n        if isinstance(p, list):\n            return [to_qq(x) for x in p]\n        re, im = p if isinstance(p, tuple) else (p, 0)\n        return QQ_I(QQ(int(re)), QQ(int(im)))\n\n    def to_zz(p):\n        if isinstance(p, list):\n            return [to_zz(x) for x in p]\n        return ZZ_I(int(p[0]), int(p[1]))\n\n    _, zz_factors = gaussian_factor_list(f, u)\n    _, qq_factors = dmp_qq_i_factor(to_qq(f), u, QQ_I)\n    if len(zz_factors) != len(qq_factors):\n        raise ValueError(\"factor lists do not correspond\")\n\n    scales = []\n    # dmp_zz_i_factor builds its list by rescaling the QQ_I factors in\n    # place, so the i-th integral factor belongs to the i-th monic one\n    for (zfac, k), (qfac, j) in zip(zz_factors, qq_factors):\n        Z = dmp_convert(to_zz(zfac), u, ZZ_I, QQ_I)\n        s = dmp_ground_LC(Z, u, QQ_I) / dmp_ground_LC(qfac, u, QQ_I)\n        if int(k) != int(j) or dmp_mul_ground(qfac, s, u, QQ_I) != Z:\n            raise ValueError(\"integral factor is not a rescaled QQ_I factor\")\n        scales.append(((Fraction(int(s.x.numerator), int(s.x.denominator)),\n                        Fraction(int(s.y.numerator), int(s.y.denominator))),\n                       int(k)))\n    return scales\n"
+    },
+    {
+      "index": 4,
+      "module": "sympy.polys.gaussian_factor_consistency",
+      "path": "sympy/polys/gaussian_factor_consistency.py",
+      "goal": "Add helpers that factor a dense polynomial over the Gaussian rationals QQ(i) through the package's generic factor-list dispatcher, and through its variant that folds the leading coefficient into the factor list. Inputs use sympy's nested dense layout. A leaf is an int, a Fraction, a 'p/q' string, or an (re, im) pair of those. Also add a check that the generic route agrees with the existing QQ(i) factor-list helper, and reports whether the folded list multiplies back to the input. All results are plain Python Fractions, tuples and bools, never domain elements.",
+      "functions": [
+        {
+          "name": "dispatched_factor_list",
+          "signature": "dispatched_factor_list(f: list, u: int) -> tuple",
+          "returns": "tuple (coeff, factors): coeff is an (re, im) tuple of fractions.Fraction; factors is a list of (factor, multiplicity) tuples, where factor is a nested dense list with (Fraction, Fraction) leaves and multiplicity is an int, in the order the package's generic dense factor-list dispatcher returns them",
+          "behavior": "Factors f over QQ(i) by sending it through the package's generic dense multivariate factor-list dispatcher with the Gaussian-rational domain. That routine decides how content and powers of variables are split off, how factors are normalised, how zero is handled and the factor order. Each coefficient comes back as a pair of Fractions."
+        },
+        {
+          "name": "folded_factor_list",
+          "signature": "folded_factor_list(f: list, u: int) -> list",
+          "returns": "list of (factor, multiplicity) tuples: factor is a nested dense list with (Fraction, Fraction) leaves, multiplicity is an int, in the order the package's coefficient-including factor-list routine returns them",
+          "behavior": "Factors f over QQ(i) with the package's dense factor-list routine that includes the coefficient in the result. Where the coefficient goes, what happens when there are no irreducible factors (constants and zero), and the zero layout are all left as that routine does them. Leaves are pairs of Fractions."
+        },
+        {
+          "name": "factorizations_agree",
+          "signature": "factorizations_agree(f: list, u: int) -> tuple",
+          "returns": "tuple (consistent, faithful) of two Python bools",
+          "behavior": "consistent: the existing QQ(i) factor-list helper's output equals dispatched_factor_list's exactly, and the coefficient-including routine's list equals that helper's result with its coefficient put in where the including routine puts it. faithful: the product of every included factor raised to its multiplicity equals f exactly, using the package's dense arithmetic over QQ(i)."
+        }
+      ],
+      "requirement": "Add helpers that factor a dense polynomial over the Gaussian rationals QQ(i) through the package's generic factor-list dispatcher, and through its variant that folds the leading coefficient into the factor list. Inputs use sympy's nested dense layout. A leaf is an int, a Fraction, a 'p/q' string, or an (re, im) pair of those. Also add a check that the generic route agrees with the existing QQ(i) factor-list helper, and reports whether the folded list multiplies back to the input. All results are plain Python Fractions, tuples and bools, never domain elements.\n\nCreate the file `sympy/polys/gaussian_factor_consistency.py`, importable as `sympy.polys.gaussian_factor_consistency`, with these functions:\n\n- `dispatched_factor_list(f: list, u: int) -> tuple`\n  Behavior: Factors f over QQ(i) by sending it through the package's generic dense multivariate factor-list dispatcher with the Gaussian-rational domain. That routine decides how content and powers of variables are split off, how factors are normalised, how zero is handled and the factor order. Each coefficient comes back as a pair of Fractions.\n  Returns: tuple (coeff, factors): coeff is an (re, im) tuple of fractions.Fraction; factors is a list of (factor, multiplicity) tuples, where factor is a nested dense list with (Fraction, Fraction) leaves and multiplicity is an int, in the order the package's generic dense factor-list dispatcher returns them\n\n- `folded_factor_list(f: list, u: int) -> list`\n  Behavior: Factors f over QQ(i) with the package's dense factor-list routine that includes the coefficient in the result. Where the coefficient goes, what happens when there are no irreducible factors (constants and zero), and the zero layout are all left as that routine does them. Leaves are pairs of Fractions.\n  Returns: list of (factor, multiplicity) tuples: factor is a nested dense list with (Fraction, Fraction) leaves, multiplicity is an int, in the order the package's coefficient-including factor-list routine returns them\n\n- `factorizations_agree(f: list, u: int) -> tuple`\n  Behavior: consistent: the existing QQ(i) factor-list helper's output equals dispatched_factor_list's exactly, and the coefficient-including routine's list equals that helper's result with its coefficient put in where the including routine puts it. faithful: the product of every included factor raised to its multiplicity equals f exactly, using the package's dense arithmetic over QQ(i).\n  Returns: tuple (consistent, faithful) of two Python bools",
+      "targets": [
+        {
+          "name": "sympy.polys.densearith.dmp_mul",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dmp_add",
+            "sympy.polys.densearith.dmp_sqr",
+            "sympy.polys.densearith.dup_mul",
+            "sympy.polys.densebasic.dmp_degree",
+            "sympy.polys.densebasic.dmp_strip",
+            "sympy.polys.densebasic.dmp_zero"
+          ]
+        },
+        {
+          "name": "sympy.polys.densearith.dmp_mul_ground",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_mul_ground"
+          ]
+        },
+        {
+          "name": "sympy.polys.densearith.dmp_pow",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dmp_mul",
+            "sympy.polys.densearith.dmp_sqr",
+            "sympy.polys.densearith.dup_pow",
+            "sympy.polys.densebasic.dmp_one",
+            "sympy.polys.densebasic.dmp_one_p",
+            "sympy.polys.densebasic.dmp_zero_p"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dmp_ground",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dmp_zero"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dmp_one",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dmp_ground"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dmp_strip",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dmp_zero",
+            "sympy.polys.densebasic.dmp_zero_p",
+            "sympy.polys.densebasic.dup_strip"
+          ]
+        },
+        {
+          "name": "sympy.polys.factortools.dmp_factor_list",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dmp_max_norm",
+            "sympy.polys.densearith.dmp_quo_ground",
+            "sympy.polys.densebasic.dmp_convert",
+            "sympy.polys.densebasic.dmp_eject",
+            "sympy.polys.densebasic.dmp_exclude",
+            "sympy.polys.densebasic.dmp_from_dict",
+            "sympy.polys.densebasic.dmp_include",
+            "sympy.polys.densebasic.dmp_inject",
+            "sympy.polys.densebasic.dmp_terms_gcd",
+            "sympy.polys.densetools.dmp_clear_denoms",
+            "sympy.polys.densetools.dmp_ground_primitive",
+            "sympy.polys.factortools.dmp_ext_factor",
+            "sympy.polys.factortools.dmp_gf_factor",
+            "sympy.polys.factortools.dmp_qq_i_factor",
+            "sympy.polys.factortools.dmp_zz_factor",
+            "sympy.polys.factortools.dmp_zz_i_factor",
+            "sympy.polys.factortools.dup_factor_list",
+            "sympy.polys.polyerrors.DomainError",
+            "sympy.polys.polyutils._sort_factors"
+          ]
+        },
+        {
+          "name": "sympy.polys.factortools.dmp_factor_list_include",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dmp_mul_ground",
+            "sympy.polys.densebasic.dmp_ground",
+            "sympy.polys.factortools.dmp_factor_list",
+            "sympy.polys.factortools.dup_factor_list_include"
+          ]
+        },
+        {
+          "name": "sympy.polys.gaussian_rational_factor.gaussian_rational_factor_list",
+          "kind": "self",
+          "callees": [
+            "fractions.Fraction",
+            "sympy.polys.domains.gaussiandomains.QQ_I",
+            "sympy.polys.domains.rationalfield.QQ",
+            "sympy.polys.factortools.dmp_qq_i_factor"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1380,
+          "end": 1470,
+          "why": "dup_factor_list: splits off x**j as a [one, zero] factor with multiplicity j. It also multiplies the Gaussian ground content back into coeff (coeff*cont), so the final coeff is the leading coefficient. Factors are sorted with _sort_factors."
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1480,
+          "end": 1560,
+          "why": "dmp_factor_list: builds monomial factors from the reversed terms_gcd exponents J and inserts them at position 0, then re-sorts in the QQ_I order. It returns dmp_factor_list over K1 with zero content for the zero polynomial."
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1562,
+          "end": 1580,
+          "why": "dmp_factor_list_include: multiplies coeff into factors[0] only, ignoring that factor's multiplicity, so the folded product can differ from f. With no factors it returns dmp_ground(coeff, u), which is the zero layout [[]] for 0."
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1355,
+          "end": 1378,
+          "why": "dup_factor_list_include: the univariate path uses dup_strip([coeff]) for an empty factor list, so zero becomes [] and a constant becomes [c]."
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1300,
+          "end": 1340,
+          "why": "dup_qq_i_factor and dmp_qq_i_factor: they factor in QQ<I> (AlgebraicField), so factor order comes from that field's sort before conversion back to QQ_I."
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1180,
+          "end": 1260,
+          "why": "dup_ext_factor and dmp_ext_factor: each factor is made monic (by ground LC in the multivariate case) and the leading coefficient is kept as coeff. Constant and zero inputs return (lc, [])."
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1,
+          "end": 80,
+          "why": "_sort_factors (imported from polyutils): the sort key is (len(f), multiplicity, coefficient list), which fixes the factor order the outputs must keep."
+        },
+        {
+          "path": "sympy/polys/domains/gaussiandomains.py",
+          "start": 1,
+          "end": 120,
+          "why": "GaussianElement: __lt__ compares [y, x], which orders tied factors (x - i before x + i). The .x/.y attributes hold the QQ real and imaginary parts."
+        },
+        {
+          "path": "sympy/polys/domains/gaussiandomains.py",
+          "start": 450,
+          "end": 620,
+          "why": "GaussianRationalField numer, denom and gcd, used by dup_primitive/dup_content: the ground content over QQ_I is a normalised Gaussian gcd divided by a rational lcm."
+        },
+        {
+          "path": "sympy/polys/gaussian_rational_factor.py",
+          "start": 1,
+          "end": 40,
+          "why": "gaussian_rational_factor_list: converts leaves to QQ_I (int, Fraction, 'p/q' string or (re, im) pair) and returns Fraction pairs. It calls dmp_qq_i_factor directly, skipping the dispatcher's outer terms_gcd and content step."
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 1,
+          "end": 120,
+          "why": "dmp_ground, dmp_one, dmp_zero and dmp_strip: they define the zero layout ([[]] for u=1, [] for u=0) and ground-constant nesting that the folded list and the product check compare against."
+        }
+      ],
+      "calls": [
+        {
+          "code": "dispatched_factor_list([1, 0, 1], 0)  # -> ((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-1, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)])",
+          "expected": "((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-1, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)])"
+        },
+        {
+          "code": "dispatched_factor_list([2, 0, 2], 0)  # -> ((Fraction(2, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-1, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)])",
+          "expected": "((Fraction(2, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-1, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)])"
+        },
+        {
+          "code": "dispatched_factor_list([1, 0, 0, 0], 0)  # -> ((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))], 3)])",
+          "expected": "((Fraction(1, 1), Fraction(0, 1)), [([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))], 3)])"
+        },
+        {
+          "code": "dispatched_factor_list([[1, 0], []], 1)  # -> ((Fraction(1, 1), Fraction(0, 1)), [([[(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))]], 1), ([[(Fraction(1, 1), Fraction(0, 1))], []], 1)])",
+          "expected": "((Fraction(1, 1), Fraction(0, 1)), [([[(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))]], 1), ([[(Fraction(1, 1), Fraction(0, 1))], []], 1)])"
+        },
+        {
+          "code": "dispatched_factor_list([[]], 1)  # -> ((Fraction(0, 1), Fraction(0, 1)), [])",
+          "expected": "((Fraction(0, 1), Fraction(0, 1)), [])"
+        },
+        {
+          "code": "folded_factor_list([2, 0, 2], 0)  # -> [([(Fraction(2, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-2, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)]",
+          "expected": "[([(Fraction(2, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-2, 1))], 1), ([(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1))], 1)]"
+        },
+        {
+          "code": "folded_factor_list([3], 0)  # -> [([(Fraction(3, 1), Fraction(0, 1))], 1)]",
+          "expected": "[([(Fraction(3, 1), Fraction(0, 1))], 1)]"
+        },
+        {
+          "code": "folded_factor_list([[]], 1)  # -> [([[]], 1)]",
+          "expected": "[([[]], 1)]"
+        },
+        {
+          "code": "folded_factor_list([(0, 1), 0, 0], 0)  # -> [([(Fraction(0, 1), Fraction(1, 1)), (Fraction(0, 1), Fraction(0, 1))], 2)]",
+          "expected": "[([(Fraction(0, 1), Fraction(1, 1)), (Fraction(0, 1), Fraction(0, 1))], 2)]"
+        },
+        {
+          "code": "factorizations_agree([2, 0, 2], 0)  # -> (True, True)",
+          "expected": "(True, True)"
+        },
+        {
+          "code": "factorizations_agree([(0, 1), 0, 0], 0)  # -> (True, False)",
+          "expected": "(True, False)"
+        },
+        {
+          "code": "factorizations_agree([[]], 1)  # -> (True, True)",
+          "expected": "(True, True)"
+        },
+        {
+          "code": "factorizations_agree(['1/2', 0, '-1/2'], 0)  # -> (True, True)",
+          "expected": "(True, True)"
+        },
+        {
+          "code": "factorizations_agree([[1, 0], []], 1)  # -> (True, True)",
+          "expected": "(True, True)"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.gaussian_rational_factor.gaussian_rational_factor_list",
+        "sympy.polys.factortools.dmp_qq_i_factor",
+        "sympy.polys.factortools.dmp_factor_list",
+        "sympy.polys.factortools.dmp_factor_list_include",
+        "sympy.polys.factortools.dup_factor_list"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import QQ, QQ_I\nfrom sympy.polys.densebasic import dmp_ground, dmp_one, dmp_strip\nfrom sympy.polys.densearith import dmp_mul, dmp_pow, dmp_mul_ground\nfrom sympy.polys.factortools import dmp_factor_list, dmp_factor_list_include\nfrom sympy.polys.gaussian_rational_factor import gaussian_rational_factor_list\n\n\ndef dispatched_factor_list(f, u):\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        re, im = p if isinstance(p, tuple) else (p, 0)\n        re, im = Fraction(re), Fraction(im)\n        return QQ_I(QQ(re.numerator, re.denominator),\n                    QQ(im.numerator, im.denominator))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        return (Fraction(int(p.x.numerator), int(p.x.denominator)),\n                Fraction(int(p.y.numerator), int(p.y.denominator)))\n\n    # the generic dispatcher strips monomial content and ground content\n    # itself before routing QQ_I input to the Gaussian-field factorizer\n    coeff, factors = dmp_factor_list(to_dom(f), u, QQ_I)\n    return to_py(coeff), [(to_py(fac), int(k)) for fac, k in factors]\n\n\ndef folded_factor_list(f, u):\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        re, im = p if isinstance(p, tuple) else (p, 0)\n        re, im = Fraction(re), Fraction(im)\n        return QQ_I(QQ(re.numerator, re.denominator),\n                    QQ(im.numerator, im.denominator))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        return (Fraction(int(p.x.numerator), int(p.x.denominator)),\n                Fraction(int(p.y.numerator), int(p.y.denominator)))\n\n    # the coefficient is multiplied into the FIRST factor only, whatever\n    # its multiplicity; with no factors it becomes a ground polynomial\n    included = dmp_factor_list_include(to_dom(f), u, QQ_I)\n    return [(to_py(fac), int(k)) for fac, k in included]\n\n\ndef factorizations_agree(f, u):\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        re, im = p if isinstance(p, tuple) else (p, 0)\n        re, im = Fraction(re), Fraction(im)\n        return QQ_I(QQ(re.numerator, re.denominator),\n                    QQ(im.numerator, im.denominator))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        return (Fraction(int(p.x.numerator), int(p.x.denominator)),\n                Fraction(int(p.y.numerator), int(p.y.denominator)))\n\n    F = dmp_strip(to_dom(f), u)\n    wrapped = gaussian_rational_factor_list(f, u)\n    d_coeff, d_factors = dmp_factor_list(F, u, QQ_I)\n    dispatched = (to_py(d_coeff), [(to_py(g), int(k)) for g, k in d_factors])\n\n    included = dmp_factor_list_include(F, u, QQ_I)\n    coeff = to_dom(wrapped[0])\n    w_factors = [(to_dom(g), int(k)) for g, k in wrapped[1]]\n    if w_factors:\n        first, k0 = w_factors[0]\n        expected = [(dmp_mul_ground(first, coeff, u, QQ_I), k0)] + w_factors[1:]\n    else:\n        expected = [(dmp_ground(coeff, u), 1)]\n    consistent = (wrapped == dispatched and\n                  [(g, int(k)) for g, k in included] == expected)\n\n    h = dmp_one(u, QQ_I)\n    for g, k in included:\n        h = dmp_mul(h, dmp_pow(g, int(k), u, QQ_I), u, QQ_I)\n    faithful = h == F\n    return bool(consistent), bool(faithful)\n"
+    },
+    {
+      "index": 5,
+      "module": "sympy.polys.gaussian_factor_multiplicity",
+      "path": "sympy/polys/gaussian_factor_multiplicity.py",
+      "goal": "Add helpers that summarise how a dense polynomial over the Gaussian rationals QQ(i) factors, written in sympy's nested dense layout with int, Fraction, 'p/q' string or (re, im) pair leaves. For a univariate polynomial, merge the irreducible factors (with the leading coefficient folded in) into one product per multiplicity, and report how many times a given Gaussian-rational value is a root. For a polynomial in any number of variables, list each irreducible factor's degree in every variable together with its multiplicity. All results are plain Python ints, Fractions, tuples or None, never domain elements.",
+      "functions": [
+        {
+          "name": "multiplicity_groups",
+          "signature": "multiplicity_groups(f: list) -> list",
+          "returns": "list of (multiplicity, poly) tuples sorted by ascending int multiplicity; poly is a univariate dense list (same coefficient order as the package) with (fractions.Fraction, fractions.Fraction) leaves",
+          "behavior": "Factors univariate f over QQ(i) with the package's univariate coefficient-including factor-list routine. Then it multiplies together, using the package's dense arithmetic, all included factors that share a multiplicity. Where the coefficient ends up, and how constants and zero are handled, follow that routine."
+        },
+        {
+          "name": "root_multiplicity",
+          "signature": "root_multiplicity(f: list, root) -> int | None",
+          "returns": "a Python int (0 if root is not a root), or None when f is the zero polynomial",
+          "behavior": "root is an int, Fraction, 'p/q' string or (re, im) pair. Using the existing QQ(i) generic-dispatcher factor-list helper with u=0, it adds up the multiplicities of the linear irreducibles that vanish at root. It recognises them by the way that dispatcher normalises its factors and splits off powers of x."
+        },
+        {
+          "name": "factor_degree_signature",
+          "signature": "factor_degree_signature(f: list, u: int) -> list",
+          "returns": "list of (degrees, multiplicity) tuples, where degrees is a tuple of u+1 Python ints (main variable first) and multiplicity is an int, one entry per irreducible in the order the existing QQ(i) generic-dispatcher factor-list helper returns them; [] for constants and zero",
+          "behavior": "For each irreducible returned by the existing QQ(i) generic-dispatcher factor-list helper, gives its degree in every variable, using the package's dense degree-list routine. It also gives that factor's multiplicity. Factors split off as powers of a variable are included, where and how the dispatcher creates them."
+        }
+      ],
+      "requirement": "Add helpers that summarise how a dense polynomial over the Gaussian rationals QQ(i) factors, written in sympy's nested dense layout with int, Fraction, 'p/q' string or (re, im) pair leaves. For a univariate polynomial, merge the irreducible factors (with the leading coefficient folded in) into one product per multiplicity, and report how many times a given Gaussian-rational value is a root. For a polynomial in any number of variables, list each irreducible factor's degree in every variable together with its multiplicity. All results are plain Python ints, Fractions, tuples or None, never domain elements.\n\nCreate the file `sympy/polys/gaussian_factor_multiplicity.py`, importable as `sympy.polys.gaussian_factor_multiplicity`, with these functions:\n\n- `multiplicity_groups(f: list) -> list`\n  Behavior: Factors univariate f over QQ(i) with the package's univariate coefficient-including factor-list routine. Then it multiplies together, using the package's dense arithmetic, all included factors that share a multiplicity. Where the coefficient ends up, and how constants and zero are handled, follow that routine.\n  Returns: list of (multiplicity, poly) tuples sorted by ascending int multiplicity; poly is a univariate dense list (same coefficient order as the package) with (fractions.Fraction, fractions.Fraction) leaves\n\n- `root_multiplicity(f: list, root) -> int | None`\n  Behavior: root is an int, Fraction, 'p/q' string or (re, im) pair. Using the existing QQ(i) generic-dispatcher factor-list helper with u=0, it adds up the multiplicities of the linear irreducibles that vanish at root. It recognises them by the way that dispatcher normalises its factors and splits off powers of x.\n  Returns: a Python int (0 if root is not a root), or None when f is the zero polynomial\n\n- `factor_degree_signature(f: list, u: int) -> list`\n  Behavior: For each irreducible returned by the existing QQ(i) generic-dispatcher factor-list helper, gives its degree in every variable, using the package's dense degree-list routine. It also gives that factor's multiplicity. Factors split off as powers of a variable are included, where and how the dispatcher creates them.\n  Returns: list of (degrees, multiplicity) tuples, where degrees is a tuple of u+1 Python ints (main variable first) and multiplicity is an int, one entry per irreducible in the order the existing QQ(i) generic-dispatcher factor-list helper returns them; [] for constants and zero",
+      "targets": [
+        {
+          "name": "sympy.polys.densearith.dup_mul",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_add",
+            "sympy.polys.densearith.dup_lshift",
+            "sympy.polys.densearith.dup_rshift",
+            "sympy.polys.densearith.dup_sqr",
+            "sympy.polys.densearith.dup_sub",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densebasic.dup_slice",
+            "sympy.polys.densebasic.dup_strip"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dmp_degree_list",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic._rec_degree_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.factortools.dup_factor_list_include",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_mul_ground",
+            "sympy.polys.densebasic.dup_strip",
+            "sympy.polys.factortools.dup_factor_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.gaussian_factor_consistency.dispatched_factor_list",
+          "kind": "self",
+          "callees": [
+            "fractions.Fraction",
+            "sympy.polys.domains.gaussiandomains.QQ_I",
+            "sympy.polys.domains.rationalfield.QQ",
+            "sympy.polys.factortools.dmp_factor_list"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1380,
+          "end": 1440,
+          "why": "dup_factor_list / dup_factor_list_include: x^j from dup_terms_gcd is inserted as [1, 0]; the coefficient is multiplied into the first factor only; with no factors the result is dup_strip([coeff]), so zero becomes [] and a constant becomes [c]"
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1440,
+          "end": 1545,
+          "why": "dmp_factor_list: each variable power from dmp_terms_gcd becomes a dmp_from_dict monomial, inserted per index of reversed(J) and then sorted. This decides which variable a split-off factor stands for and where it lands"
+        },
+        {
+          "path": "sympy/polys/factortools.py",
+          "start": 1140,
+          "end": 1260,
+          "why": "dup_ext_factor / dup_qq_i_factor and their multivariate versions: QQ(i) input goes through the algebraic field; factors come back monic (lc returned separately); a square-free part with an irreducible norm returns multiplicity n // deg"
+        },
+        {
+          "path": "sympy/polys/polyutils.py",
+          "start": 25,
+          "end": 60,
+          "why": "_sort_factors: factors are ordered by a key built from dense-list length and multiplicity, so the outer-list length (degree in the main variable) sets the order of the returned factors"
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 1560,
+          "end": 1660,
+          "why": "dup_terms_gcd / dmp_terms_gcd: return early when the trailing ground coefficient is nonzero or f is zero; otherwise the monomial_min exponent tuple J is listed main variable first"
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 200,
+          "end": 260,
+          "why": "dmp_degree_list: one degree per nesting level, outermost (main) variable first; the zero polynomial has degree -oo"
+        },
+        {
+          "path": "sympy/polys/gaussian_factor_consistency.py",
+          "start": 1,
+          "end": 35,
+          "why": "dispatched_factor_list: leaf coercion (int / Fraction / 'p/q' / (re, im)) into QQ_I and the (Fraction, Fraction) leaf form of the returned coeff and factors, with no stripping of the input"
+        }
+      ],
+      "calls": [
+        {
+          "code": "multiplicity_groups([]) == [(1, [])]",
+          "expected": "True"
+        },
+        {
+          "code": "multiplicity_groups([7]) == [(1, [(Fraction(7, 1), Fraction(0, 1))])]",
+          "expected": "True"
+        },
+        {
+          "code": "multiplicity_groups([2, 0, 4, 0]) == [(1, [(Fraction(2, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1)), (Fraction(4, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))])]",
+          "expected": "True"
+        },
+        {
+          "code": "multiplicity_groups([3, 0, 12, 0, 12, 0]) == [(1, [(Fraction(3, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1))]), (2, [(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(0, 1)), (Fraction(2, 1), Fraction(0, 1))])]",
+          "expected": "True"
+        },
+        {
+          "code": "multiplicity_groups([(1, 1), (2, 2)]) == [(1, [(Fraction(1, 1), Fraction(1, 1)), (Fraction(2, 1), Fraction(2, 1))])]",
+          "expected": "True"
+        },
+        {
+          "code": "root_multiplicity([1, 0, 1], (0, 1)) == 1",
+          "expected": "True"
+        },
+        {
+          "code": "root_multiplicity([1, 0, 0, 0], 0) == 3",
+          "expected": "True"
+        },
+        {
+          "code": "root_multiplicity([4, -4, 1], '1/2') == 2",
+          "expected": "True"
+        },
+        {
+          "code": "root_multiplicity([1, 0, 2], (0, 1)) == 0",
+          "expected": "True"
+        },
+        {
+          "code": "root_multiplicity([], 5) is None",
+          "expected": "True"
+        },
+        {
+          "code": "factor_degree_signature([[1, 0], []], 1) == [((0, 1), 1), ((1, 0), 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "factor_degree_signature([[1, 0], [], []], 1) == [((0, 1), 1), ((1, 0), 2)]",
+          "expected": "True"
+        },
+        {
+          "code": "factor_degree_signature([[1], [], [1, 0, 0]], 1) == [((1, 1), 1), ((1, 1), 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "factor_degree_signature([[]], 1) == []",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.gaussian_factor_consistency.dispatched_factor_list",
+        "sympy.polys.factortools.dmp_factor_list",
+        "sympy.polys.factortools.dmp_factor_list_include",
+        "sympy.polys.factortools.dup_factor_list_include"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import QQ, QQ_I\nfrom sympy.polys.densebasic import dmp_degree_list\nfrom sympy.polys.densearith import dup_mul\nfrom sympy.polys.factortools import dup_factor_list_include\nfrom sympy.polys.gaussian_factor_consistency import dispatched_factor_list\n\n\ndef multiplicity_groups(f):\n    def to_dom(p):\n        if isinstance(p, list):\n            return [to_dom(x) for x in p]\n        re, im = p if isinstance(p, tuple) else (p, 0)\n        re, im = Fraction(re), Fraction(im)\n        return QQ_I(QQ(re.numerator, re.denominator),\n                    QQ(im.numerator, im.denominator))\n\n    def to_py(p):\n        if isinstance(p, list):\n            return [to_py(x) for x in p]\n        return (Fraction(int(p.x.numerator), int(p.x.denominator)),\n                Fraction(int(p.y.numerator), int(p.y.denominator)))\n\n    groups = {}\n    # the coefficient is folded into the first factor only; with no\n    # factors the routine returns the stripped ground polynomial\n    for fac, k in dup_factor_list_include(to_dom(f), QQ_I):\n        k = int(k)\n        if k in groups:\n            groups[k] = dup_mul(groups[k], fac, QQ_I)\n        else:\n            groups[k] = fac\n    return [(k, to_py(groups[k])) for k in sorted(groups)]\n\n\ndef root_multiplicity(f, root):\n    re, im = root if isinstance(root, tuple) else (root, 0)\n    # dense lists are leading-coefficient first and the dispatcher returns\n    # monic irreducibles, so x - r is stored as [1, -r]; x^j split off by\n    # the terms-gcd step appears as [1, 0]\n    one = (Fraction(1), Fraction(0))\n    target = (-Fraction(re), -Fraction(im))\n    coeff, factors = dispatched_factor_list(f, 0)\n    if coeff == (Fraction(0), Fraction(0)):\n        return None\n    total = 0\n    for fac, k in factors:\n        if len(fac) == 2 and fac[0] == one and fac[1] == target:\n            total += int(k)\n    return total\n\n\ndef factor_degree_signature(f, u):\n    coeff, factors = dispatched_factor_list(f, u)\n    if coeff == (Fraction(0), Fraction(0)) or not factors:\n        return []\n    out = []\n    for fac, k in factors:\n        # main (outermost) variable first, as the dense layout nests them\n        degs = dmp_degree_list(fac, u)\n        out.append((tuple(int(d) for d in degs), int(k)))\n    return out\n"
+    }
+  ]
+}

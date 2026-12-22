@@ -1,0 +1,9 @@
+You are authoring a programming task for a benchmark that evaluates whether coding agents explore and reuse repository internals. Inputs: an evidence pack (repository symbols to build on), a suggested direction, the package layout, and previous-round artifacts.
+Write a task a real developer would plausibly need, whose correct implementation GENUINELY requires reading the evidence symbols’ source – i.e., it must exploit internal conventions invisible in signatures (zero representation, coefficient ordering, implicit domain transforms). Any task solvable from docstrings alone is rejected.
+Output six blocks:
+1. module_name: snake_case; reads as if it always belonged to the package.
+2. goal: 2-4 behavioural sentences, as a maintainer would request; never reference earlier rounds – discovering what the repo already provides is what is being measured.
+3. functions: {nfun} functions (name / signature / returns / behaviour); house-style names, no shared prefix; 5+ lines of real logic each; ‘returns‘ pins container, element type, and ordering; >=2 functions return plainly repr-comparable values. ‘behaviour‘ is at most 60 words: it says what the function computes and pins only the output details the repository does not decide (rounding, container and element types); every rule the repository already encodes (ordering, null handling, label formatting, defaults, orientation) is named only by pointing at the repository’s own behaviour (e.g. ‘levels in the order the package’s plots draw them‘), never restated.
+4. solution: imports and calls the evidence symbols non-trivially; function names match block 3 verbatim; no module-level helpers.
+5. calls: 8-14 single-line calls with predicted reprs, including edge cases; we execute each call and assert the real return value.
+6. read_targets locations a developer MUST read: the evidence symbols plus callees encoding conventions (even if never imported); each ‘why‘ names the convention, not the task.

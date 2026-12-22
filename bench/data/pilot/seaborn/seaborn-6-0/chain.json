@@ -1,0 +1,820 @@
+{
+  "chain_id": "seaborn-6-0",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 6,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn._marks.segment_geometry",
+      "path": "seaborn/_marks/segment_geometry.py",
+      "goal": "We need a small helper module that tells us what geometry the line-family marks will actually hand to matplotlib, without building a full Plot. Given a small table of x/y data, it should report the vertices a Path or Paths mark draws, the per-position spans a Range mark draws, and the data limits the axes get after the marks' segments are drawn as a LineCollection. Missing and infinite values, sorting, default widths and how widths scale must all match what a real Plot does, so we can use this to debug rendering differences.",
+      "functions": [
+        {
+          "name": "trace_vertices",
+          "signature": "trace_vertices(data, orient=\"x\", sort=True) -> list",
+          "returns": "list of 2-tuples (x, y) of Python floats in the order the vertices are drawn; a coordinate removed by the null rule is None",
+          "behavior": "Builds the connected vertices a Path mark (sort=True) or Paths mark (sort=False) would draw for one group of data (a dict or DataFrame with x and y columns). Missing and infinite values are handled exactly as the Plot split generator handles them for that mark, and ordering follows that mark's own sort."
+        },
+        {
+          "name": "range_extents",
+          "signature": "range_extents(data, orient=\"x\") -> list",
+          "returns": "list of 2-tuples (position: float, values: tuple of floats), one per segment in the order Range produces them; values are the value-axis coordinates of that segment's vertices in drawn order",
+          "behavior": "Reports the segments a Range mark draws for the data, using precomputed min/max columns when present or aggregating otherwise, exactly as Range does. Missing/infinite values follow the split generator rule Range gets. Position is the orient coordinate; all numbers converted to Python floats."
+        },
+        {
+          "name": "segment_bounds",
+          "signature": "segment_bounds(data, orient=\"x\", mark=\"path\") -> tuple | None",
+          "returns": "4-tuple (x0, y0, x1, y1) of floats rounded to 6 decimals, or None when no finite vertex was added",
+          "behavior": "mark is one of \"path\", \"paths\", \"range\", \"dash\". Builds that mark's segments (dash widths resolved and scaled as Plot does for a continuous orient axis, default from the mark), draws them on a fresh Axes the way Paths._plot does, and returns the resulting data limits."
+        }
+      ],
+      "requirement": "We need a small helper module that tells us what geometry the line-family marks will actually hand to matplotlib, without building a full Plot. Given a small table of x/y data, it should report the vertices a Path or Paths mark draws, the per-position spans a Range mark draws, and the data limits the axes get after the marks' segments are drawn as a LineCollection. Missing and infinite values, sorting, default widths and how widths scale must all match what a real Plot does, so we can use this to debug rendering differences.\n\nCreate the file `seaborn/_marks/segment_geometry.py`, importable as `seaborn._marks.segment_geometry`, with these functions:\n\n- `trace_vertices(data, orient=\"x\", sort=True) -> list`\n  Behavior: Builds the connected vertices a Path mark (sort=True) or Paths mark (sort=False) would draw for one group of data (a dict or DataFrame with x and y columns). Missing and infinite values are handled exactly as the Plot split generator handles them for that mark, and ordering follows that mark's own sort.\n  Returns: list of 2-tuples (x, y) of Python floats in the order the vertices are drawn; a coordinate removed by the null rule is None\n\n- `range_extents(data, orient=\"x\") -> list`\n  Behavior: Reports the segments a Range mark draws for the data, using precomputed min/max columns when present or aggregating otherwise, exactly as Range does. Missing/infinite values follow the split generator rule Range gets. Position is the orient coordinate; all numbers converted to Python floats.\n  Returns: list of 2-tuples (position: float, values: tuple of floats), one per segment in the order Range produces them; values are the value-axis coordinates of that segment's vertices in drawn order\n\n- `segment_bounds(data, orient=\"x\", mark=\"path\") -> tuple | None`\n  Behavior: mark is one of \"path\", \"paths\", \"range\", \"dash\". Builds that mark's segments (dash widths resolved and scaled as Plot does for a continuous orient axis, default from the mark), draws them on a fresh Axes the way Paths._plot does, and returns the resulting data limits.\n  Returns: 4-tuple (x0, y0, x1, y1) of floats rounded to 6 decimals, or None when no finite vertex was added",
+      "targets": [
+        {
+          "name": "seaborn._core.scales.ContinuousBase._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.diff",
+            "numpy.min",
+            "numpy.sort",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._marks.line.Range._setup_segments",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/line.py",
+          "start": 1,
+          "end": 290,
+          "why": "Path/Line set _sort=True and sort the orient column with a stable mergesort; Paths/Lines/Range/Dash keep _sort=False, which Paths._plot turns into split_gen(keep_na=not self._sort); Range melts [orient, min, max] and groups by orient (so duplicate positions merge into one multi-vertex segment); Dash centres each dash on the point along the orient axis using the width column; _plot extends a list of segments and updates datalim manually with autolim=False"
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1550,
+          "end": 1700,
+          "why": "the split generator converts +/-inf to NaN, drops any incomplete row when keep_na is False, and otherwise keeps the row but nulls both x and y where any column is missing"
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1330,
+          "end": 1400,
+          "why": "_plot_layer resolves the mark's width (data column or the mark's default) and multiplies it by the orient scale's _spacing before the mark ever sees it"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 60,
+          "end": 120,
+          "why": "Scale._spacing falls back to 1 when the spacer returns NaN (no variance in orient positions)"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 380,
+          "end": 470,
+          "why": "Continuous._setup installs the spacer: minimum difference between sorted unique non-null positions, NaN when fewer than two unique values"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 20,
+          "end": 230,
+          "why": "Mappable.default yields Dash's 0.8 width; Mark._resolve takes the raw data column when present and no scale applies, otherwise the default"
+        }
+      ],
+      "calls": [
+        {
+          "code": "trace_vertices({\"x\": [3, 1, 2], \"y\": [30, 10, 20]}, sort=False)  # [(3.0, 30.0), (1.0, 10.0), (2.0, 20.0)]",
+          "expected": "[(3.0, 30.0), (1.0, 10.0), (2.0, 20.0)]"
+        },
+        {
+          "code": "trace_vertices({\"x\": [1, 2, 3], \"y\": [1.0, float(\"nan\"), 3.0]}, sort=False)  # [(1.0, 1.0), (None, None), (3.0, 3.0)]",
+          "expected": "[(1.0, 1.0), (None, None), (3.0, 3.0)]"
+        },
+        {
+          "code": "range_extents({\"x\": [2, 1, 2, 1], \"y\": [5, 3, 1, 7]})  # [(1.0, (3.0, 7.0)), (2.0, (1.0, 5.0))]",
+          "expected": "[(1.0, (3.0, 7.0)), (2.0, (1.0, 5.0))]"
+        },
+        {
+          "code": "range_extents({\"x\": [1, 1, 2], \"ymin\": [0, 2, 4], \"ymax\": [1, 3, 6]})  # [(1.0, (0.0, 2.0, 1.0, 3.0)), (2.0, (4.0, 6.0))]",
+          "expected": "[(1.0, (0.0, 2.0, 1.0, 3.0)), (2.0, (4.0, 6.0))]"
+        },
+        {
+          "code": "range_extents({\"y\": [1, 1, 2], \"x\": [4.0, float(\"nan\"), 9.0]}, orient=\"y\")  # [(1.0, (4.0, 4.0)), (2.0, (9.0, 9.0))]",
+          "expected": "[(1.0, (4.0, 4.0)), (2.0, (9.0, 9.0))]"
+        },
+        {
+          "code": "segment_bounds({\"x\": [1, 3], \"y\": [5, 2]}, mark=\"dash\")  # (0.2, 2.0, 3.8, 5.0)",
+          "expected": "(0.2, 2.0, 3.8, 5.0)"
+        },
+        {
+          "code": "segment_bounds({\"x\": [2, 2], \"y\": [1, 4]}, mark=\"dash\")  # (1.6, 1.0, 2.4, 4.0)",
+          "expected": "(1.6, 1.0, 2.4, 4.0)"
+        },
+        {
+          "code": "segment_bounds({\"x\": [1, 2], \"y\": [0, 4], \"width\": [0.5, 1.0]}, orient=\"y\", mark=\"dash\")  # (0.0, 0.0, 4.0, 4.0)",
+          "expected": "(1.0, -1.0, 2.0, 6.0)"
+        },
+        {
+          "code": "segment_bounds({\"x\": [1, 1, 4], \"y\": [2, 8, 5]}, mark=\"range\")  # (1.0, 2.0, 4.0, 8.0)",
+          "expected": "(1.0, 2.0, 4.0, 8.0)"
+        },
+        {
+          "code": "segment_bounds({\"x\": [1.0], \"y\": [float(\"nan\")]}, mark=\"paths\")  # None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.line.Paths._plot",
+        "seaborn._marks.line.Paths._setup_segments",
+        "seaborn._marks.line.Range._setup_segments",
+        "seaborn._marks.line.Dash._setup_segments"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\nimport matplotlib.figure\nimport matplotlib.collections\n\nfrom seaborn._marks.line import Path, Paths, Range, Dash\nfrom seaborn._core.scales import Continuous\nfrom seaborn._core.properties import Coordinate\n\n\ndef trace_vertices(data, orient=\"x\", sort=True):\n    mark = Path() if sort else Paths()\n    df = pd.DataFrame(data).copy()\n    df = df.mask(df.isin([np.inf, -np.inf]), np.nan)\n    if mark._sort:\n        df = df.dropna()\n    else:\n        present = df.notna().all(axis=1)\n        df = df.assign(**{a: df[a].where(present) for a in \"xy\" if a in df})\n    out = []\n    for seg in mark._setup_segments(df, orient):\n        for x, y in np.asarray(seg, dtype=float):\n            out.append((\n                None if np.isnan(x) else float(x),\n                None if np.isnan(y) else float(y),\n            ))\n    return out\n\n\ndef range_extents(data, orient=\"x\"):\n    mark = Range()\n    df = pd.DataFrame(data).copy()\n    df = df.mask(df.isin([np.inf, -np.inf]), np.nan)\n    present = df.notna().all(axis=1)\n    df = df.assign(**{a: df[a].where(present) for a in \"xy\" if a in df})\n    ori = [\"x\", \"y\"].index(orient)\n    out = []\n    for seg in mark._setup_segments(df, orient):\n        arr = np.asarray(seg, dtype=float)\n        if not len(arr):\n            continue\n        out.append((float(arr[0, ori]), tuple(float(v) for v in arr[:, 1 - ori])))\n    return out\n\n\ndef segment_bounds(data, orient=\"x\", mark=\"path\"):\n    m = {\"path\": Path, \"paths\": Paths, \"range\": Range, \"dash\": Dash}[mark]()\n    df = pd.DataFrame(data).copy()\n    if isinstance(m, Dash):\n        width = df[\"width\"] if \"width\" in df else m.width.default\n        pos = df[orient].astype(float).rename(orient)\n        spacing = Continuous()._setup(pos, Coordinate(orient))._spacing(pos)\n        df[\"width\"] = width * spacing\n    df = df.mask(df.isin([np.inf, -np.inf]), np.nan)\n    if m._sort:\n        df = df.dropna()\n    else:\n        present = df.notna().all(axis=1)\n        df = df.assign(**{a: df[a].where(present) for a in \"xy\" if a in df})\n    segments = []\n    segments.extend(m._setup_segments(df, orient))\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n    lines = mpl.collections.LineCollection(segments)\n    ax.add_collection(lines, autolim=False)\n    if segments:\n        ax.update_datalim(np.concatenate(segments))\n    ext = np.asarray(ax.dataLim.extents, dtype=float)\n    if not np.isfinite(ext).all():\n        return None\n    return tuple(round(float(v), 6) for v in ext)\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn._marks.cap_geometry",
+      "path": "seaborn/_marks/cap_geometry.py",
+      "goal": "We want a small debugging module for the dash-style marks, sitting next to the existing segment geometry helpers. It should report the segments a Dash mark draws for a table of data, the cap segments you get by putting a Dash at both ends of every span a Range mark draws (the usual error-bar-with-caps layering), and what a Paths or Dash mark's own drawing routine actually adds to an Axes for a list of data groups. Width resolution, null/infinite handling, segment ordering and line-collection styling must match what a real Plot does.",
+      "functions": [
+        {
+          "name": "dash_spans",
+          "signature": "dash_spans(data, orient=\"x\")",
+          "returns": "list of 2-tuples of 2-tuples ((x0, y0), (x1, y1)); each coordinate a Python float rounded to 6 decimals, or None where the value is NaN; one entry per input row, in the order Dash produces its segments",
+          "behavior": "Gives the segments a Dash mark draws for one layer of data (dict or DataFrame with x, y and an optional relative width column). Widths are resolved and scaled the way Plot does for a continuous orient axis, and missing/infinite values follow the split-generator rule that Dash's drawing routine asks for."
+        },
+        {
+          "name": "range_caps",
+          "signature": "range_caps(data, orient=\"x\", width=None)",
+          "returns": "list of 2-tuples of 2-tuples ((x0, y0), (x1, y1)) of Python floats rounded to 6 decimals; for each span (in the order Range produces spans), the cap at the span's first vertex and then the cap at its last vertex; [] when Range draws no span",
+          "behavior": "Puts a Dash cap at both ends of each span a Range mark draws for the data. The cap width is relative (it defaults to the Dash mark's own default) and is scaled the way Plot scales Dash widths, based on the span positions."
+        },
+        {
+          "name": "collection_extent",
+          "signature": "collection_extent(groups, orient=\"x\", mark=\"paths\")",
+          "returns": "3-tuple (segment_count: int, capstyle: str or None, bounds: 4-tuple (x0, y0, x1, y1) of floats rounded to 6 decimals, or None); capstyle and bounds are None when nothing was added or no finite vertex counted",
+          "behavior": "mark is \"paths\" or \"dash\". Feeds each dict in groups as one split group (with no grouping keys) into that mark's real drawing routine on a fresh Axes. Nulls are handled as that routine asks, and Dash widths are scaled over all groups together as Plot does. Reports the line collection's path count, its capstyle and the Axes data limits."
+        }
+      ],
+      "requirement": "We want a small debugging module for the dash-style marks, sitting next to the existing segment geometry helpers. It should report the segments a Dash mark draws for a table of data, the cap segments you get by putting a Dash at both ends of every span a Range mark draws (the usual error-bar-with-caps layering), and what a Paths or Dash mark's own drawing routine actually adds to an Axes for a list of data groups. Width resolution, null/infinite handling, segment ordering and line-collection styling must match what a real Plot does.\n\nCreate the file `seaborn/_marks/cap_geometry.py`, importable as `seaborn._marks.cap_geometry`, with these functions:\n\n- `dash_spans(data, orient=\"x\")`\n  Behavior: Gives the segments a Dash mark draws for one layer of data (dict or DataFrame with x, y and an optional relative width column). Widths are resolved and scaled the way Plot does for a continuous orient axis, and missing/infinite values follow the split-generator rule that Dash's drawing routine asks for.\n  Returns: list of 2-tuples of 2-tuples ((x0, y0), (x1, y1)); each coordinate a Python float rounded to 6 decimals, or None where the value is NaN; one entry per input row, in the order Dash produces its segments\n\n- `range_caps(data, orient=\"x\", width=None)`\n  Behavior: Puts a Dash cap at both ends of each span a Range mark draws for the data. The cap width is relative (it defaults to the Dash mark's own default) and is scaled the way Plot scales Dash widths, based on the span positions.\n  Returns: list of 2-tuples of 2-tuples ((x0, y0), (x1, y1)) of Python floats rounded to 6 decimals; for each span (in the order Range produces spans), the cap at the span's first vertex and then the cap at its last vertex; [] when Range draws no span\n\n- `collection_extent(groups, orient=\"x\", mark=\"paths\")`\n  Behavior: mark is \"paths\" or \"dash\". Feeds each dict in groups as one split group (with no grouping keys) into that mark's real drawing routine on a fresh Axes. Nulls are handled as that routine asks, and Dash widths are scaled over all groups together as Plot does. Reports the line collection's path count, its capstyle and the Axes data limits.\n  Returns: 3-tuple (segment_count: int, capstyle: str or None, bounds: 4-tuple (x0, y0, x1, y1) of floats rounded to 6 decimals, or None); capstyle and bounds are None when nothing was added or no finite vertex counted",
+      "targets": [
+        {
+          "name": "seaborn._core.scales.ContinuousBase._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.diff",
+            "numpy.min",
+            "numpy.sort",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._marks.line.Dash._setup_segments",
+          "kind": "repo",
+          "callees": [
+            "numpy.stack"
+          ]
+        },
+        {
+          "name": "seaborn._marks.segment_geometry.range_extents",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "pandas.DataFrame",
+            "seaborn._marks.line.Range",
+            "seaborn._marks.line.Range._setup_segments"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/segment_geometry.py",
+          "start": 37,
+          "end": 51,
+          "why": "range_extents returns (position, value-tuple) with each span's vertices in drawn (min then max) order, and positions in groupby-sorted order; rows nulled by the keep_na rule disappear"
+        },
+        {
+          "path": "seaborn/_marks/line.py",
+          "start": 140,
+          "end": 215,
+          "why": "Paths: __post_init__ takes capstyle from rcParams lines.solid_capstyle into artist_kws; _plot calls split_gen(keep_na=not self._sort), builds one LineCollection per Axes with autolim=False and updates datalim by hand from the concatenated segments; with _sort off, _setup_segments column-stacks x/y unsorted"
+        },
+        {
+          "path": "seaborn/_marks/line.py",
+          "start": 230,
+          "end": 290,
+          "why": "Range._setup_segments melts min/max per orient group; Dash keeps the Paths drawing routine (_sort False) and its _setup_segments centres width on the orient axis (pos \u00b1 width/2), using the x,y column order, one (2,2) segment per row; Dash's width Mappable default"
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1340,
+          "end": 1400,
+          "why": "_plot_layer convention: the relative width (from the mark's mappable width or the data column) is multiplied by the orient scale's _spacing before the mark sees it"
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1600,
+          "end": 1680,
+          "why": "_setup_split_generator null rule: with keep_na the x/y of any row containing a null/inf (checked across all columns) are set to NaN; otherwise the rows are dropped"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 60,
+          "end": 110,
+          "why": "Scale._spacing falls back to 1 when the spacer returns NaN (fewer than two unique positions)"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 330,
+          "end": 430,
+          "why": "ContinuousBase._setup installs the spacer: the minimum difference between sorted unique non-null positions"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 240,
+          "end": 310,
+          "why": "resolve_properties/resolve_color resolve mark defaults from a dict of keys with no scales, which is how the fake split groups get color, linewidth and linestyle"
+        }
+      ],
+      "calls": [
+        {
+          "code": "dash_spans({\"x\": [1, 2, 4], \"y\": [5, 6, 7]}) == [((0.6, 5.0), (1.4, 5.0)), ((1.6, 6.0), (2.4, 6.0)), ((3.6, 7.0), (4.4, 7.0))]",
+          "expected": "True"
+        },
+        {
+          "code": "dash_spans({\"x\": [3, 1], \"y\": [0, 2]}, orient=\"y\") == [((3.0, -0.8), (3.0, 0.8)), ((1.0, 1.2), (1.0, 2.8))]",
+          "expected": "True"
+        },
+        {
+          "code": "dash_spans({\"x\": [2, 2], \"y\": [1, 3], \"width\": [0.5, 1.0]}) == [((1.75, 1.0), (2.25, 1.0)), ((1.5, 3.0), (2.5, 3.0))]",
+          "expected": "True"
+        },
+        {
+          "code": "dash_spans({\"x\": [0, 1, 2], \"y\": [1.0, float(\"nan\"), 3.0]}) == [((-0.4, 1.0), (0.4, 1.0)), ((None, None), (None, None)), ((1.6, 3.0), (2.4, 3.0))]",
+          "expected": "True"
+        },
+        {
+          "code": "dash_spans({\"x\": [0, 2], \"y\": [float(\"inf\"), 1]}) == [((None, None), (None, None)), ((1.2, 1.0), (2.8, 1.0))]",
+          "expected": "True"
+        },
+        {
+          "code": "range_caps({\"x\": [1, 1, 3, 3], \"y\": [2, 5, 0, 4]}) == [((0.2, 2.0), (1.8, 2.0)), ((0.2, 5.0), (1.8, 5.0)), ((2.2, 0.0), (3.8, 0.0)), ((2.2, 4.0), (3.8, 4.0))]",
+          "expected": "True"
+        },
+        {
+          "code": "range_caps({\"x\": [1, 4, 2], \"y\": [0, 0, 1]}, orient=\"y\", width=0.5) == [((1.0, -0.25), (1.0, 0.25)), ((4.0, -0.25), (4.0, 0.25)), ((2.0, 0.75), (2.0, 1.25)), ((2.0, 0.75), (2.0, 1.25))]",
+          "expected": "True"
+        },
+        {
+          "code": "range_caps({\"x\": [0, 5], \"ymin\": [1, 2], \"ymax\": [3, 9]}) == [((-2.0, 1.0), (2.0, 1.0)), ((-2.0, 3.0), (2.0, 3.0)), ((3.0, 2.0), (7.0, 2.0)), ((3.0, 9.0), (7.0, 9.0))]",
+          "expected": "True"
+        },
+        {
+          "code": "range_caps({\"x\": [1.0, 2.0], \"y\": [float(\"nan\"), float(\"inf\")]}) == []",
+          "expected": "True"
+        },
+        {
+          "code": "collection_extent([{\"x\": [0, 2, 1], \"y\": [1, 3, -1]}]) == (1, 'projecting', (0.0, -1.0, 2.0, 3.0))",
+          "expected": "True"
+        },
+        {
+          "code": "collection_extent([{\"x\": [0, 1], \"y\": [5, float(\"nan\")]}, {\"x\": [3, 4], \"y\": [2, 2]}]) == (2, 'projecting', (0.0, 2.0, 4.0, 5.0))",
+          "expected": "True"
+        },
+        {
+          "code": "collection_extent([{\"x\": [1, 3], \"y\": [0, 1]}, {\"x\": [2], \"y\": [4]}], mark=\"dash\") == (3, 'projecting', (0.6, 0.0, 3.4, 4.0))",
+          "expected": "True"
+        },
+        {
+          "code": "collection_extent([{\"x\": [1.0], \"y\": [float(\"inf\")]}]) == (1, 'projecting', None)",
+          "expected": "True"
+        },
+        {
+          "code": "collection_extent([]) == (0, None, None)",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.segment_geometry.range_extents",
+        "seaborn._marks.line.Range._setup_segments",
+        "seaborn._marks.line.Paths._setup_segments",
+        "seaborn._marks.line.Paths._plot",
+        "seaborn._marks.line.Dash._setup_segments",
+        "seaborn._marks.line.Paths.__post_init__"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\nimport matplotlib.figure\nimport matplotlib.collections\n\nfrom seaborn._marks.line import Paths, Dash\nfrom seaborn._marks.segment_geometry import range_extents\nfrom seaborn._core.scales import Continuous\nfrom seaborn._core.properties import Coordinate\n\n\ndef dash_spans(data, orient=\"x\"):\n    mark = Dash()\n    df = pd.DataFrame(data).copy()\n    pos = df[orient].astype(float).rename(orient)\n    spacing = Continuous()._setup(pos, Coordinate(orient))._spacing(pos)\n    width = df[\"width\"] if \"width\" in df else mark.width.default\n    df[\"width\"] = width * spacing\n    df = df.mask(df.isin([np.inf, -np.inf]), np.nan)\n    present = df.notna().all(axis=1)\n    df = df.assign(**{a: df[a].where(present) for a in \"xy\"})\n    out = []\n    for seg in mark._setup_segments(df, orient):\n        out.append(tuple(\n            tuple(None if np.isnan(v) else round(float(v), 6) for v in pt)\n            for pt in seg\n        ))\n    return out\n\n\ndef range_caps(data, orient=\"x\", width=None):\n    mark = Dash()\n    spans = range_extents(data, orient)\n    if not spans:\n        return []\n    ori = [\"x\", \"y\"].index(orient)\n    val = \"xy\"[1 - ori]\n    rows = []\n    for pos, values in spans:\n        rows.append({orient: pos, val: values[0]})\n        rows.append({orient: pos, val: values[-1]})\n    df = pd.DataFrame(rows)[[\"x\", \"y\"]].astype(float)\n    rel = mark.width.default if width is None else width\n    pos = df[orient].rename(orient)\n    spacing = Continuous()._setup(pos, Coordinate(orient))._spacing(pos)\n    df[\"width\"] = rel * spacing\n    out = []\n    for seg in mark._setup_segments(df, orient):\n        out.append(tuple(tuple(round(float(v), 6) for v in pt) for pt in seg))\n    return out\n\n\ndef collection_extent(groups, orient=\"x\", mark=\"paths\"):\n    m = {\"paths\": Paths, \"dash\": Dash}[mark]()\n    frames = [pd.DataFrame(g).copy() for g in groups]\n    if isinstance(m, Dash) and frames:\n        pos = pd.concat([f[orient] for f in frames], ignore_index=True)\n        pos = pos.astype(float).rename(orient)\n        spacing = Continuous()._setup(pos, Coordinate(orient))._spacing(pos)\n        for f in frames:\n            w = f[\"width\"] if \"width\" in f else m.width.default\n            f[\"width\"] = w * spacing\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n\n    def split_gen(keep_na=False):\n        for f in frames:\n            df = f.mask(f.isin([np.inf, -np.inf]), np.nan)\n            if keep_na:\n                present = df.notna().all(axis=1)\n                df = df.assign(**{a: df[a].where(present) for a in \"xy\" if a in df})\n            else:\n                df = df.dropna()\n            yield {}, df, ax\n\n    m._plot(split_gen, {}, orient)\n    if not ax.collections:\n        return (0, None, None)\n    lines = ax.collections[0]\n    count = len(lines.get_paths())\n    ext = np.asarray(ax.dataLim.extents, dtype=float)\n    bounds = tuple(round(float(v), 6) for v in ext) if np.isfinite(ext).all() else None\n    return (count, lines.get_capstyle(), bounds)\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn._marks.label_geometry",
+      "path": "seaborn/_marks/label_geometry.py",
+      "goal": "We need a small debugging module for annotations on the line-family marks. It should report where a Text mark actually puts each label, including the point offset its alignment produces; where value labels land when you put one just past the far end of every Dash segment; and the stroke width and vertices of each line that the Path/Line/Paths/Lines drawing routines actually add to an Axes for a list of (keys, data) groups. Null handling, sorting, default properties and label text conversion must match what a real Plot does.",
+      "functions": [
+        {
+          "name": "text_placements",
+          "signature": "text_placements(data, halign=None, valign=None, offset=None)",
+          "returns": "list of 7-tuples (x: float, y: float, text: str, halign: str, valign: str, dx: float, dy: float), one per label in the order Text draws them; dx/dy are the label's display offset in points, rounded to 6 decimals, never -0.0",
+          "behavior": "Feeds one split group (no grouping keys) of data (x, y, optional text column) into the Text mark's real drawing routine on a fresh Axes, with any non-None alignment/offset set directly on the mark and mark defaults otherwise. Infinite values count as missing, and nulls follow the rule that routine asks for."
+        },
+        {
+          "name": "dash_value_labels",
+          "signature": "dash_value_labels(data, orient=\"x\")",
+          "returns": "list of 5-tuples (x: float, y: float, text: str, dx: float, dy: float), one per drawn dash in Dash's segment order; dx/dy in points rounded to 6 decimals, never -0.0; [] when no dash has finite ends",
+          "behavior": "Labels each Dash segment (as the existing dash segment helper reports them) with its value-axis coordinate, anchored at the segment's second endpoint and drawn by the real Text routine with halign='left' (orient x) or valign='bottom' (orient y), Text's default offset, and the label text Text produces for that number. Dashes with missing ends are skipped."
+        },
+        {
+          "name": "stroke_widths",
+          "signature": "stroke_widths(groups, mark=\"path\", orient=\"x\")",
+          "returns": "list of 3-tuples (linewidth: float rounded to 6 decimals, vertex_count: int, first: 2-tuple of float-or-None for a NaN coordinate, or None when the line has no vertices), one per drawn line in drawing order",
+          "behavior": "mark is 'path', 'line', 'paths' or 'lines'. groups is a list of (keys dict, data) pairs, each fed as one split group into that mark's real drawing routine on a fresh Axes, with no scales. Infinite values count as missing; null handling and vertex ordering are whatever that mark's routine asks for."
+        }
+      ],
+      "requirement": "We need a small debugging module for annotations on the line-family marks. It should report where a Text mark actually puts each label, including the point offset its alignment produces; where value labels land when you put one just past the far end of every Dash segment; and the stroke width and vertices of each line that the Path/Line/Paths/Lines drawing routines actually add to an Axes for a list of (keys, data) groups. Null handling, sorting, default properties and label text conversion must match what a real Plot does.\n\nCreate the file `seaborn/_marks/label_geometry.py`, importable as `seaborn._marks.label_geometry`, with these functions:\n\n- `text_placements(data, halign=None, valign=None, offset=None)`\n  Behavior: Feeds one split group (no grouping keys) of data (x, y, optional text column) into the Text mark's real drawing routine on a fresh Axes, with any non-None alignment/offset set directly on the mark and mark defaults otherwise. Infinite values count as missing, and nulls follow the rule that routine asks for.\n  Returns: list of 7-tuples (x: float, y: float, text: str, halign: str, valign: str, dx: float, dy: float), one per label in the order Text draws them; dx/dy are the label's display offset in points, rounded to 6 decimals, never -0.0\n\n- `dash_value_labels(data, orient=\"x\")`\n  Behavior: Labels each Dash segment (as the existing dash segment helper reports them) with its value-axis coordinate, anchored at the segment's second endpoint and drawn by the real Text routine with halign='left' (orient x) or valign='bottom' (orient y), Text's default offset, and the label text Text produces for that number. Dashes with missing ends are skipped.\n  Returns: list of 5-tuples (x: float, y: float, text: str, dx: float, dy: float), one per drawn dash in Dash's segment order; dx/dy in points rounded to 6 decimals, never -0.0; [] when no dash has finite ends\n\n- `stroke_widths(groups, mark=\"path\", orient=\"x\")`\n  Behavior: mark is 'path', 'line', 'paths' or 'lines'. groups is a list of (keys dict, data) pairs, each fed as one split group into that mark's real drawing routine on a fresh Axes, with no scales. Infinite values count as missing; null handling and vertex ordering are whatever that mark's routine asks for.\n  Returns: list of 3-tuples (linewidth: float rounded to 6 decimals, vertex_count: int, first: 2-tuple of float-or-None for a NaN coordinate, or None when the line has no vertices), one per drawn line in drawing order",
+      "targets": [
+        {
+          "name": "seaborn._marks.cap_geometry.dash_spans",
+          "kind": "self",
+          "callees": [
+            "numpy.isnan",
+            "pandas.DataFrame",
+            "seaborn._core.properties.Coordinate",
+            "seaborn._core.scales.Continuous",
+            "seaborn._core.scales.ContinuousBase._setup",
+            "seaborn._marks.line.Dash",
+            "seaborn._marks.line.Dash._setup_segments"
+          ]
+        },
+        {
+          "name": "seaborn._marks.text.Text._plot",
+          "kind": "repo",
+          "callees": [
+            "collections.defaultdict",
+            "matplotlib.text.Text",
+            "matplotlib.transforms.ScaledTranslation",
+            "numpy.array",
+            "seaborn._marks.base.resolve_color",
+            "seaborn._marks.base.resolve_properties"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/text.py",
+          "start": 15,
+          "end": 76,
+          "why": "Text defaults (halign 'center', valign 'center_baseline', offset 4 points); _plot calls split_gen() without keep_na so it drops nulls; label text is str() of the row's text value, falling back to the mark's text; the offset is /72 inches with a sign set by alignment, and center/center_baseline map to 0"
+        },
+        {
+          "path": "seaborn/_marks/line.py",
+          "start": 20,
+          "end": 125,
+          "why": "Path._sort is False, so it keeps NaNs and doesn't sort, while Line sets _sort True so it drops nulls and sorts by orient with mergesort; split_gen(keep_na=not self._sort); one Line2D per group with linewidth from resolve_properties"
+        },
+        {
+          "path": "seaborn/_marks/line.py",
+          "start": 125,
+          "end": 215,
+          "why": "Paths._plot builds one LineCollection holding one segment per group, with linewidths repeated per segment; Lines' _setup_segments sorts by orient; keep_na follows _sort"
+        },
+        {
+          "path": "seaborn/_marks/line.py",
+          "start": 240,
+          "end": 285,
+          "why": "Dash default relative width of 0.8, and _setup_segments puts the +width/2 endpoint second along the orient axis"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 140,
+          "end": 245,
+          "why": "Mark._resolve: directly specified values beat keys, a grouping key named after a property supplies its value when there's no scale, otherwise rc-backed Mappable defaults (lines.linewidth, font.size) apply; resolve_properties maps this over _mappable_props"
+        },
+        {
+          "path": "seaborn/_marks/cap_geometry.py",
+          "start": 13,
+          "end": 31,
+          "why": "dash_spans scales widths by the spacing of the full orient column before masking nulls, nulls whole rows (both coordinates) when any column is missing, rounds to 6 decimals, and returns None for NaN"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 85,
+          "end": 110,
+          "why": "Scale._spacing returns 1 when the spacer gives NaN (a single unique position); the default spacer is the minimum difference between sorted unique values"
+        }
+      ],
+      "calls": [
+        {
+          "code": "text_placements({\"x\": [1, 2], \"y\": [3, 4], \"text\": [\"a\", \"b\"]})  # -> [(1.0, 3.0, 'a', 'center', 'center_baseline', 0.0, 0.0), (2.0, 4.0, 'b', 'center', 'center_baseline', 0.0, 0.0)]",
+          "expected": "[(1.0, 3.0, 'a', 'center', 'center_baseline', 0.0, 0.0), (2.0, 4.0, 'b', 'center', 'center_baseline', 0.0, 0.0)]"
+        },
+        {
+          "code": "text_placements({\"x\": [0.5], \"y\": [1.5]}, halign=\"right\", valign=\"top\")  # -> [(0.5, 1.5, '', 'right', 'top', -4.0, -4.0)]",
+          "expected": "[(0.5, 1.5, '', 'right', 'top', -4.0, -4.0)]"
+        },
+        {
+          "code": "text_placements({\"x\": [1, 2, 3], \"y\": [1.0, float(\"nan\"), 2.0], \"text\": [1.5, 2.5, 3.5]}, halign=\"left\", valign=\"baseline\", offset=9)  # -> [(1.0, 1.0, '1.5', 'left', 'baseline', 9.0, 9.0), (3.0, 2.0, '3.5', 'left', 'baseline', 9.0, 9.0)]",
+          "expected": "[(1.0, 1.0, '1.5', 'left', 'baseline', 9.0, 9.0), (3.0, 2.0, '3.5', 'left', 'baseline', 9.0, 9.0)]"
+        },
+        {
+          "code": "text_placements({\"x\": [1, float(\"inf\")], \"y\": [2, 3]})  # -> [(1.0, 2.0, '', 'center', 'center_baseline', 0.0, 0.0)]",
+          "expected": "[(1.0, 2.0, '', 'center', 'center_baseline', 0.0, 0.0)]"
+        },
+        {
+          "code": "dash_value_labels({\"x\": [0, 1, 2], \"y\": [5.0, 6.5, 7.0]})  # -> [(0.4, 5.0, '5.0', 4.0, 0.0), (1.4, 6.5, '6.5', 4.0, 0.0), (2.4, 7.0, '7.0', 4.0, 0.0)]",
+          "expected": "[(0.4, 5.0, '5.0', 4.0, 0.0), (1.4, 6.5, '6.5', 4.0, 0.0), (2.4, 7.0, '7.0', 4.0, 0.0)]"
+        },
+        {
+          "code": "dash_value_labels({\"x\": [3.0, 4.0], \"y\": [0, 2]}, orient=\"y\")  # -> [(3.0, 0.8, '3.0', 0.0, 4.0), (4.0, 2.8, '4.0', 0.0, 4.0)]",
+          "expected": "[(3.0, 0.8, '3.0', 0.0, 4.0), (4.0, 2.8, '4.0', 0.0, 4.0)]"
+        },
+        {
+          "code": "dash_value_labels({\"x\": [0, 2, 4], \"y\": [1.0, float(\"nan\"), 3.0], \"width\": [0.5, 0.5, 1.0]})  # -> [(0.5, 1.0, '1.0', 4.0, 0.0), (5.0, 3.0, '3.0', 4.0, 0.0)]",
+          "expected": "[(0.5, 1.0, '1.0', 4.0, 0.0), (5.0, 3.0, '3.0', 4.0, 0.0)]"
+        },
+        {
+          "code": "dash_value_labels({\"x\": [1.0], \"y\": [float(\"inf\")]})  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "stroke_widths([({}, {\"x\": [3, 1, 2], \"y\": [30, 10, 20]})])  # -> [(1.5, 3, (3.0, 30.0))]",
+          "expected": "[(1.5, 3, (3.0, 30.0))]"
+        },
+        {
+          "code": "stroke_widths([({}, {\"x\": [3, 1, 2], \"y\": [30, 10, 20]})], mark=\"line\")  # -> [(1.5, 3, (1.0, 10.0))]",
+          "expected": "[(1.5, 3, (1.0, 10.0))]"
+        },
+        {
+          "code": "stroke_widths([({\"linewidth\": 3}, {\"x\": [3, 1, 2], \"y\": [30, 10, 20]}), ({}, {\"x\": [0, 1], \"y\": [float(\"nan\"), 5]})], mark=\"paths\")  # -> [(3.0, 3, (3.0, 30.0)), (1.5, 2, (None, None))]",
+          "expected": "[(3.0, 3, (3.0, 30.0)), (1.5, 2, (None, None))]"
+        },
+        {
+          "code": "stroke_widths([({\"linewidth\": 0.75}, {\"x\": [0, 1], \"y\": [float(\"nan\"), 5]})], mark=\"lines\")  # -> [(0.75, 1, (1.0, 5.0))]",
+          "expected": "[(0.75, 1, (1.0, 5.0))]"
+        },
+        {
+          "code": "stroke_widths([({}, {\"x\": [1.0], \"y\": [float(\"nan\")]})], mark=\"line\")  # -> [(1.5, 0, None)]",
+          "expected": "[(1.5, 0, None)]"
+        },
+        {
+          "code": "stroke_widths([({}, {\"x\": [1, 2, 3], \"y\": [9, 7, 8]})], mark=\"line\", orient=\"y\")  # -> [(1.5, 3, (2.0, 7.0))]",
+          "expected": "[(1.5, 3, (2.0, 7.0))]"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.cap_geometry.dash_spans",
+        "seaborn._marks.line.Dash._setup_segments",
+        "seaborn._marks.line.Paths._plot",
+        "seaborn._marks.base.resolve_properties",
+        "seaborn._marks.line.Path._plot",
+        "seaborn._marks.text.Text._plot"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\nimport matplotlib.figure\nimport matplotlib.text\n\nfrom seaborn._marks.text import Text\nfrom seaborn._marks.line import Path, Line, Paths, Lines\nfrom seaborn._marks.cap_geometry import dash_spans\n\n\ndef text_placements(data, halign=None, valign=None, offset=None):\n    kws = {k: v for k, v in dict(halign=halign, valign=valign, offset=offset).items()\n           if v is not None}\n    mark = Text(**kws)\n    df = pd.DataFrame(data).copy()\n    df = df.mask(df.isin([np.inf, -np.inf]), np.nan)\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n\n    def split_gen(keep_na=False):\n        if keep_na:\n            present = df.notna().all(axis=1)\n            yield {}, df.assign(**{a: df[a].where(present) for a in \"xy\"}), ax\n        else:\n            yield {}, df.dropna(), ax\n\n    mark._plot(split_gen, {}, \"x\")\n    out = []\n    for art in ax.texts:\n        x, y = art.get_position()\n        disp = np.asarray(art.get_transform().transform([x, y]), dtype=float)\n        base = np.asarray(ax.transData.transform([x, y]), dtype=float)\n        dx, dy = (disp - base) * 72 / fig.dpi\n        out.append((\n            float(x), float(y), art.get_text(),\n            art.get_horizontalalignment(), art.get_verticalalignment(),\n            round(float(dx), 6) + 0.0, round(float(dy), 6) + 0.0,\n        ))\n    return out\n\n\ndef dash_value_labels(data, orient=\"x\"):\n    ori = [\"x\", \"y\"].index(orient)\n    val = 1 - ori\n    rows = []\n    for _start, end in dash_spans(data, orient):\n        if None in end:\n            continue\n        rows.append({\"x\": end[0], \"y\": end[1], \"text\": end[val]})\n    if not rows:\n        return []\n    df = pd.DataFrame(rows)\n    mark = Text(halign=\"left\") if orient == \"x\" else Text(valign=\"bottom\")\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n\n    def split_gen(keep_na=False):\n        yield {}, df, ax\n\n    mark._plot(split_gen, {}, orient)\n    out = []\n    for art in ax.texts:\n        x, y = art.get_position()\n        disp = np.asarray(art.get_transform().transform([x, y]), dtype=float)\n        base = np.asarray(ax.transData.transform([x, y]), dtype=float)\n        dx, dy = (disp - base) * 72 / fig.dpi\n        out.append((float(x), float(y), art.get_text(),\n                    round(float(dx), 6) + 0.0, round(float(dy), 6) + 0.0))\n    return out\n\n\ndef stroke_widths(groups, mark=\"path\", orient=\"x\"):\n    m = {\"path\": Path, \"line\": Line, \"paths\": Paths, \"lines\": Lines}[mark]()\n    frames = [(dict(k), pd.DataFrame(d).copy()) for k, d in groups]\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n\n    def split_gen(keep_na=False):\n        for keys, f in frames:\n            df = f.mask(f.isin([np.inf, -np.inf]), np.nan)\n            if keep_na:\n                present = df.notna().all(axis=1)\n                df = df.assign(**{a: df[a].where(present) for a in \"xy\" if a in df})\n            else:\n                df = df.dropna()\n            yield keys, df, ax\n\n    m._plot(split_gen, {}, orient)\n    if isinstance(m, Paths):\n        if not ax.collections:\n            return []\n        coll = ax.collections[0]\n        lws = list(coll.get_linewidths())\n        verts = [np.asarray(p.vertices, dtype=float) for p in coll.get_paths()]\n    else:\n        lws = [line.get_linewidth() for line in ax.lines]\n        verts = [np.column_stack([np.asarray(line.get_xdata(), dtype=float),\n                                  np.asarray(line.get_ydata(), dtype=float)])\n                 for line in ax.lines]\n    out = []\n    for lw, xy in zip(lws, verts):\n        xy = xy.reshape(-1, 2)\n        first = None\n        if len(xy):\n            first = tuple(None if np.isnan(v) else float(v) for v in xy[0])\n        out.append((round(float(lw), 6), int(len(xy)), first))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn._marks.style_resolution",
+      "path": "seaborn/_marks/style_resolution.py",
+      "goal": "We need a debugging module that shows the styling the objects-interface marks actually give to the matplotlib artists they draw, so we can tell when a property resolved to something other than what we expected. For Text labels it should report each label's placement together with the color and font size the mark resolves. For Paths lines and for Band/Area fills it should feed (grouping keys, data) groups into the mark's own drawing routine and report the colors, widths and vertex counts of what lands on the Axes. Defaults, alpha handling, precedence between mark arguments and grouping values, and null handling must match what a real Plot does.",
+      "functions": [
+        {
+          "name": "text_label_styles",
+          "signature": "text_label_styles(data, halign=None, valign=None, offset=None, color=None, fontsize=None)",
+          "returns": "list of 7-tuples (text: str, halign: str, valign: str, dx: float, dy: float, rgba: 4-tuple of floats, fontsize: float), one per label in the order the existing Text placement helper reports them; [] when nothing is drawn",
+          "behavior": "Combines each label's placement (as the package's existing Text placement helper reports it for the same data/alignment/offset) with the color and font size a Text mark built from the non-None arguments resolves with no grouping keys and no scales. rgba components and fontsize rounded to 6 decimals, never -0.0."
+        },
+        {
+          "name": "path_stroke_styles",
+          "signature": "path_stroke_styles(groups, **props)",
+          "returns": "list of 3-tuples (rgba: 4-tuple of floats, linewidth: float, vertex_count: int), one per line in the order the line collection holds them; [] when no collection is added",
+          "behavior": "groups is a list of (keys dict, data) pairs fed as split groups (no scales, orient 'x') into the real drawing routine of a Paths mark built with props. Infinite values count as missing; null handling is what that routine requests. Reports each drawn line's color, width and vertex count; floats rounded to 6 decimals, never -0.0."
+        },
+        {
+          "name": "fill_patch_styles",
+          "signature": "fill_patch_styles(groups, mark=\"band\", orient=\"x\")",
+          "returns": "list of 4-tuples (facecolor: 4-tuple of floats, edgecolor: 4-tuple of floats, linewidth: float, vertex_count: int), one per patch in the order added to the Axes",
+          "behavior": "mark is 'band' or 'area'. Each (keys dict, data) group, after dropping rows with missing/infinite values (groups left empty are skipped), is fed into that mark's real drawing routine with no scales; an Area baseline missing from the data is filled with the mark's own resolved value. vertex_count is the stored polygon's vertices. Floats rounded to 6 decimals."
+        }
+      ],
+      "requirement": "We need a debugging module that shows the styling the objects-interface marks actually give to the matplotlib artists they draw, so we can tell when a property resolved to something other than what we expected. For Text labels it should report each label's placement together with the color and font size the mark resolves. For Paths lines and for Band/Area fills it should feed (grouping keys, data) groups into the mark's own drawing routine and report the colors, widths and vertex counts of what lands on the Axes. Defaults, alpha handling, precedence between mark arguments and grouping values, and null handling must match what a real Plot does.\n\nCreate the file `seaborn/_marks/style_resolution.py`, importable as `seaborn._marks.style_resolution`, with these functions:\n\n- `text_label_styles(data, halign=None, valign=None, offset=None, color=None, fontsize=None)`\n  Behavior: Combines each label's placement (as the package's existing Text placement helper reports it for the same data/alignment/offset) with the color and font size a Text mark built from the non-None arguments resolves with no grouping keys and no scales. rgba components and fontsize rounded to 6 decimals, never -0.0.\n  Returns: list of 7-tuples (text: str, halign: str, valign: str, dx: float, dy: float, rgba: 4-tuple of floats, fontsize: float), one per label in the order the existing Text placement helper reports them; [] when nothing is drawn\n\n- `path_stroke_styles(groups, **props)`\n  Behavior: groups is a list of (keys dict, data) pairs fed as split groups (no scales, orient 'x') into the real drawing routine of a Paths mark built with props. Infinite values count as missing; null handling is what that routine requests. Reports each drawn line's color, width and vertex count; floats rounded to 6 decimals, never -0.0.\n  Returns: list of 3-tuples (rgba: 4-tuple of floats, linewidth: float, vertex_count: int), one per line in the order the line collection holds them; [] when no collection is added\n\n- `fill_patch_styles(groups, mark=\"band\", orient=\"x\")`\n  Behavior: mark is 'band' or 'area'. Each (keys dict, data) group, after dropping rows with missing/infinite values (groups left empty are skipped), is fed into that mark's real drawing routine with no scales; an Area baseline missing from the data is filled with the mark's own resolved value. vertex_count is the stored polygon's vertices. Floats rounded to 6 decimals.\n  Returns: list of 4-tuples (facecolor: 4-tuple of floats, edgecolor: 4-tuple of floats, linewidth: float, vertex_count: int), one per patch in the order added to the Axes",
+      "targets": [
+        {
+          "name": "seaborn._marks.base.resolve_color",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.colors.to_rgba",
+            "matplotlib.colors.to_rgba_array",
+            "numpy.array",
+            "numpy.isfinite",
+            "numpy.ndim",
+            "numpy.where"
+          ]
+        },
+        {
+          "name": "seaborn._marks.base.resolve_properties",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "seaborn._marks.label_geometry.text_placements",
+          "kind": "self",
+          "callees": [
+            "matplotlib.figure.Figure",
+            "numpy.asarray",
+            "pandas.DataFrame",
+            "seaborn._marks.text.Text",
+            "seaborn._marks.text.Text._plot"
+          ]
+        },
+        {
+          "name": "seaborn._marks.line.Paths._plot",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.collections.LineCollection",
+            "numpy.concatenate",
+            "seaborn._marks.base.resolve_color",
+            "seaborn._marks.base.resolve_properties",
+            "seaborn._marks.line.Paths._setup_segments"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 20,
+          "end": 90,
+          "why": "Mappable.default: an explicit val wins, otherwise the rc key is read from rcParams (Text fontsize comes from font.size, Paths linewidth from lines.linewidth, Area edgewidth from patch.linewidth); depend= chains edgecolor to color"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 140,
+          "end": 210,
+          "why": "Mark._resolve precedence: a value passed directly to the mark is standardized and beats grouping keys; a key found in a dict data container with no scale is passed through as-is, without standardizing; DataFrame input gives arrays, except for *style props"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 225,
+          "end": 295,
+          "why": "resolve_properties and resolve_color: a 4-component color keeps its own alpha and ignores the alpha prop; a 3-component color takes the mapped or default alpha; the edge prefix uses edgealpha when the mark has it"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 540,
+          "end": 600,
+          "why": "Color.standardize returns RGB unless the value carries a non-opaque alpha, and that decides which resolve_color branch keeps alpha; LineStyle standardizes '-' to the (0, None) dash pattern that Area post-processing reads"
+        },
+        {
+          "path": "seaborn/_marks/text.py",
+          "start": 15,
+          "end": 80,
+          "why": "Text defaults (color 'k', halign center, valign center_baseline, offset 4 points) and the sign rule that turns offset into a display shift by alignment; text cast with str() and an empty default"
+        },
+        {
+          "path": "seaborn/_marks/label_geometry.py",
+          "start": 1,
+          "end": 45,
+          "why": "text_placements turns inf into missing, drops incomplete rows for Text, and reports dx/dy in points rounded with -0.0 normalized"
+        },
+        {
+          "path": "seaborn/_marks/line.py",
+          "start": 140,
+          "end": 220,
+          "why": "Paths: _sort False means split_gen(keep_na=True), so NaN rows stay as vertices; one segment per group; per-group color, linewidth and linestyle repeated for each segment; default C0 / alpha 1"
+        },
+        {
+          "path": "seaborn/_marks/area.py",
+          "start": 1,
+          "end": 175,
+          "why": "AreaBase._plot/_get_verts vertex order (sorted by orient, min side forward and max side reversed, swapped for orient y); fill=False zeroes face alpha; Area renames baseline/value to min/max and doubles linewidth in _postprocess_artist; Band aggregates min/max when they are missing and has edgewidth 0 and alpha .2 defaults"
+        }
+      ],
+      "calls": [
+        {
+          "code": "text_label_styles({'x': [1, 2], 'y': [3, 4], 'text': ['a', 'b']}) == [('a', 'center', 'center_baseline', 0.0, 0.0, (0.0, 0.0, 0.0, 1.0), 10.0), ('b', 'center', 'center_baseline', 0.0, 0.0, (0.0, 0.0, 0.0, 1.0), 10.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "text_label_styles({'x': [1, float('inf')], 'y': [3, 4], 'text': ['a', 'b']}, halign='left', color='C1') == [('a', 'left', 'center_baseline', 4.0, 0.0, (1.0, 0.498039, 0.054902, 1.0), 10.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "text_label_styles({'x': [0], 'y': [0], 'text': [7]}, valign='top', offset=2, color=(1, 0, 0, 0.5), fontsize=14) == [('7', 'center', 'top', 0.0, -2.0, (1.0, 0.0, 0.0, 0.5), 14.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "text_label_styles({'x': [1.0], 'y': [2.0]}, valign='bottom') == [('', 'center', 'bottom', 0.0, 4.0, (0.0, 0.0, 0.0, 1.0), 10.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "text_label_styles({'x': [], 'y': []}) == []",
+          "expected": "True"
+        },
+        {
+          "code": "path_stroke_styles([({}, {'x': [0, 1, 2], 'y': [1, 2, 3]})]) == [((0.121569, 0.466667, 0.705882, 1.0), 1.5, 3)]",
+          "expected": "True"
+        },
+        {
+          "code": "path_stroke_styles([({'linewidth': 3}, {'x': [0, 1], 'y': [0, 1]}), ({'alpha': 0.5}, {'x': [0, 1, float('nan')], 'y': [1, 0, 2]})]) == [((0.121569, 0.466667, 0.705882, 1.0), 3.0, 2), ((0.121569, 0.466667, 0.705882, 0.5), 1.5, 3)]",
+          "expected": "True"
+        },
+        {
+          "code": "path_stroke_styles([({'linewidth': 3}, {'x': [0, 1], 'y': [0, 1]})], linewidth=2, color='C1') == [((1.0, 0.498039, 0.054902, 1.0), 2.0, 2)]",
+          "expected": "True"
+        },
+        {
+          "code": "path_stroke_styles([]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "fill_patch_styles([({}, {'x': [0, 0, 1, 1], 'y': [1, 3, 2, 5]})]) == [((0.121569, 0.466667, 0.705882, 0.2), (0.121569, 0.466667, 0.705882, 1.0), 0.0, 5)]",
+          "expected": "True"
+        },
+        {
+          "code": "fill_patch_styles([({'fill': False}, {'x': [0, 1, 2], 'y': [1, 3, 2]})], mark='area') == [((0.121569, 0.466667, 0.705882, 0.0), (0.121569, 0.466667, 0.705882, 1.0), 2.0, 7)]",
+          "expected": "True"
+        },
+        {
+          "code": "fill_patch_styles([({'alpha': 0.5}, {'x': [0, 1], 'ymin': [0, 1], 'ymax': [2, 1]}), ({}, {'x': [1.0, float('inf')], 'y': [1.0, 2.0]})]) == [((0.121569, 0.466667, 0.705882, 0.5), (0.121569, 0.466667, 0.705882, 1.0), 0.0, 5), ((0.121569, 0.466667, 0.705882, 0.2), (0.121569, 0.466667, 0.705882, 1.0), 0.0, 2)]",
+          "expected": "True"
+        },
+        {
+          "code": "fill_patch_styles([({}, {'x': [2, 1], 'y': [0, 1]})], mark='area', orient='y') == [((0.121569, 0.466667, 0.705882, 0.2), (0.121569, 0.466667, 0.705882, 1.0), 2.0, 5)]",
+          "expected": "True"
+        },
+        {
+          "code": "fill_patch_styles([({}, {'x': [float('nan')], 'y': [1.0]})]) == []",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.label_geometry.text_placements",
+        "seaborn._marks.text.Text._plot",
+        "seaborn._marks.base.resolve_properties",
+        "seaborn._marks.line.Paths._plot",
+        "seaborn._marks.base.resolve_color",
+        "seaborn._marks.area.AreaBase._plot"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\nimport matplotlib.figure\n\nfrom seaborn._marks.base import resolve_properties, resolve_color\nfrom seaborn._marks.text import Text\nfrom seaborn._marks.line import Paths\nfrom seaborn._marks.area import Area, Band\nfrom seaborn._marks.label_geometry import text_placements\n\n\ndef text_label_styles(data, halign=None, valign=None, offset=None, color=None, fontsize=None):\n    kws = dict(halign=halign, valign=valign, offset=offset, color=color, fontsize=fontsize)\n    mark = Text(**{k: v for k, v in kws.items() if v is not None})\n    vals = resolve_properties(mark, {}, {})\n    rgba = tuple(round(float(c), 6) + 0.0 for c in resolve_color(mark, {}, \"\", {}))\n    size = round(float(vals[\"fontsize\"]), 6) + 0.0\n    out = []\n    for _x, _y, text, ha, va, dx, dy in text_placements(data, halign, valign, offset):\n        out.append((text, ha, va, dx, dy, rgba, size))\n    return out\n\n\ndef path_stroke_styles(groups, **props):\n    mark = Paths(**props)\n    frames = [(dict(k), pd.DataFrame(d).copy()) for k, d in groups]\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n\n    def split_gen(keep_na=False):\n        for keys, f in frames:\n            df = f.mask(f.isin([np.inf, -np.inf]), np.nan)\n            if keep_na:\n                present = df.notna().all(axis=1)\n                df = df.assign(**{a: df[a].where(present) for a in \"xy\"})\n            else:\n                df = df.dropna()\n            yield keys, df, ax\n\n    mark._plot(split_gen, {}, \"x\")\n    if not ax.collections:\n        return []\n    coll = ax.collections[0]\n    colors = np.asarray(coll.get_colors(), dtype=float)\n    lws = np.asarray(coll.get_linewidths(), dtype=float)\n    out = []\n    for i, path in enumerate(coll.get_paths()):\n        rgba = tuple(round(float(c), 6) + 0.0 for c in colors[i % len(colors)])\n        lw = round(float(lws[i % len(lws)]), 6) + 0.0\n        out.append((rgba, lw, int(len(path.vertices))))\n    return out\n\n\ndef fill_patch_styles(groups, mark=\"band\", orient=\"x\"):\n    m = {\"band\": Band, \"area\": Area}[mark]()\n    frames = []\n    for keys, d in groups:\n        df = pd.DataFrame(d).copy()\n        df = df.mask(df.isin([np.inf, -np.inf]), np.nan).dropna()\n        if df.empty:\n            continue\n        if isinstance(m, Area) and \"baseline\" not in df:\n            df[\"baseline\"] = resolve_properties(m, df, {})[\"baseline\"]\n        frames.append((dict(keys), df))\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n\n    def split_gen(keep_na=False):\n        for keys, df in frames:\n            yield keys, df, ax\n\n    m._plot(split_gen, {}, orient)\n    out = []\n    for patch in ax.patches:\n        fc = tuple(round(float(c), 6) + 0.0 for c in patch.get_facecolor())\n        ec = tuple(round(float(c), 6) + 0.0 for c in patch.get_edgecolor())\n        lw = round(float(patch.get_linewidth()), 6) + 0.0\n        out.append((fc, ec, lw, int(len(patch.get_xy()))))\n    return out\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn._marks.fill_geometry",
+      "path": "seaborn/_marks/fill_geometry.py",
+      "goal": "We need a debugging module that shows the outline polygons the Band and Area marks actually draw, so we can check fill geometry without building a full Plot. For a Band it should report the outline after the mark's own handling of data with or without precomputed min/max columns; for an Area it should report the outline with the baseline resolved the way a real Plot resolves it. It should also show, for (grouping keys, data) groups, which autoscaling sticky edges each drawn fill patch gets, alongside the face color and stroke width the package's existing fill-patch style helper reports. Vertex ordering, orientation, null handling and baseline precedence must all match what a real Plot does.",
+      "functions": [
+        {
+          "name": "band_outline",
+          "signature": "band_outline(data, orient=\"x\")",
+          "returns": "list of 2-tuples (x: float, y: float) in the order the polygon's vertices are drawn, each value rounded to 6 decimals and never -0.0; [] when no rows remain",
+          "behavior": "Builds the polygon outline a Band mark draws for one group of data (dict or DataFrame). It drops rows with missing or infinite values, then applies Band's own coordinate standardization and vertex construction for the given orient. The output is always (x, y) data coordinates."
+        },
+        {
+          "name": "area_outline",
+          "signature": "area_outline(data, orient=\"x\", baseline=None)",
+          "returns": "list of 2-tuples (x: float, y: float) in drawn vertex order, each rounded to 6 decimals and never -0.0; [] when no rows remain",
+          "behavior": "Builds the polygon outline an Area mark draws for one group of data, after dropping rows with missing or infinite values. The mark is built with baseline when that argument is not None. The baseline column is resolved as Plot resolves it before drawing, including the precedence between the mark argument and a data column. Output is always (x, y)."
+        },
+        {
+          "name": "fill_sticky_edges",
+          "signature": "fill_sticky_edges(groups, mark=\"area\", orient=\"x\")",
+          "returns": "list of 4-tuples (facecolor: 4-tuple of floats, linewidth: float, sticky_x: tuple, sticky_y: tuple), one per patch in the order the existing fill-patch style helper reports them; sticky entries are Python floats, with infinite bounds reported as None",
+          "behavior": "mark is 'band' or 'area'. Prepares the (keys, data) groups exactly as the existing fill-patch style helper does and feeds them through that mark's real drawing routine with no scales. For each resulting patch it reports the matplotlib sticky edges, together with the facecolor and linewidth that the style helper reports."
+        }
+      ],
+      "requirement": "We need a debugging module that shows the outline polygons the Band and Area marks actually draw, so we can check fill geometry without building a full Plot. For a Band it should report the outline after the mark's own handling of data with or without precomputed min/max columns; for an Area it should report the outline with the baseline resolved the way a real Plot resolves it. It should also show, for (grouping keys, data) groups, which autoscaling sticky edges each drawn fill patch gets, alongside the face color and stroke width the package's existing fill-patch style helper reports. Vertex ordering, orientation, null handling and baseline precedence must all match what a real Plot does.\n\nCreate the file `seaborn/_marks/fill_geometry.py`, importable as `seaborn._marks.fill_geometry`, with these functions:\n\n- `band_outline(data, orient=\"x\")`\n  Behavior: Builds the polygon outline a Band mark draws for one group of data (dict or DataFrame). It drops rows with missing or infinite values, then applies Band's own coordinate standardization and vertex construction for the given orient. The output is always (x, y) data coordinates.\n  Returns: list of 2-tuples (x: float, y: float) in the order the polygon's vertices are drawn, each value rounded to 6 decimals and never -0.0; [] when no rows remain\n\n- `area_outline(data, orient=\"x\", baseline=None)`\n  Behavior: Builds the polygon outline an Area mark draws for one group of data, after dropping rows with missing or infinite values. The mark is built with baseline when that argument is not None. The baseline column is resolved as Plot resolves it before drawing, including the precedence between the mark argument and a data column. Output is always (x, y).\n  Returns: list of 2-tuples (x: float, y: float) in drawn vertex order, each rounded to 6 decimals and never -0.0; [] when no rows remain\n\n- `fill_sticky_edges(groups, mark=\"area\", orient=\"x\")`\n  Behavior: mark is 'band' or 'area'. Prepares the (keys, data) groups exactly as the existing fill-patch style helper does and feeds them through that mark's real drawing routine with no scales. For each resulting patch it reports the matplotlib sticky edges, together with the facecolor and linewidth that the style helper reports.\n  Returns: list of 4-tuples (facecolor: 4-tuple of floats, linewidth: float, sticky_x: tuple, sticky_y: tuple), one per patch in the order the existing fill-patch style helper reports them; sticky entries are Python floats, with infinite bounds reported as None",
+      "targets": [
+        {
+          "name": "seaborn._marks.area.AreaBase._get_verts",
+          "kind": "repo",
+          "callees": [
+            "numpy.concatenate"
+          ]
+        },
+        {
+          "name": "seaborn._marks.area.Band._standardize_coordinate_parameters",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "seaborn._marks.base.resolve_properties",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "seaborn._marks.style_resolution.fill_patch_styles",
+          "kind": "self",
+          "callees": [
+            "matplotlib.figure.Figure",
+            "pandas.DataFrame",
+            "seaborn._marks.base.resolve_properties"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/area.py",
+          "start": 1,
+          "end": 90,
+          "why": "AreaBase._plot builds Polygons from resolved fill, edge color and width and post-processes them only after all groups are collected. _get_verts sorts the orient column with a stable mergesort, joins the min edge forward with the max edge reversed, and swaps columns when orient is 'y'."
+        },
+        {
+          "path": "seaborn/_marks/area.py",
+          "start": 90,
+          "end": 180,
+          "why": "Area renames baseline to <dv>min and the value column to <dv>max. Area._postprocess_artist doubles the linewidth and sets value-axis sticky edges to a hard-coded (0, inf) whatever the baseline is. Band aggregates per position when no min/max columns exist, has edgewidth 0 and inherits a no-op postprocess, so it gets no sticky edges."
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 140,
+          "end": 300,
+          "why": "Mark._resolve gives a directly specified property precedence over a same-named data column, broadcasts the default over the rows of a DataFrame, and resolves rc-based defaults such as patch.linewidth. resolve_color applies alpha, and a dependent edgecolor falls back to color."
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1380,
+          "end": 1460,
+          "why": "Plot._plot_layer always writes a baseline column, resolved through mark._resolve for marks that declare baseline. This is the precedence area_outline has to reproduce."
+        },
+        {
+          "path": "seaborn/_marks/style_resolution.py",
+          "start": 60,
+          "end": 100,
+          "why": "fill_patch_styles drops rows with missing or infinite values, skips groups left empty, fills a missing Area baseline, and reports patches in the order they were added to the Axes. Sticky edges have to be matched to its output in that same order."
+        }
+      ],
+      "calls": [
+        {
+          "code": "band_outline({\"x\": [2, 1, 2, 1], \"y\": [5, 3, 1, 4]})  # [(1.0, 3.0), (2.0, 1.0), (2.0, 5.0), (1.0, 4.0)]",
+          "expected": "[(1.0, 3.0), (2.0, 1.0), (2.0, 5.0), (1.0, 4.0)]"
+        },
+        {
+          "code": "band_outline({\"x\": [3, 1, 2], \"ymin\": [0, 1, 2], \"ymax\": [5, 6, 7]})  # [(1.0, 1.0), (2.0, 2.0), (3.0, 0.0), (3.0, 5.0), (2.0, 7.0), (1.0, 6.0)]",
+          "expected": "[(1.0, 1.0), (2.0, 2.0), (3.0, 0.0), (3.0, 5.0), (2.0, 7.0), (1.0, 6.0)]"
+        },
+        {
+          "code": "band_outline({\"y\": [2, 1, 2], \"x\": [0, 3, 4]}, orient=\"y\")  # [(3.0, 1.0), (0.0, 2.0), (4.0, 2.0), (3.0, 1.0)]",
+          "expected": "[(3.0, 1.0), (0.0, 2.0), (4.0, 2.0), (3.0, 1.0)]"
+        },
+        {
+          "code": "band_outline({\"x\": [1, 2, 3], \"y\": [1, float(\"inf\"), 2]})  # [(1.0, 1.0), (3.0, 2.0), (3.0, 2.0), (1.0, 1.0)]",
+          "expected": "[(1.0, 1.0), (3.0, 2.0), (3.0, 2.0), (1.0, 1.0)]"
+        },
+        {
+          "code": "band_outline({\"x\": [1.0], \"y\": [float(\"nan\")]})  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "area_outline({\"x\": [3, 1, 2], \"y\": [4, 5, 6]})  # [(1.0, 0.0), (2.0, 0.0), (3.0, 0.0), (3.0, 4.0), (2.0, 6.0), (1.0, 5.0)]",
+          "expected": "[(1.0, 0.0), (2.0, 0.0), (3.0, 0.0), (3.0, 4.0), (2.0, 6.0), (1.0, 5.0)]"
+        },
+        {
+          "code": "area_outline({\"x\": [1, 1, 0], \"y\": [2, 3, 4]})  # [(0.0, 0.0), (1.0, 0.0), (1.0, 0.0), (1.0, 3.0), (1.0, 2.0), (0.0, 4.0)]",
+          "expected": "[(0.0, 0.0), (1.0, 0.0), (1.0, 0.0), (1.0, 3.0), (1.0, 2.0), (0.0, 4.0)]"
+        },
+        {
+          "code": "area_outline({\"x\": [1, 2], \"y\": [3, 4], \"baseline\": [1, 2]})  # [(1.0, 1.0), (2.0, 2.0), (2.0, 4.0), (1.0, 3.0)]",
+          "expected": "[(1.0, 1.0), (2.0, 2.0), (2.0, 4.0), (1.0, 3.0)]"
+        },
+        {
+          "code": "area_outline({\"x\": [1, 2], \"y\": [3, 4], \"baseline\": [1, 1]}, baseline=-1)  # [(1.0, -1.0), (2.0, -1.0), (2.0, 4.0), (1.0, 3.0)]",
+          "expected": "[(1.0, -1.0), (2.0, -1.0), (2.0, 4.0), (1.0, 3.0)]"
+        },
+        {
+          "code": "area_outline({\"y\": [2, 1], \"x\": [5, 7]}, orient=\"y\")  # [(0.0, 1.0), (0.0, 2.0), (5.0, 2.0), (7.0, 1.0)]",
+          "expected": "[(0.0, 1.0), (0.0, 2.0), (5.0, 2.0), (7.0, 1.0)]"
+        },
+        {
+          "code": "fill_sticky_edges([({}, {\"x\": [1, 2], \"y\": [3, 4]})])  # [((0.121569, 0.466667, 0.705882, 0.2), 2.0, (), (0.0, None))]",
+          "expected": "[((0.121569, 0.466667, 0.705882, 0.2), 2.0, (), (0.0, None))]"
+        },
+        {
+          "code": "fill_sticky_edges([({}, {\"y\": [1, 2], \"x\": [3, 4]})], orient=\"y\")  # [((0.121569, 0.466667, 0.705882, 0.2), 2.0, (0.0, None), ())]",
+          "expected": "[((0.121569, 0.466667, 0.705882, 0.2), 2.0, (0.0, None), ())]"
+        },
+        {
+          "code": "fill_sticky_edges([({}, {\"x\": [1, 2], \"ymin\": [0, 1], \"ymax\": [2, 3]})], mark=\"band\")  # [((0.121569, 0.466667, 0.705882, 0.2), 0.0, (), ())]",
+          "expected": "[((0.121569, 0.466667, 0.705882, 0.2), 0.0, (), ())]"
+        },
+        {
+          "code": "fill_sticky_edges([({}, {\"x\": [1.0], \"y\": [float(\"nan\")]}), ({\"fill\": False}, {\"x\": [0, 1], \"y\": [1, 1]})])  # [((0.121569, 0.466667, 0.705882, 0.0), 2.0, (), (0.0, None))]",
+          "expected": "[((0.121569, 0.466667, 0.705882, 0.0), 2.0, (), (0.0, None))]"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.style_resolution.fill_patch_styles",
+        "seaborn._marks.base.resolve_properties",
+        "seaborn._marks.area.AreaBase._plot",
+        "seaborn._marks.area.AreaBase._get_verts",
+        "seaborn._marks.area.Area._standardize_coordinate_parameters",
+        "seaborn._marks.area.Area._postprocess_artist"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\nimport matplotlib.figure\n\nfrom seaborn._marks.area import Area, Band\nfrom seaborn._marks.base import resolve_properties\nfrom seaborn._marks.style_resolution import fill_patch_styles\n\n\ndef band_outline(data, orient=\"x\"):\n    mark = Band()\n    df = pd.DataFrame(data).copy()\n    df = df.mask(df.isin([np.inf, -np.inf]), np.nan).dropna()\n    if df.empty:\n        return []\n    df = mark._standardize_coordinate_parameters(df, orient)\n    verts = mark._get_verts(df, orient)\n    out = []\n    for x, y in np.asarray(verts, dtype=float):\n        out.append((round(float(x), 6) + 0.0, round(float(y), 6) + 0.0))\n    return out\n\n\ndef area_outline(data, orient=\"x\", baseline=None):\n    mark = Area() if baseline is None else Area(baseline=baseline)\n    df = pd.DataFrame(data).copy()\n    df = df.mask(df.isin([np.inf, -np.inf]), np.nan).dropna()\n    if df.empty:\n        return []\n    df[\"baseline\"] = resolve_properties(mark, df, {})[\"baseline\"]\n    df = mark._standardize_coordinate_parameters(df, orient)\n    verts = mark._get_verts(df, orient)\n    out = []\n    for x, y in np.asarray(verts, dtype=float):\n        out.append((round(float(x), 6) + 0.0, round(float(y), 6) + 0.0))\n    return out\n\n\ndef fill_sticky_edges(groups, mark=\"area\", orient=\"x\"):\n    groups = [(dict(k), d) for k, d in groups]\n    styles = fill_patch_styles(groups, mark, orient)\n    m = {\"band\": Band, \"area\": Area}[mark]()\n    frames = []\n    for keys, d in groups:\n        df = pd.DataFrame(d).copy()\n        df = df.mask(df.isin([np.inf, -np.inf]), np.nan).dropna()\n        if df.empty:\n            continue\n        if isinstance(m, Area) and \"baseline\" not in df:\n            df[\"baseline\"] = resolve_properties(m, df, {})[\"baseline\"]\n        frames.append((keys, df))\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n\n    def split_gen(keep_na=False):\n        for keys, df in frames:\n            yield keys, df, ax\n\n    m._plot(split_gen, {}, orient)\n    out = []\n    for (fc, _ec, lw, _n), patch in zip(styles, ax.patches):\n        sx = tuple(None if np.isinf(v) else float(v) + 0.0 for v in patch.sticky_edges.x)\n        sy = tuple(None if np.isinf(v) else float(v) + 0.0 for v in patch.sticky_edges.y)\n        out.append((fc, lw, sx, sy))\n    return out\n"
+    }
+  ]
+}

@@ -1,0 +1,1072 @@
+{
+  "chain_id": "sympy-100-0",
+  "repo": "sympy",
+  "sha": "fe935ceb303891d1f8bea4c03b19fd9ec9464b02",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sympy.polys.sturmprofile",
+      "path": "sympy/polys/sturmprofile.py",
+      "goal": "Add a small real-root diagnostics module for dense univariate polynomials. Given a polynomial, it should report the Sturm sign-variation counts at chosen points, including the two infinite ends. It should report how many distinct real roots the repeated antiderivatives have, using the package's own integration constants. It should also split the real line at sorted breakpoints and count each distinct real root exactly once. All three must accept polynomials over ZZ as well as QQ, and must agree with the package's existing real-root counter.",
+      "functions": [
+        {
+          "name": "sturm_variation_profile",
+          "signature": "def sturm_variation_profile(f, points, K)",
+          "returns": "list of Python int with len(points) + 2 entries: the count at minus infinity first, then one per entry of points in the given order, then the count at plus infinity last",
+          "behavior": "Counts sign variations of the package's Sturm sequence for f at each point, treating both infinite ends and zero entries the same way the package's real-root counter does. Inputs over a ring must work just as they do in that counter. A constant or zero f gives all zeros."
+        },
+        {
+          "name": "antiderivative_root_counts",
+          "signature": "def antiderivative_root_counts(f, orders, K)",
+          "returns": "list of Python int, one per entry of orders, in the same order as orders",
+          "behavior": "For each m in orders, computes the m-fold antiderivative exactly as the package's dense integrator builds it (its integration constants and its handling of m <= 0). Then counts that antiderivative's distinct real roots with the package's real-root counter. Inputs with integer coefficients must give exact results, not errors."
+        },
+        {
+          "name": "root_counts_by_interval",
+          "signature": "def root_counts_by_interval(f, breaks, K)",
+          "returns": "list of Python int with len(breaks) + 1 entries, for the pieces (-oo, b0], (b0, b1], ..., (b_last, +oo) from left to right",
+          "behavior": "Counts the distinct real roots of f in each piece, given sorted integer breakpoints. Each root is counted exactly once, so a root at a breakpoint goes only to the piece on its left. Builds on the package's interval root counter and its endpoint semantics. Constant and zero polynomials follow that counter's behaviour."
+        }
+      ],
+      "requirement": "Add a small real-root diagnostics module for dense univariate polynomials. Given a polynomial, it should report the Sturm sign-variation counts at chosen points, including the two infinite ends. It should report how many distinct real roots the repeated antiderivatives have, using the package's own integration constants. It should also split the real line at sorted breakpoints and count each distinct real root exactly once. All three must accept polynomials over ZZ as well as QQ, and must agree with the package's existing real-root counter.\n\nCreate the file `sympy/polys/sturmprofile.py`, importable as `sympy.polys.sturmprofile`, with these functions:\n\n- `def sturm_variation_profile(f, points, K)`\n  Behavior: Counts sign variations of the package's Sturm sequence for f at each point, treating both infinite ends and zero entries the same way the package's real-root counter does. Inputs over a ring must work just as they do in that counter. A constant or zero f gives all zeros.\n  Returns: list of Python int with len(points) + 2 entries: the count at minus infinity first, then one per entry of points in the given order, then the count at plus infinity last\n\n- `def antiderivative_root_counts(f, orders, K)`\n  Behavior: For each m in orders, computes the m-fold antiderivative exactly as the package's dense integrator builds it (its integration constants and its handling of m <= 0). Then counts that antiderivative's distinct real roots with the package's real-root counter. Inputs with integer coefficients must give exact results, not errors.\n  Returns: list of Python int, one per entry of orders, in the same order as orders\n\n- `def root_counts_by_interval(f, breaks, K)`\n  Behavior: Counts the distinct real roots of f in each piece, given sorted integer breakpoints. Each root is counted exactly once, so a root at a breakpoint goes only to the piece on its left. Builds on the package's interval root counter and its endpoint semantics. Constant and zero polynomials follow that counter's behaviour.\n  Returns: list of Python int with len(breaks) + 1 entries, for the pieces (-oo, b0], (b0, b1], ..., (b_last, +oo) from left to right",
+      "targets": [
+        {
+          "name": "sympy.polys.densebasic.dup_convert",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_strip"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dup_degree",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densetools.dup_eval",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_TC"
+          ]
+        },
+        {
+          "name": "sympy.polys.densetools.dup_integrate",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densetools.dup_sign_variations",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.polyerrors.DomainError"
+          ]
+        },
+        {
+          "name": "sympy.polys.rootisolation.dup_count_real_roots",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densebasic.dup_convert",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densetools.dup_eval",
+            "sympy.polys.densetools.dup_sign_variations",
+            "sympy.polys.rootisolation.dup_sturm"
+          ]
+        },
+        {
+          "name": "sympy.polys.rootisolation.dup_sturm",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_neg",
+            "sympy.polys.densearith.dup_rem",
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.polyerrors.DomainError",
+            "sympy.polys.sqfreetools.dup_sqf_part"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/rootisolation.py",
+          "start": 1,
+          "end": 120,
+          "why": "dup_sturm only works over a field (DomainError otherwise). It first takes the square-free part and builds the sequence as f, f' (from dup_diff), then negated remainders, dropping the final zero."
+        },
+        {
+          "path": "sympy/polys/rootisolation.py",
+          "start": 1880,
+          "end": 1960,
+          "why": "dup_count_real_roots treats inf=None and sup=None as the infinite ends via LC*(-1)**deg and LC. It counts roots on the closed interval [inf, sup], adding +1 when f(inf)==0. It returns 0 for degree <= 0, including the zero polynomial, and converts ring coefficients to the fraction field."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 30,
+          "end": 80,
+          "why": "dup_integrate puts zero integration constants at the end (low-degree side) of the coefficient list. It divides with K.exquo, which fails over ZZ on non-exact quotients, and it returns f unchanged when m <= 0 or f is zero."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 120,
+          "end": 190,
+          "why": "dup_diff uses dense high-to-low coefficient ordering and returns [] (the zero polynomial) when the degree is below the order. It supplies the second term of the Sturm sequence."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 290,
+          "end": 340,
+          "why": "dup_eval uses Horner evaluation. At a=0 it shortcuts to K.convert of the trailing coefficient, so it is safe on the zero polynomial []."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 1080,
+          "end": 1140,
+          "why": "dup_sign_variations skips zero entries when counting sign changes, which gives the half-open (a, b] semantics at points where f vanishes."
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 180,
+          "end": 250,
+          "why": "dup_sqf_part normalises the sign and makes the result monic over a field, so repeated roots collapse and only distinct roots are counted."
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 1,
+          "end": 120,
+          "why": "The dense representation: coefficients from highest to lowest degree, [] is zero, and dup_degree([]) is -oo, which breaks (-1)**deg for the zero polynomial. dup_LC and dup_TC return K.zero on []."
+        }
+      ],
+      "calls": [
+        {
+          "code": "sturm_variation_profile([1, 0, -1], [-1, 0, 1], ZZ)  # -> [2, 1, 1, 0, 0]",
+          "expected": "[2, 1, 1, 0, 0]"
+        },
+        {
+          "code": "sturm_variation_profile([1, 0, -3, 2], [-2, 0, 1], ZZ)  # -> [2, 1, 1, 0, 0]",
+          "expected": "[2, 1, 1, 0, 0]"
+        },
+        {
+          "code": "sturm_variation_profile([1, 0, 1], [0], ZZ)  # -> [1, 1, 1]",
+          "expected": "[1, 1, 1]"
+        },
+        {
+          "code": "sturm_variation_profile([], [1], QQ)  # -> [0, 0, 0]",
+          "expected": "[0, 0, 0]"
+        },
+        {
+          "code": "antiderivative_root_counts([1, 0, -1], [0, 1, 2], ZZ)  # -> [2, 3, 3]",
+          "expected": "[2, 3, 3]"
+        },
+        {
+          "code": "antiderivative_root_counts([3, 0, 1], [0, 1, 2], ZZ)  # -> [0, 1, 1]",
+          "expected": "[0, 1, 1]"
+        },
+        {
+          "code": "antiderivative_root_counts([1, -1], [1, 2, 3], ZZ)  # -> [2, 2, 2]",
+          "expected": "[2, 2, 2]"
+        },
+        {
+          "code": "antiderivative_root_counts([], [1], ZZ)  # -> [0]",
+          "expected": "[0]"
+        },
+        {
+          "code": "root_counts_by_interval([1, 0, -3, 2], [1], ZZ)  # -> [2, 0]",
+          "expected": "[2, 0]"
+        },
+        {
+          "code": "root_counts_by_interval([1, 0, -3, 2], [-2, 1], ZZ)  # -> [1, 1, 0]",
+          "expected": "[1, 1, 0]"
+        },
+        {
+          "code": "root_counts_by_interval([1, 0, -1], [-1, 1], ZZ)  # -> [1, 1, 0]",
+          "expected": "[1, 1, 0]"
+        },
+        {
+          "code": "root_counts_by_interval([1, 0, 1], [0], ZZ)  # -> [0, 0]",
+          "expected": "[0, 0]"
+        },
+        {
+          "code": "root_counts_by_interval([], [0, 2], ZZ)  # -> [0, 0, 0]",
+          "expected": "[0, 0, 0]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.densetools.dup_integrate",
+        "sympy.polys.densetools.dup_diff",
+        "sympy.polys.rootisolation.dup_sturm",
+        "sympy.polys.rootisolation.dup_count_real_roots",
+        "sympy.polys.densetools.dup_eval"
+      ],
+      "reference": "from sympy.polys.domains import ZZ, QQ\nfrom sympy.polys.densebasic import dup_LC, dup_degree, dup_convert\nfrom sympy.polys.densetools import dup_integrate, dup_eval, dup_sign_variations\nfrom sympy.polys.rootisolation import dup_sturm, dup_count_real_roots\n\n\ndef sturm_variation_profile(f, points, K):\n    if dup_degree(f) <= 0:\n        return [0] * (len(points) + 2)\n    if not K.is_Field:\n        F = K.get_field()\n        f = dup_convert(f, K, F)\n        K = F\n    sturm = dup_sturm(f, K)\n    profile = [dup_sign_variations([dup_LC(s, K) * (-1)**dup_degree(s) for s in sturm], K)]\n    for a in points:\n        profile.append(dup_sign_variations([dup_eval(s, K.convert(a), K) for s in sturm], K))\n    profile.append(dup_sign_variations([dup_LC(s, K) for s in sturm], K))\n    return [int(v) for v in profile]\n\n\ndef antiderivative_root_counts(f, orders, K):\n    if not K.is_Field:\n        F = K.get_field()\n        f = dup_convert(f, K, F)\n        K = F\n    counts = []\n    for m in orders:\n        g = dup_integrate(f, m, K)\n        counts.append(int(dup_count_real_roots(g, K)))\n    return counts\n\n\ndef root_counts_by_interval(f, breaks, K):\n    bounds = [None] + list(breaks) + [None]\n    positive_degree = dup_degree(f) > 0\n    counts = []\n    for lo, hi in zip(bounds[:-1], bounds[1:]):\n        n = dup_count_real_roots(f, K, inf=lo, sup=hi)\n        if lo is not None and positive_degree and not dup_eval(f, K.convert(lo), K):\n            n -= 1\n        counts.append(int(n))\n    return counts\n"
+    },
+    {
+      "index": 2,
+      "module": "sympy.polys.rootmultiplicity",
+      "path": "sympy/polys/rootmultiplicity.py",
+      "goal": "Add a module of real-root multiplicity diagnostics for dense univariate polynomials over ZZ or QQ. It should report the package's LMQ positive-root bounds for the square-free part of a polynomial. It should count real roots with multiplicity in each piece between sorted integer breakpoints, using the package's existing per-piece counter so a root on a breakpoint goes where that counter puts it. It should also report, for each multiplicity level, how many distinct real roots reach that level. All results must be exact and match the package's own root counters.",
+      "functions": [
+        {
+          "name": "positive_root_bounds",
+          "signature": "def positive_root_bounds(f, K)",
+          "returns": "tuple of two fractions.Fraction (lower, upper), or None when the package's bounds give no value",
+          "behavior": "Computes the package's LMQ lower and upper bounds for positive roots of the square-free part of f, using the package's own square-free normalisation. Inputs over QQ must give the same bounds as their denominator-cleared integer form. Returns None if either repository bound is undefined, and the zero polynomial is handled the same way."
+        },
+        {
+          "name": "multiplicity_counts_by_interval",
+          "signature": "def multiplicity_counts_by_interval(f, breaks, K)",
+          "returns": "list of Python int with len(breaks) + 1 entries, pieces from left to right",
+          "behavior": "Counts the real roots of f in each piece cut by the sorted integer breakpoints, counting each root as many times as its multiplicity. A root on a breakpoint is assigned the way the package's existing per-piece counter assigns it. Constant and zero f give all zeros."
+        },
+        {
+          "name": "real_multiplicity_layers",
+          "signature": "def real_multiplicity_layers(f, K)",
+          "returns": "list of Python int; entry k is the number of distinct real roots with multiplicity >= k+1; length equals the largest multiplicity of any root of f (real or complex)",
+          "behavior": "Repeatedly divides f by its square-free part, normalised the way the package normalises it, and counts each layer's distinct real roots as the package's Sturm sign-variation profile does (variations at minus infinity minus variations at plus infinity). Constant and zero f give an empty list."
+        }
+      ],
+      "requirement": "Add a module of real-root multiplicity diagnostics for dense univariate polynomials over ZZ or QQ. It should report the package's LMQ positive-root bounds for the square-free part of a polynomial. It should count real roots with multiplicity in each piece between sorted integer breakpoints, using the package's existing per-piece counter so a root on a breakpoint goes where that counter puts it. It should also report, for each multiplicity level, how many distinct real roots reach that level. All results must be exact and match the package's own root counters.\n\nCreate the file `sympy/polys/rootmultiplicity.py`, importable as `sympy.polys.rootmultiplicity`, with these functions:\n\n- `def positive_root_bounds(f, K)`\n  Behavior: Computes the package's LMQ lower and upper bounds for positive roots of the square-free part of f, using the package's own square-free normalisation. Inputs over QQ must give the same bounds as their denominator-cleared integer form. Returns None if either repository bound is undefined, and the zero polynomial is handled the same way.\n  Returns: tuple of two fractions.Fraction (lower, upper), or None when the package's bounds give no value\n\n- `def multiplicity_counts_by_interval(f, breaks, K)`\n  Behavior: Counts the real roots of f in each piece cut by the sorted integer breakpoints, counting each root as many times as its multiplicity. A root on a breakpoint is assigned the way the package's existing per-piece counter assigns it. Constant and zero f give all zeros.\n  Returns: list of Python int with len(breaks) + 1 entries, pieces from left to right\n\n- `def real_multiplicity_layers(f, K)`\n  Behavior: Repeatedly divides f by its square-free part, normalised the way the package normalises it, and counts each layer's distinct real roots as the package's Sturm sign-variation profile does (variations at minus infinity minus variations at plus infinity). Constant and zero f give an empty list.\n  Returns: list of Python int; entry k is the number of distinct real roots with multiplicity >= k+1; length equals the largest multiplicity of any root of f (real or complex)",
+      "targets": [
+        {
+          "name": "sympy.polys.densearith.dup_quo",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_div"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dup_degree",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densetools.dup_clear_denoms",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_convert"
+          ]
+        },
+        {
+          "name": "sympy.polys.rootisolation.dup_root_lower_bound",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_reverse",
+            "sympy.polys.rootisolation.dup_root_upper_bound"
+          ]
+        },
+        {
+          "name": "sympy.polys.rootisolation.dup_root_upper_bound",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_neg",
+            "sympy.polys.densebasic.dup_LC"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_part",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_neg",
+            "sympy.polys.densearith.dup_quo",
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.densetools.dup_monic",
+            "sympy.polys.densetools.dup_primitive",
+            "sympy.polys.euclidtools.dup_gcd",
+            "sympy.polys.sqfreetools.dup_gf_sqf_part"
+          ]
+        },
+        {
+          "name": "sympy.polys.sturmprofile.root_counts_by_interval",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densetools.dup_eval",
+            "sympy.polys.rootisolation.dup_count_real_roots"
+          ]
+        },
+        {
+          "name": "sympy.polys.sturmprofile.sturm_variation_profile",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densebasic.dup_convert",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densetools.dup_eval",
+            "sympy.polys.densetools.dup_sign_variations",
+            "sympy.polys.rootisolation.dup_sturm"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/sturmprofile.py",
+          "start": 1,
+          "end": 42,
+          "why": "root_counts_by_interval sends a root on a breakpoint to the left piece (it subtracts the root at lo) and treats degree<=0 as zero; sturm_variation_profile puts V(-oo) first and V(+oo) last, converts ring inputs to their field, and returns zeros for constants"
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 220,
+          "end": 270,
+          "why": "dup_sqf_part flips a negative leading coefficient, then makes the result monic over a field or primitive over ZZ. That is why dividing f by it stays exact in ZZ[x], and why the LMQ logs see primitive coefficients"
+        },
+        {
+          "path": "sympy/polys/rootisolation.py",
+          "start": 30,
+          "end": 150,
+          "why": "dup_sturm works on the square-free part. dup_root_upper_bound flips a negative LC, uses K.log (defined on ZZ), returns None when P is empty and otherwise returns a QQ power of two. dup_root_lower_bound returns 1/upper_bound of dup_reverse(f), stripping zero roots, or None"
+        },
+        {
+          "path": "sympy/polys/rootisolation.py",
+          "start": 1130,
+          "end": 1175,
+          "why": "dup_count_real_roots counts distinct roots on the closed [inf, sup], with None meaning infinity, returns 0 for degree<=0, and converts ZZ input to QQ"
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 1,
+          "end": 120,
+          "why": "dense list ordering puts the leading coefficient first; dup_reverse/dup_strip remove leading zeros, and dup_degree of [] is -oo"
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 1150,
+          "end": 1230,
+          "why": "dup_clear_denoms(f, K0, K1, convert=True) returns (common, f_over_ZZ); this is how QQ input reaches the ZZ-only LMQ bound"
+        },
+        {
+          "path": "sympy/polys/densearith.py",
+          "start": 1380,
+          "end": 1560,
+          "why": "dup_quo goes through dup_rr_div over ZZ, which is exact only when the divisor is primitive and divides f, and through dup_ff_div over QQ"
+        },
+        {
+          "path": "sympy/polys/domains/integerring.py",
+          "start": 150,
+          "end": 230,
+          "why": "IntegerRing.log(a, b) gives the integer floor logarithm used by the LMQ bound. QQ has no such log, so the bound must be computed over ZZ"
+        }
+      ],
+      "calls": [
+        {
+          "code": "positive_root_bounds([1, 0, -4], ZZ)  # -> (Fraction(1, 1), Fraction(4, 1))",
+          "expected": "(Fraction(1, 1), Fraction(4, 1))"
+        },
+        {
+          "code": "positive_root_bounds([1, -4, 4], ZZ)  # -> (Fraction(1, 2), Fraction(8, 1))",
+          "expected": "(Fraction(1, 2), Fraction(8, 1))"
+        },
+        {
+          "code": "positive_root_bounds([1, 3, 2], ZZ)  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "positive_root_bounds([QQ(1, 2), QQ(0), QQ(-2)], QQ)  # -> (Fraction(1, 1), Fraction(4, 1))",
+          "expected": "(Fraction(1, 1), Fraction(4, 1))"
+        },
+        {
+          "code": "positive_root_bounds([-2, 0, 8, 0], ZZ)  # -> (Fraction(1, 1), Fraction(4, 1))",
+          "expected": "(Fraction(1, 1), Fraction(4, 1))"
+        },
+        {
+          "code": "positive_root_bounds([], ZZ)  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "multiplicity_counts_by_interval([1, -4, 4], [0], ZZ)  # -> [0, 2]",
+          "expected": "[0, 2]"
+        },
+        {
+          "code": "multiplicity_counts_by_interval([1, -1, 0, 0], [0, 1], ZZ)  # -> [2, 1, 0]",
+          "expected": "[2, 1, 0]"
+        },
+        {
+          "code": "multiplicity_counts_by_interval([], [1, 2], ZZ)  # -> [0, 0, 0]",
+          "expected": "[0, 0, 0]"
+        },
+        {
+          "code": "multiplicity_counts_by_interval([QQ(1, 2), QQ(-1), QQ(1, 2)], [], QQ)  # -> [2]",
+          "expected": "[2]"
+        },
+        {
+          "code": "real_multiplicity_layers([1, -1, 0, 0], ZZ)  # -> [2, 1]",
+          "expected": "[2, 1]"
+        },
+        {
+          "code": "real_multiplicity_layers([1, 0, 2, 0, 1], ZZ)  # -> [0, 0]",
+          "expected": "[0, 0]"
+        },
+        {
+          "code": "real_multiplicity_layers([-1, 2, -1], ZZ)  # -> [1, 1]",
+          "expected": "[1, 1]"
+        },
+        {
+          "code": "real_multiplicity_layers([7], ZZ)  # -> []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.sturmprofile.root_counts_by_interval",
+        "sympy.polys.rootisolation.dup_count_real_roots",
+        "sympy.polys.rootisolation.dup_sturm",
+        "sympy.polys.sqfreetools.dup_sqf_part",
+        "sympy.polys.rootisolation.dup_root_lower_bound"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import ZZ, QQ\nfrom sympy.polys.densebasic import dup_degree\nfrom sympy.polys.densearith import dup_quo\nfrom sympy.polys.densetools import dup_clear_denoms\nfrom sympy.polys.sqfreetools import dup_sqf_part\nfrom sympy.polys.rootisolation import dup_root_upper_bound, dup_root_lower_bound\nfrom sympy.polys.sturmprofile import root_counts_by_interval, sturm_variation_profile\n\n\ndef positive_root_bounds(f, K):\n    if K.is_Field:\n        R = K.get_ring()\n        _, f = dup_clear_denoms(f, K, R, convert=True)\n        K = R\n    g = dup_sqf_part(f, K)\n    hi = dup_root_upper_bound(g, K)\n    lo = dup_root_lower_bound(g, K)\n    if hi is None or lo is None:\n        return None\n    return (Fraction(int(lo.numerator), int(lo.denominator)),\n            Fraction(int(hi.numerator), int(hi.denominator)))\n\n\ndef multiplicity_counts_by_interval(f, breaks, K):\n    totals = [0] * (len(breaks) + 1)\n    g = f\n    while dup_degree(g) > 0:\n        layer = root_counts_by_interval(g, breaks, K)\n        totals = [t + int(n) for t, n in zip(totals, layer)]\n        g = dup_quo(g, dup_sqf_part(g, K), K)\n    return totals\n\n\ndef real_multiplicity_layers(f, K):\n    layers = []\n    g = f\n    while dup_degree(g) > 0:\n        profile = sturm_variation_profile(g, [], K)\n        layers.append(int(profile[0] - profile[-1]))\n        g = dup_quo(g, dup_sqf_part(g, K), K)\n    return layers\n"
+    },
+    {
+      "index": 3,
+      "module": "sympy.polys.sqfsignature",
+      "path": "sympy/polys/sqfsignature.py",
+      "goal": "Add a square-free decomposition diagnostics module for dense univariate polynomials over ZZ or QQ (coefficients may be given as plain Python ints or domain elements). It should tabulate the package's square-free factors with their multiplicity, degree and number of distinct real roots, after checking each factor really is square-free and that the totals agree with the package's existing per-multiplicity real-root layers. It should report the leading constant and the per-multiplicity factor degrees exactly as the package's square-free decomposition splits them. It should also count, for each derivative order, how many distinct real roots of f are also roots of that derivative.",
+      "functions": [
+        {
+          "name": "sqf_real_root_table",
+          "signature": "def sqf_real_root_table(f, K)",
+          "returns": "list of tuples (multiplicity: int, factor_degree: int, distinct_real_roots: int), all Python ints, in the order the package's square-free decomposition lists its non-trivial factors",
+          "behavior": "For every non-trivial factor of the package's square-free decomposition of f, checks that its gcd with its derivative is constant and that its square-free part keeps its degree. Counts the factor's distinct real roots the way the package's Sturm profile does. Raises ValueError if any check fails or if the cumulative counts disagree with the package's multiplicity layers."
+        },
+        {
+          "name": "sqf_signature",
+          "signature": "def sqf_signature(f, K)",
+          "returns": "tuple (content, degrees): content is a Python int over ZZ or a fractions.Fraction over QQ; degrees is a list of Python int, entry i-1 being the degree of the multiplicity-i factor, for every i from 1 to the top multiplicity",
+          "behavior": "Returns the constant the package's square-free decomposition pulls out of f, with that decomposition's sign and content convention, and the factor degrees from its variant that keeps trivial factors. For positive-degree f, raises ValueError if the sum of multiplicity times degree differs from deg f. Constant and zero f follow the decomposition's own output."
+        },
+        {
+          "name": "derivative_shared_root_counts",
+          "signature": "def derivative_shared_root_counts(f, orders, K)",
+          "returns": "list of Python int, one per entry of orders, in the same order as orders",
+          "behavior": "For each m in orders, builds the m-th derivative exactly as the package's dense differentiator does, including what it does for m <= 0 and for m above the degree. Counts the distinct real roots of f that are also roots of that derivative, through the gcd with f's square-free part and the package's Sturm profile."
+        }
+      ],
+      "requirement": "Add a square-free decomposition diagnostics module for dense univariate polynomials over ZZ or QQ (coefficients may be given as plain Python ints or domain elements). It should tabulate the package's square-free factors with their multiplicity, degree and number of distinct real roots, after checking each factor really is square-free and that the totals agree with the package's existing per-multiplicity real-root layers. It should report the leading constant and the per-multiplicity factor degrees exactly as the package's square-free decomposition splits them. It should also count, for each derivative order, how many distinct real roots of f are also roots of that derivative.\n\nCreate the file `sympy/polys/sqfsignature.py`, importable as `sympy.polys.sqfsignature`, with these functions:\n\n- `def sqf_real_root_table(f, K)`\n  Behavior: For every non-trivial factor of the package's square-free decomposition of f, checks that its gcd with its derivative is constant and that its square-free part keeps its degree. Counts the factor's distinct real roots the way the package's Sturm profile does. Raises ValueError if any check fails or if the cumulative counts disagree with the package's multiplicity layers.\n  Returns: list of tuples (multiplicity: int, factor_degree: int, distinct_real_roots: int), all Python ints, in the order the package's square-free decomposition lists its non-trivial factors\n\n- `def sqf_signature(f, K)`\n  Behavior: Returns the constant the package's square-free decomposition pulls out of f, with that decomposition's sign and content convention, and the factor degrees from its variant that keeps trivial factors. For positive-degree f, raises ValueError if the sum of multiplicity times degree differs from deg f. Constant and zero f follow the decomposition's own output.\n  Returns: tuple (content, degrees): content is a Python int over ZZ or a fractions.Fraction over QQ; degrees is a list of Python int, entry i-1 being the degree of the multiplicity-i factor, for every i from 1 to the top multiplicity\n\n- `def derivative_shared_root_counts(f, orders, K)`\n  Behavior: For each m in orders, builds the m-th derivative exactly as the package's dense differentiator does, including what it does for m <= 0 and for m above the degree. Counts the distinct real roots of f that are also roots of that derivative, through the gcd with f's square-free part and the package's Sturm profile.\n  Returns: list of Python int, one per entry of orders, in the same order as orders",
+      "targets": [
+        {
+          "name": "sympy.polys.densebasic.dup_degree",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densetools.dup_diff",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densebasic.dup_strip"
+          ]
+        },
+        {
+          "name": "sympy.polys.euclidtools.dup_gcd",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.euclidtools.dup_inner_gcd"
+          ]
+        },
+        {
+          "name": "sympy.polys.rootmultiplicity.real_multiplicity_layers",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.densearith.dup_quo",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.sqfreetools.dup_sqf_part",
+            "sympy.polys.sturmprofile.sturm_variation_profile"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_list",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_neg",
+            "sympy.polys.densearith.dup_sub",
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.densetools.dup_monic",
+            "sympy.polys.densetools.dup_primitive",
+            "sympy.polys.euclidtools.dup_inner_gcd",
+            "sympy.polys.sqfreetools._dup_check_degrees",
+            "sympy.polys.sqfreetools.dup_gf_sqf_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_part",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_neg",
+            "sympy.polys.densearith.dup_quo",
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.densetools.dup_monic",
+            "sympy.polys.densetools.dup_primitive",
+            "sympy.polys.euclidtools.dup_gcd",
+            "sympy.polys.sqfreetools.dup_gf_sqf_part"
+          ]
+        },
+        {
+          "name": "sympy.polys.sturmprofile.sturm_variation_profile",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densebasic.dup_convert",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densetools.dup_eval",
+            "sympy.polys.densetools.dup_sign_variations",
+            "sympy.polys.rootisolation.dup_sturm"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 300,
+          "end": 420,
+          "why": "dup_sqf_list: over ZZ pulls out the primitive content and moves a negative leading sign into coeff, over QQ coeff is the leading coefficient; zero/constant return (coeff, []); Yun loop emits factors in increasing multiplicity and with all=True keeps degree-0 placeholders"
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 160,
+          "end": 230,
+          "why": "dup_sqf_part: flips negative leading coefficient, primitive over ZZ / monic over QQ, returns zero unchanged"
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 100,
+          "end": 180,
+          "why": "dup_diff: m <= 0 returns f unchanged, m above the degree returns the zero polynomial [] (which shares every root), coefficients are in descending-degree order"
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 560,
+          "end": 680,
+          "why": "dup_content / dup_primitive: content is a non-negative gcd and zero gives (K.zero, []); this is why the sign lands in sqf_list's coeff"
+        },
+        {
+          "path": "sympy/polys/euclidtools.py",
+          "start": 1,
+          "end": 200,
+          "why": "trivial-gcd handling (_dup_rr_trivial_gcd/_dup_ff_trivial_gcd): gcd(f, []) is normalised f, gcd([], []) is []; ZZ result has positive LC, QQ result is monic"
+        },
+        {
+          "path": "sympy/polys/sturmprofile.py",
+          "start": 1,
+          "end": 30,
+          "why": "sturm_variation_profile: list is [-oo, points..., +oo], degree <= 0 (including zero) gives all zeros, ring inputs converted to the field"
+        },
+        {
+          "path": "sympy/polys/rootmultiplicity.py",
+          "start": 1,
+          "end": 50,
+          "why": "real_multiplicity_layers: entry k counts distinct real roots of multiplicity >= k+1, length equals the top multiplicity including complex roots, zero/constant give []"
+        }
+      ],
+      "calls": [
+        {
+          "code": "sqf_real_root_table([1, -1, -1, 1], ZZ) == [(1, 1, 1), (2, 1, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_real_root_table([-2, 2, 2, -2], ZZ) == [(1, 1, 1), (2, 1, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_real_root_table([1, -3, 2, -6, 1, -3], ZZ) == [(1, 1, 1), (2, 2, 0)]",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_real_root_table([1, -3, 3, -1], QQ) == [(3, 1, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_real_root_table([7], ZZ) == []",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_real_root_table([], QQ) == []",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_signature([-2, 2, 2, -2], ZZ) == (-2, [1, 1])",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_signature([1, -3, 3, -1], ZZ) == (1, [0, 0, 1])",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_signature([QQ(1, 2), QQ(-1, 2)], QQ) == (Fraction(1, 2), [1])",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_signature([-6], ZZ) == (-6, [])",
+          "expected": "True"
+        },
+        {
+          "code": "sqf_signature([], QQ) == (Fraction(0, 1), [])",
+          "expected": "True"
+        },
+        {
+          "code": "derivative_shared_root_counts([1, -1, -1, 1], [-1, 0, 1, 2, 3, 4], ZZ) == [2, 2, 1, 0, 0, 2]",
+          "expected": "True"
+        },
+        {
+          "code": "derivative_shared_root_counts([1, 0, -1, 0], [1, 2, 3, 5], QQ) == [0, 1, 0, 3]",
+          "expected": "True"
+        },
+        {
+          "code": "derivative_shared_root_counts([], [0, 2], ZZ) == [0, 0]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.rootmultiplicity.real_multiplicity_layers",
+        "sympy.polys.sqfreetools.dup_sqf_part",
+        "sympy.polys.densetools.dup_diff",
+        "sympy.polys.sqfreetools.dup_sqf_list",
+        "sympy.polys.factortools.dup_cyclotomic_p"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import ZZ, QQ\nfrom sympy.polys.densebasic import dup_degree\nfrom sympy.polys.densetools import dup_diff\nfrom sympy.polys.euclidtools import dup_gcd\nfrom sympy.polys.sqfreetools import dup_sqf_list, dup_sqf_part\nfrom sympy.polys.sturmprofile import sturm_variation_profile\nfrom sympy.polys.rootmultiplicity import real_multiplicity_layers\n\n\ndef sqf_real_root_table(f, K):\n    f = [K.convert(c) for c in f]\n    _, factors = dup_sqf_list(f, K)\n    table = []\n    for g, i in factors:\n        if dup_degree(dup_gcd(g, dup_diff(g, 1, K), K)) > 0:\n            raise ValueError(\"factor of multiplicity %d is not square-free\" % i)\n        if dup_degree(dup_sqf_part(g, K)) != dup_degree(g):\n            raise ValueError(\"square-free part changed factor degree\")\n        profile = sturm_variation_profile(g, [], K)\n        table.append((int(i), int(dup_degree(g)), int(profile[0] - profile[-1])))\n    layers = real_multiplicity_layers(f, K)\n    for k, n in enumerate(layers):\n        expected = sum(c for i, _, c in table if i >= k + 1)\n        if int(n) != expected:\n            raise ValueError(\"layer %d disagrees: %d != %d\" % (k, n, expected))\n    return table\n\n\ndef sqf_signature(f, K):\n    f = [K.convert(c) for c in f]\n    coeff, factors = dup_sqf_list(f, K, all=True)\n    degrees = [int(dup_degree(g)) for g, _ in factors]\n    if dup_degree(f) > 0:\n        total = sum(i * dup_degree(g) for g, i in factors)\n        if total != dup_degree(f):\n            raise ValueError(\"square-free degrees do not add up\")\n    if K.is_Field:\n        content = Fraction(int(coeff.numerator), int(coeff.denominator))\n    else:\n        content = int(coeff)\n    return (content, degrees)\n\n\ndef derivative_shared_root_counts(f, orders, K):\n    f = [K.convert(c) for c in f]\n    s = dup_sqf_part(f, K)\n    counts = []\n    for m in orders:\n        d = dup_diff(f, m, K)\n        g = dup_gcd(s, d, K)\n        profile = sturm_variation_profile(g, [], K)\n        counts.append(int(profile[0] - profile[-1]))\n    return counts\n"
+    },
+    {
+      "index": 4,
+      "module": "sympy.polys.sqfcontent",
+      "path": "sympy/polys/sqfcontent.py",
+      "goal": "Add a module that checks the square-free decomposition of dense univariate polynomials over ZZ or QQ. Coefficients may be plain Python ints or domain elements. It should report the constant the decomposition pulls out, and whether the variant with the content included merges it into a factor or keeps it as a separate entry. It should rebuild f from the content-included factors and describe each factor. For each derivative order it should split f's square-free part into the gcd with that derivative and the cofactor, check the split, and report it next to the package's existing shared-root count.",
+      "functions": [
+        {
+          "name": "folded_content",
+          "signature": "def folded_content(f, K)",
+          "returns": "tuple (content, folded): content is a Python int over ZZ or a fractions.Fraction over QQ; folded is a Python bool",
+          "behavior": "Returns the constant the package's square-free decomposition pulls out of f, with its sign and content convention. folded is True when the content-included variant merges that constant into a factor instead of listing it separately. Raises ValueError if the included variant differs from the plain decomposition in any other way. Zero f follows the decomposition's own output."
+        },
+        {
+          "name": "rebuild_from_sqf",
+          "signature": "def rebuild_from_sqf(f, K)",
+          "returns": "list of tuples (degree: int, multiplicity: int, leading_coefficient), with Python ints as degree and multiplicity and the leading coefficient a Python int over ZZ or a fractions.Fraction over QQ, one per entry of the package's content-included square-free list, in that list's order",
+          "behavior": "Multiplies the package's content-included square-free factors, each raised to its multiplicity, and raises ValueError if the product is not f. Each factor is described by its degree, multiplicity and leading coefficient. A zero factor's degree is reported as -1."
+        },
+        {
+          "name": "cofactor_root_split",
+          "signature": "def cofactor_root_split(f, orders, K)",
+          "returns": "list of tuples (shared_real_roots: int, gcd_degree: int, cofactor_degree: int), all Python ints, one per entry of orders in the same order",
+          "behavior": "For each m, builds the m-th derivative and f's square-free part the way the package's shared-root counter does. Splits the square-free part with the package's gcd-and-cofactor routine and raises ValueError if gcd times cofactor is not that part. shared_real_roots is the package's shared-root count for m. A zero polynomial's degree is reported as -1."
+        }
+      ],
+      "requirement": "Add a module that checks the square-free decomposition of dense univariate polynomials over ZZ or QQ. Coefficients may be plain Python ints or domain elements. It should report the constant the decomposition pulls out, and whether the variant with the content included merges it into a factor or keeps it as a separate entry. It should rebuild f from the content-included factors and describe each factor. For each derivative order it should split f's square-free part into the gcd with that derivative and the cofactor, check the split, and report it next to the package's existing shared-root count.\n\nCreate the file `sympy/polys/sqfcontent.py`, importable as `sympy.polys.sqfcontent`, with these functions:\n\n- `def folded_content(f, K)`\n  Behavior: Returns the constant the package's square-free decomposition pulls out of f, with its sign and content convention. folded is True when the content-included variant merges that constant into a factor instead of listing it separately. Raises ValueError if the included variant differs from the plain decomposition in any other way. Zero f follows the decomposition's own output.\n  Returns: tuple (content, folded): content is a Python int over ZZ or a fractions.Fraction over QQ; folded is a Python bool\n\n- `def rebuild_from_sqf(f, K)`\n  Behavior: Multiplies the package's content-included square-free factors, each raised to its multiplicity, and raises ValueError if the product is not f. Each factor is described by its degree, multiplicity and leading coefficient. A zero factor's degree is reported as -1.\n  Returns: list of tuples (degree: int, multiplicity: int, leading_coefficient), with Python ints as degree and multiplicity and the leading coefficient a Python int over ZZ or a fractions.Fraction over QQ, one per entry of the package's content-included square-free list, in that list's order\n\n- `def cofactor_root_split(f, orders, K)`\n  Behavior: For each m, builds the m-th derivative and f's square-free part the way the package's shared-root counter does. Splits the square-free part with the package's gcd-and-cofactor routine and raises ValueError if gcd times cofactor is not that part. shared_real_roots is the package's shared-root count for m. A zero polynomial's degree is reported as -1.\n  Returns: list of tuples (shared_real_roots: int, gcd_degree: int, cofactor_degree: int), all Python ints, one per entry of orders in the same order",
+      "targets": [
+        {
+          "name": "sympy.polys.densearith.dup_mul",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_add",
+            "sympy.polys.densearith.dup_lshift",
+            "sympy.polys.densearith.dup_rshift",
+            "sympy.polys.densearith.dup_sqr",
+            "sympy.polys.densearith.dup_sub",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densebasic.dup_slice",
+            "sympy.polys.densebasic.dup_strip"
+          ]
+        },
+        {
+          "name": "sympy.polys.densearith.dup_mul_ground",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densearith.dup_pow",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_mul",
+            "sympy.polys.densearith.dup_sqr"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dup_degree",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densebasic.dup_strip",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densetools.dup_diff",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densebasic.dup_strip"
+          ]
+        },
+        {
+          "name": "sympy.polys.euclidtools.dup_inner_gcd",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_convert",
+            "sympy.polys.euclidtools.dup_ff_prs_gcd",
+            "sympy.polys.euclidtools.dup_qq_heu_gcd",
+            "sympy.polys.euclidtools.dup_rr_prs_gcd",
+            "sympy.polys.euclidtools.dup_zz_heu_gcd",
+            "sympy.polys.polyconfig.query"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_list",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_neg",
+            "sympy.polys.densearith.dup_sub",
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.densetools.dup_monic",
+            "sympy.polys.densetools.dup_primitive",
+            "sympy.polys.euclidtools.dup_inner_gcd",
+            "sympy.polys.sqfreetools._dup_check_degrees",
+            "sympy.polys.sqfreetools.dup_gf_sqf_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_list_include",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_mul_ground",
+            "sympy.polys.densebasic.dup_strip",
+            "sympy.polys.sqfreetools.dup_sqf_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_part",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_neg",
+            "sympy.polys.densearith.dup_quo",
+            "sympy.polys.densebasic.dup_LC",
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.densetools.dup_monic",
+            "sympy.polys.densetools.dup_primitive",
+            "sympy.polys.euclidtools.dup_gcd",
+            "sympy.polys.sqfreetools.dup_gf_sqf_part"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfsignature.derivative_shared_root_counts",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.euclidtools.dup_gcd",
+            "sympy.polys.sqfreetools.dup_sqf_part",
+            "sympy.polys.sturmprofile.sturm_variation_profile"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 360,
+          "end": 470,
+          "why": "dup_sqf_list: the content comes from dup_primitive over ZZ, with its sign flipped so the leading coefficient is positive; over a field it comes from the LC and the polynomial is made monic. Factors are listed by ascending multiplicity, multiplicity-1 factors are dropped unless all=True, and zero or constant f gives (coeff, [])."
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 470,
+          "end": 510,
+          "why": "dup_sqf_list_include: the content is merged into the first factor only when that factor has multiplicity 1. Otherwise it is added in front as dup_strip([coeff]), which becomes [] for the zero polynomial."
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 240,
+          "end": 300,
+          "why": "dup_sqf_part: the square-free part is primitive with a positive LC over ZZ, monic over QQ, and the zero polynomial is returned as is. These fix the gcd and cofactor degrees in each split."
+        },
+        {
+          "path": "sympy/polys/sqfsignature.py",
+          "start": 46,
+          "end": 58,
+          "why": "derivative_shared_root_counts: converts the coefficients, takes the square-free part, then calls dup_diff and dup_gcd for each order. This is the shared count the split must line up with."
+        },
+        {
+          "path": "sympy/polys/euclidtools.py",
+          "start": 1480,
+          "end": 1545,
+          "why": "dup_inner_gcd: chooses heuristic or PRS gcd by domain and returns (h, cff, cfg), with h*cff equal to f and h*cfg equal to g exactly."
+        },
+        {
+          "path": "sympy/polys/euclidtools.py",
+          "start": 940,
+          "end": 1010,
+          "why": "_dup_rr_trivial_gcd / _dup_ff_trivial_gcd: zero-argument conventions, e.g. gcd(s, []) gives (s normalised, [1], []) and gcd([], []) gives ([], [], []). They decide the degree -1 cases."
+        },
+        {
+          "path": "sympy/polys/euclidtools.py",
+          "start": 1380,
+          "end": 1440,
+          "why": "dup_qq_heu_gcd: over QQ, h is made monic and the cofactors are rescaled by c/cf, so the exact product check still holds over QQ."
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 60,
+          "end": 110,
+          "why": "dup_diff: returns f unchanged for m <= 0 and [] when m is above the degree. This decides the rows for order 0 and for high orders."
+        },
+        {
+          "path": "sympy/polys/densearith.py",
+          "start": 1000,
+          "end": 1040,
+          "why": "dup_pow: a zero or one base is returned as is and n=0 gives [1]. This is what lets the zero polynomial rebuild to []."
+        }
+      ],
+      "calls": [
+        {
+          "code": "folded_content([2, 2, -2, -2], ZZ)  # (2, True)",
+          "expected": "(2, True)"
+        },
+        {
+          "code": "folded_content([-2, -4, -2], ZZ)  # (-2, False)",
+          "expected": "(-2, False)"
+        },
+        {
+          "code": "folded_content([QQ(1,2), 0, QQ(-1,2)], QQ)  # (Fraction(1, 2), True)",
+          "expected": "(Fraction(1, 2), True)"
+        },
+        {
+          "code": "folded_content([5], ZZ)  # (5, False)",
+          "expected": "(5, False)"
+        },
+        {
+          "code": "folded_content([], ZZ)  # (0, False)",
+          "expected": "(0, False)"
+        },
+        {
+          "code": "rebuild_from_sqf([2, 2, -2, -2], ZZ)  # [(1, 1, 2), (1, 2, 1)]",
+          "expected": "[(1, 1, 2), (1, 2, 1)]"
+        },
+        {
+          "code": "rebuild_from_sqf([-2, -4, -2], ZZ)  # [(0, 1, -2), (1, 2, 1)]",
+          "expected": "[(0, 1, -2), (1, 2, 1)]"
+        },
+        {
+          "code": "rebuild_from_sqf([QQ(1,2), 0, QQ(-1,2)], QQ)  # [(2, 1, Fraction(1, 2))]",
+          "expected": "[(2, 1, Fraction(1, 2))]"
+        },
+        {
+          "code": "rebuild_from_sqf([], ZZ)  # [(-1, 1, 0)]",
+          "expected": "[(-1, 1, 0)]"
+        },
+        {
+          "code": "cofactor_root_split([1, 0, -3, 2], [0, 1, 2, 3, 4], ZZ)  # [(2, 2, 0), (1, 1, 1), (0, 0, 2), (0, 0, 2), (2, 2, 0)]",
+          "expected": "[(2, 2, 0), (1, 1, 1), (0, 0, 2), (0, 0, 2), (2, 2, 0)]"
+        },
+        {
+          "code": "cofactor_root_split([QQ(1,2), QQ(-1), QQ(1,2)], [1, 2], QQ)  # [(1, 1, 0), (0, 0, 1)]",
+          "expected": "[(1, 1, 0), (0, 0, 1)]"
+        },
+        {
+          "code": "cofactor_root_split([], [1], ZZ)  # [(0, -1, -1)]",
+          "expected": "[(0, -1, -1)]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.sqfsignature.derivative_shared_root_counts",
+        "sympy.polys.euclidtools.dup_gcd",
+        "sympy.polys.euclidtools.dup_inner_gcd",
+        "sympy.polys.sqfreetools.dup_sqf_list",
+        "sympy.polys.sqfreetools.dup_sqf_list_include",
+        "sympy.polys.euclidtools.dup_qq_heu_gcd"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import ZZ, QQ\nfrom sympy.polys.densebasic import dup_degree, dup_LC, dup_strip\nfrom sympy.polys.densearith import dup_mul, dup_pow, dup_mul_ground\nfrom sympy.polys.densetools import dup_diff\nfrom sympy.polys.euclidtools import dup_inner_gcd\nfrom sympy.polys.sqfreetools import dup_sqf_list, dup_sqf_list_include, dup_sqf_part\nfrom sympy.polys.sqfsignature import derivative_shared_root_counts\n\n\ndef folded_content(f, K):\n    f = [K.convert(c) for c in f]\n    coeff, factors = dup_sqf_list(f, K)\n    included = dup_sqf_list_include(f, K)\n    head, i = included[0]\n    if i != 1:\n        raise ValueError(\"content entry must have multiplicity 1\")\n    folded = bool(factors) and factors[0][1] == 1\n    if folded:\n        if head != dup_mul_ground(factors[0][0], coeff, K) or included[1:] != factors[1:]:\n            raise ValueError(\"folded content does not match plain decomposition\")\n    else:\n        if head != dup_strip([coeff]) or included[1:] != factors:\n            raise ValueError(\"separate content does not match plain decomposition\")\n    if K.is_Field:\n        content = Fraction(int(coeff.numerator), int(coeff.denominator))\n    else:\n        content = int(coeff)\n    return (content, folded)\n\n\ndef rebuild_from_sqf(f, K):\n    f = dup_strip([K.convert(c) for c in f])\n    included = dup_sqf_list_include(f, K)\n    product = [K.one]\n    rows = []\n    for g, i in included:\n        product = dup_mul(product, dup_pow(g, i, K), K)\n        deg = dup_degree(g)\n        deg = int(deg) if deg >= 0 else -1\n        lc = dup_LC(g, K)\n        if K.is_Field:\n            lc = Fraction(int(lc.numerator), int(lc.denominator))\n        else:\n            lc = int(lc)\n        rows.append((deg, int(i), lc))\n    if product != f:\n        raise ValueError(\"square-free factors do not rebuild f\")\n    return rows\n\n\ndef cofactor_root_split(f, orders, K):\n    f = [K.convert(c) for c in f]\n    s = dup_sqf_part(f, K)\n    shared = derivative_shared_root_counts(f, orders, K)\n    rows = []\n    for m, n in zip(orders, shared):\n        d = dup_diff(f, m, K)\n        h, cff, cfg = dup_inner_gcd(s, d, K)\n        if dup_mul(h, cff, K) != s or dup_mul(h, cfg, K) != d:\n            raise ValueError(\"gcd cofactors do not rebuild their inputs\")\n        dh, dc = dup_degree(h), dup_degree(cff)\n        rows.append((int(n), int(dh) if dh >= 0 else -1, int(dc) if dc >= 0 else -1))\n    return rows\n"
+    },
+    {
+      "index": 5,
+      "module": "sympy.polys.sqfaudit",
+      "path": "sympy/polys/sqfaudit.py",
+      "goal": "Add a module that audits the square-free decomposition of dense univariate polynomials over ZZ or QQ (coefficients may be plain Python ints or domain elements). It should describe every entry of the content-included decomposition and confirm, with the package's square-free test, that each one is square-free and that the content sits where the package's own folding report says it does. It should report the degree of each multiplicity layer (the product of the square-free factors whose multiplicity is at least k) after confirming the layer is square-free. It should also recover the multiplicity-one factor with the content taken back out, if f has one.",
+      "functions": [
+        {
+          "name": "sqf_factor_shape",
+          "signature": "def sqf_factor_shape(f, K)",
+          "returns": "list of tuples (multiplicity: int, degree: int), both Python ints, one per entry of the package's content-included square-free list, in that list's order; a zero entry's degree is -1",
+          "behavior": "Describes each content-included entry by multiplicity and degree. Raises ValueError if any entry fails the package's square-free test, or if whether the first entry has positive degree disagrees with the package's folded-content report."
+        },
+        {
+          "name": "sqf_layer_degrees",
+          "signature": "def sqf_layer_degrees(f, K)",
+          "returns": "list of Python int; entry k-1 is the degree of the product of all non-trivial square-free factors of multiplicity >= k, for k from 1 to the largest multiplicity; empty when f has no non-trivial factor",
+          "behavior": "Builds each multiplicity layer from the content-included factors, using the package's folded-content report to decide whether the first entry is a real factor or only the content. Content never changes a layer's degree. Raises ValueError if a layer fails the package's square-free test."
+        },
+        {
+          "name": "unfolded_head",
+          "signature": "def unfolded_head(f, K)",
+          "returns": "tuple (content, coefficients): content as reported by the package's folded-content check; coefficients is a list, highest degree first, of Python int over ZZ or fractions.Fraction over QQ, empty when nothing was folded",
+          "behavior": "When the content-included decomposition folded the content into the multiplicity-one factor, divides that content back out and returns the factor, after confirming it passes the package's square-free test (ValueError otherwise). Otherwise returns the content with an empty list."
+        }
+      ],
+      "requirement": "Add a module that audits the square-free decomposition of dense univariate polynomials over ZZ or QQ (coefficients may be plain Python ints or domain elements). It should describe every entry of the content-included decomposition and confirm, with the package's square-free test, that each one is square-free and that the content sits where the package's own folding report says it does. It should report the degree of each multiplicity layer (the product of the square-free factors whose multiplicity is at least k) after confirming the layer is square-free. It should also recover the multiplicity-one factor with the content taken back out, if f has one.\n\nCreate the file `sympy/polys/sqfaudit.py`, importable as `sympy.polys.sqfaudit`, with these functions:\n\n- `def sqf_factor_shape(f, K)`\n  Behavior: Describes each content-included entry by multiplicity and degree. Raises ValueError if any entry fails the package's square-free test, or if whether the first entry has positive degree disagrees with the package's folded-content report.\n  Returns: list of tuples (multiplicity: int, degree: int), both Python ints, one per entry of the package's content-included square-free list, in that list's order; a zero entry's degree is -1\n\n- `def sqf_layer_degrees(f, K)`\n  Behavior: Builds each multiplicity layer from the content-included factors, using the package's folded-content report to decide whether the first entry is a real factor or only the content. Content never changes a layer's degree. Raises ValueError if a layer fails the package's square-free test.\n  Returns: list of Python int; entry k-1 is the degree of the product of all non-trivial square-free factors of multiplicity >= k, for k from 1 to the largest multiplicity; empty when f has no non-trivial factor\n\n- `def unfolded_head(f, K)`\n  Behavior: When the content-included decomposition folded the content into the multiplicity-one factor, divides that content back out and returns the factor, after confirming it passes the package's square-free test (ValueError otherwise). Otherwise returns the content with an empty list.\n  Returns: tuple (content, coefficients): content as reported by the package's folded-content check; coefficients is a list, highest degree first, of Python int over ZZ or fractions.Fraction over QQ, empty when nothing was folded",
+      "targets": [
+        {
+          "name": "sympy.polys.densearith.dup_exquo_ground",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.densearith.dup_mul",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_add",
+            "sympy.polys.densearith.dup_lshift",
+            "sympy.polys.densearith.dup_rshift",
+            "sympy.polys.densearith.dup_sqr",
+            "sympy.polys.densearith.dup_sub",
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densebasic.dup_slice",
+            "sympy.polys.densebasic.dup_strip"
+          ]
+        },
+        {
+          "name": "sympy.polys.densebasic.dup_degree",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.sqfcontent.folded_content",
+          "kind": "self",
+          "callees": [
+            "fractions.Fraction",
+            "sympy.polys.densearith.dup_mul_ground",
+            "sympy.polys.densebasic.dup_strip",
+            "sympy.polys.sqfreetools.dup_sqf_list",
+            "sympy.polys.sqfreetools.dup_sqf_list_include"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_list_include",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densearith.dup_mul_ground",
+            "sympy.polys.densebasic.dup_strip",
+            "sympy.polys.sqfreetools.dup_sqf_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.sqfreetools.dup_sqf_p",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.densebasic.dup_degree",
+            "sympy.polys.densetools.dup_diff",
+            "sympy.polys.euclidtools.dup_gcd"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/sqfcontent.py",
+          "start": 1,
+          "end": 32,
+          "why": "folded_content: content sign/normalisation is taken from dup_sqf_list, folded is True only when the first plain factor has multiplicity 1, and zero f gives (0, False) \u2014 this decides whether the included head entry is a real factor or a bare constant/zero"
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 380,
+          "end": 420,
+          "why": "dup_sqf_list_include: head is either content*first-factor (multiplicity 1) or dup_strip([coeff]), so zero f yields [([], 1)] and a constant yields [([c], 1)]; the head is always prepended with multiplicity 1"
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 300,
+          "end": 380,
+          "why": "dup_sqf_list: primitive + positive-LC normalisation over ZZ (negative sign moves into coeff), monic over QQ, factors in increasing multiplicity, trivial multiplicities skipped unless all=True, deg<=0 input returns (coeff, [])"
+        },
+        {
+          "path": "sympy/polys/sqfreetools.py",
+          "start": 30,
+          "end": 55,
+          "why": "dup_sqf_p: the zero polynomial and constants count as square-free (empty input short-circuits to True; otherwise the gcd with the derivative must have degree 0)"
+        },
+        {
+          "path": "sympy/polys/densetools.py",
+          "start": 600,
+          "end": 680,
+          "why": "dup_content / dup_primitive: the content is an unsigned gcd over ZZ, so the sign of the leading coefficient is handled separately in dup_sqf_list"
+        },
+        {
+          "path": "sympy/polys/densebasic.py",
+          "start": 140,
+          "end": 175,
+          "why": "dup_degree returns -oo for the zero polynomial, which must be mapped to -1; dup_strip([0]) is []"
+        },
+        {
+          "path": "sympy/polys/densearith.py",
+          "start": 270,
+          "end": 320,
+          "why": "dup_exquo_ground: exact ground division used to take the folded content back out of the head factor, keeping domain element types"
+        }
+      ],
+      "calls": [
+        {
+          "code": "sqf_factor_shape([2, 10, 16, 8], ZZ)  # -> [(1, 1), (2, 1)]",
+          "expected": "[(1, 1), (2, 1)]"
+        },
+        {
+          "code": "sqf_factor_shape([2, 16, 50, 76, 56, 16], ZZ)  # -> [(1, 0), (2, 1), (3, 1)]",
+          "expected": "[(1, 0), (2, 1), (3, 1)]"
+        },
+        {
+          "code": "sqf_factor_shape([], ZZ)  # -> [(1, -1)]",
+          "expected": "[(1, -1)]"
+        },
+        {
+          "code": "sqf_factor_shape([1, 0, 0, 0], ZZ)  # -> [(1, 0), (3, 1)]",
+          "expected": "[(1, 0), (3, 1)]"
+        },
+        {
+          "code": "sqf_factor_shape([3, -6, 3], QQ)  # -> [(1, 0), (2, 1)]",
+          "expected": "[(1, 0), (2, 1)]"
+        },
+        {
+          "code": "sqf_layer_degrees([2, 16, 50, 76, 56, 16], ZZ)  # -> [2, 2, 1]",
+          "expected": "[2, 2, 1]"
+        },
+        {
+          "code": "sqf_layer_degrees([-1, 2, -1, 0], ZZ)  # -> [2, 1]",
+          "expected": "[2, 1]"
+        },
+        {
+          "code": "sqf_layer_degrees([1, 0, 0, 0], ZZ)  # -> [1, 1, 1]",
+          "expected": "[1, 1, 1]"
+        },
+        {
+          "code": "sqf_layer_degrees([], ZZ)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "sqf_layer_degrees([-3], ZZ)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "unfolded_head([2, 10, 16, 8], ZZ)  # -> (2, [1, 1])",
+          "expected": "(2, [1, 1])"
+        },
+        {
+          "code": "unfolded_head([-1, 2, -1, 0], ZZ)  # -> (-1, [1, 0])",
+          "expected": "(-1, [1, 0])"
+        },
+        {
+          "code": "unfolded_head([QQ(1, 2), 0, QQ(-1, 2)], QQ)  # -> (Fraction(1, 2), [Fraction(1, 1), Fraction(0, 1), Fraction(-1, 1)])",
+          "expected": "(Fraction(1, 2), [Fraction(1, 1), Fraction(0, 1), Fraction(-1, 1)])"
+        },
+        {
+          "code": "unfolded_head([], ZZ)  # -> (0, [])",
+          "expected": "(0, [])"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.sqfcontent.folded_content",
+        "sympy.polys.sqfreetools.dup_sqf_list_include",
+        "sympy.polys.sqfreetools.dup_sqf_p",
+        "sympy.polys.numberfields.galoisgroups._galois_group_degree_4_root_approx"
+      ],
+      "reference": "from fractions import Fraction\n\nfrom sympy.polys.domains import ZZ, QQ\nfrom sympy.polys.densebasic import dup_degree\nfrom sympy.polys.densearith import dup_mul, dup_exquo_ground\nfrom sympy.polys.sqfreetools import dup_sqf_list_include, dup_sqf_p\nfrom sympy.polys.sqfcontent import folded_content\n\n\ndef sqf_factor_shape(f, K):\n    f = [K.convert(c) for c in f]\n    _, folded = folded_content(f, K)\n    included = dup_sqf_list_include(f, K)\n    if folded != (dup_degree(included[0][0]) > 0):\n        raise ValueError(\"content placement disagrees with folded-content report\")\n    rows = []\n    for g, i in included:\n        if not dup_sqf_p(g, K):\n            raise ValueError(\"entry of multiplicity %d is not square-free\" % i)\n        d = dup_degree(g)\n        rows.append((int(i), int(d) if d >= 0 else -1))\n    return rows\n\n\ndef sqf_layer_degrees(f, K):\n    f = [K.convert(c) for c in f]\n    _, folded = folded_content(f, K)\n    included = dup_sqf_list_include(f, K)\n    factors = included if folded else included[1:]\n    if not factors:\n        return []\n    top = max(i for _, i in factors)\n    degrees = []\n    for k in range(1, top + 1):\n        layer = [K.one]\n        for g, i in factors:\n            if i >= k:\n                layer = dup_mul(layer, g, K)\n        if not dup_sqf_p(layer, K):\n            raise ValueError(\"layer %d is not square-free\" % k)\n        degrees.append(int(dup_degree(layer)))\n    return degrees\n\n\ndef unfolded_head(f, K):\n    f = [K.convert(c) for c in f]\n    content, folded = folded_content(f, K)\n    if not folded:\n        return (content, [])\n    head = dup_sqf_list_include(f, K)[0][0]\n    g = dup_exquo_ground(head, K.convert(content), K)\n    if not dup_sqf_p(g, K):\n        raise ValueError(\"multiplicity-one factor is not square-free\")\n    if K.is_Field:\n        coeffs = [Fraction(int(c.numerator), int(c.denominator)) for c in g]\n    else:\n        coeffs = [int(c) for c in g]\n    return (content, coeffs)\n"
+    }
+  ]
+}

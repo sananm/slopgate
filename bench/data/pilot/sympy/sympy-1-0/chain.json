@@ -1,0 +1,872 @@
+{
+  "chain_id": "sympy-1-0",
+  "repo": "sympy",
+  "sha": "fe935ceb303891d1f8bea4c03b19fd9ec9464b02",
+  "seed": 1,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sympy.polys.puiseux_expansions",
+      "path": "sympy/polys/puiseux_expansions.py",
+      "goal": "We need a small helper layer that takes a univariate Puiseux series given as a plain {exponent-string: integer coefficient} mapping and returns exp, cos and sin expansions as plain (exponent, coefficient) string pairs that can go straight into reports and test fixtures. Truncation must follow the package's own series-precision convention for fractional exponents. Expanding the empty series must give the mathematically correct value: exp(0) = cos(0) = 1 and sin(0) = 0. We also want the integer ramification index, the substitution order the package uses internally to turn a Puiseux series into a regular one.",
+      "functions": [
+        {
+          "name": "ramification_index",
+          "signature": "def ramification_index(exponents: list) -> int",
+          "returns": "a plain Python int (>= 1)",
+          "behavior": "Builds the series with coefficient 1 at each given exponent (strings such as '2/5' or '3') and returns the integer substitution order the package's Puiseux-to-regular reduction would pick for it. An empty list or all-integer exponents give 1."
+        },
+        {
+          "name": "exp_terms",
+          "signature": "def exp_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; exponents and coefficients formatted with str() of the package's rational ground type",
+          "behavior": "Expands exp of the series given as {exponent string: int coefficient}, truncated exactly as the package's exp series truncates at precision prec. Zero coefficients are dropped. An empty series gives [('0', '1')]. A nonzero exponent-'0' term raises ValueError."
+        },
+        {
+          "name": "cos_sin_terms",
+          "signature": "def cos_sin_terms(terms: dict, prec: int) -> tuple",
+          "returns": "2-tuple (cos_list, sin_list); each is a list of (exponent_str, coefficient_str) tuples of str sorted by ascending exponent value",
+          "behavior": "Expands cosine and sine of the series given as {exponent string: int coefficient}, truncated exactly as the package's joint cos/sin expansion truncates at precision prec. An empty series gives ([('0', '1')], []). A nonzero exponent-'0' term raises ValueError."
+        }
+      ],
+      "requirement": "We need a small helper layer that takes a univariate Puiseux series given as a plain {exponent-string: integer coefficient} mapping and returns exp, cos and sin expansions as plain (exponent, coefficient) string pairs that can go straight into reports and test fixtures. Truncation must follow the package's own series-precision convention for fractional exponents. Expanding the empty series must give the mathematically correct value: exp(0) = cos(0) = 1 and sin(0) = 0. We also want the integer ramification index, the substitution order the package uses internally to turn a Puiseux series into a regular one.\n\nCreate the file `sympy/polys/puiseux_expansions.py`, importable as `sympy.polys.puiseux_expansions`, with these functions:\n\n- `def ramification_index(exponents: list) -> int`\n  Behavior: Builds the series with coefficient 1 at each given exponent (strings such as '2/5' or '3') and returns the integer substitution order the package's Puiseux-to-regular reduction would pick for it. An empty list or all-integer exponents give 1.\n  Returns: a plain Python int (>= 1)\n\n- `def exp_terms(terms: dict, prec: int) -> list`\n  Behavior: Expands exp of the series given as {exponent string: int coefficient}, truncated exactly as the package's exp series truncates at precision prec. Zero coefficients are dropped. An empty series gives [('0', '1')]. A nonzero exponent-'0' term raises ValueError.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; exponents and coefficients formatted with str() of the package's rational ground type\n\n- `def cos_sin_terms(terms: dict, prec: int) -> tuple`\n  Behavior: Expands cosine and sine of the series given as {exponent string: int coefficient}, truncated exactly as the package's joint cos/sin expansion truncates at precision prec. An empty series gives ([('0', '1')], []). A nonzero exponent-'0' term raises ValueError.\n  Returns: 2-tuple (cos_list, sin_list); each is a list of (exponent_str, coefficient_str) tuples of str sorted by ascending exponent value",
+      "targets": [
+        {
+          "name": "sympy.polys.puiseux.puiseux_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.puiseux.PuiseuxRing"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.pow_xin",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_cos_sin",
+          "kind": "repo",
+          "callees": [
+            "sympy.functions.elementary.trigonometric.cos",
+            "sympy.functions.elementary.trigonometric.sin",
+            "sympy.polys.ring_series._get_constant_term",
+            "sympy.polys.ring_series.rs_is_puiseux",
+            "sympy.polys.ring_series.rs_mul",
+            "sympy.polys.ring_series.rs_puiseux",
+            "sympy.polys.ring_series.rs_series_from_list",
+            "sympy.polys.ring_series.rs_series_inversion",
+            "sympy.polys.ring_series.rs_square",
+            "sympy.polys.ring_series.rs_tan"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_exp",
+          "kind": "repo",
+          "callees": [
+            "sympy.functions.elementary.exponential.exp",
+            "sympy.polys.ring_series._exp1",
+            "sympy.polys.ring_series._get_constant_term",
+            "sympy.polys.ring_series.rs_is_puiseux",
+            "sympy.polys.ring_series.rs_puiseux",
+            "sympy.polys.ring_series.rs_series_from_list"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_is_puiseux",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1060,
+          "end": 1080,
+          "why": "pow_xin takes a generator index (not the generator) and multiplies that exponent by n, which can be a rational QQ(1, n); this is how exponents are scaled back after a regular expansion"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1080,
+          "end": 1125,
+          "why": "rs_puiseux computes n as the lcm of the exponent denominators, expands with precision prec*n, then rescales by 1/n; so prec is measured in units of the original x, and this n is the ramification index"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1030,
+          "end": 1060,
+          "why": "rs_is_puiseux compares each exponent with int(exponent) and raises ValueError on negative integer powers; it returns False for the zero series"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1880,
+          "end": 1935,
+          "why": "rs_exp sends Puiseux input through rs_puiseux; it moves a nonzero constant term into a new generator (add_gens) and otherwise truncates to exponents < prec"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 2060,
+          "end": 2120,
+          "why": "rs_cos_sin returns (R(0), R(0)) for the zero series, so cos(0) comes back as 0 rather than 1 and has to be corrected; it builds alternating coefficient lists and handles constant terms through add_gens"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 880,
+          "end": 940,
+          "why": "rs_series_from_list evaluates the coefficient list and truncates to O(x**prec), which fixes which terms survive"
+        },
+        {
+          "path": "sympy/polys/puiseux.py",
+          "start": 1,
+          "end": 200,
+          "why": "PuiseuxRing/PuiseuxPoly: building a series from a dict of rational-exponent monomials, and terms()/itermonoms() returning monomials whose exponents may be ints or QQ elements (str() gives '2/5', '1', '0')"
+        }
+      ],
+      "calls": [
+        {
+          "code": "ramification_index(['2/5', '2/3', '1'])  # 15",
+          "expected": "15"
+        },
+        {
+          "code": "ramification_index(['1/2'])  # 2",
+          "expected": "2"
+        },
+        {
+          "code": "ramification_index(['3', '1'])  # 1",
+          "expected": "1"
+        },
+        {
+          "code": "ramification_index(['3/4', '1/6'])  # 12",
+          "expected": "12"
+        },
+        {
+          "code": "ramification_index([])  # 1",
+          "expected": "1"
+        },
+        {
+          "code": "exp_terms({'1/2': 1}, 2)  # [('0', '1'), ('1/2', '1'), ('1', '1/2'), ('3/2', '1/6')]",
+          "expected": "[('0', '1'), ('1/2', '1'), ('1', '1/2'), ('3/2', '1/6')]"
+        },
+        {
+          "code": "exp_terms({'1': 1}, 3)  # [('0', '1'), ('1', '1'), ('2', '1/2')]",
+          "expected": "[('0', '1'), ('1', '1'), ('2', '1/2')]"
+        },
+        {
+          "code": "exp_terms({'1': 2}, 3)  # [('0', '1'), ('1', '2'), ('2', '2')]",
+          "expected": "[('0', '1'), ('1', '2'), ('2', '2')]"
+        },
+        {
+          "code": "exp_terms({'2/5': 1, '2/3': 1, '1': 1}, 1)  # [('0', '1'), ('2/5', '1'), ('2/3', '1'), ('4/5', '1/2')]",
+          "expected": "[('0', '1'), ('2/5', '1'), ('2/3', '1'), ('4/5', '1/2')]"
+        },
+        {
+          "code": "exp_terms({}, 5)  # [('0', '1')]",
+          "expected": "[('0', '1')]"
+        },
+        {
+          "code": "cos_sin_terms({'1/3': 1}, 1)  # ([('0', '1'), ('2/3', '-1/2')], [('1/3', '1')])",
+          "expected": "([('0', '1'), ('2/3', '-1/2')], [('1/3', '1')])"
+        },
+        {
+          "code": "cos_sin_terms({'1': 1}, 4)  # ([('0', '1'), ('2', '-1/2')], [('1', '1'), ('3', '-1/6')])",
+          "expected": "([('0', '1'), ('2', '-1/2')], [('1', '1'), ('3', '-1/6')])"
+        },
+        {
+          "code": "cos_sin_terms({}, 3)  # ([('0', '1')], [])",
+          "expected": "([('0', '1')], [])"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.ring_series.pow_xin",
+        "sympy.polys.ring_series.rs_puiseux",
+        "sympy.polys.ring_series.rs_exp",
+        "sympy.polys.ring_series.rs_is_puiseux",
+        "sympy.polys.ring_series.rs_cos_sin"
+      ],
+      "reference": "from math import gcd\n\nfrom sympy import Rational\nfrom sympy.polys.domains import QQ\nfrom sympy.polys.puiseux import puiseux_ring\nfrom sympy.polys.ring_series import rs_is_puiseux, rs_exp, rs_cos_sin, pow_xin\n\n\ndef ramification_index(exponents):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e in exponents:\n        r = Rational(e)\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(1)\n    p = R(data)\n    if not rs_is_puiseux(p, x):\n        return 1\n    index = R.gens.index(x)\n    n = 1\n    for k in p.itermonoms():\n        den = int(k[index].denominator)\n        n = n * den // gcd(n, den)\n    # sanity: substituting x -> x**n must give a regular series\n    if rs_is_puiseux(pow_xin(p, index, n), x):\n        raise RuntimeError('ramification index computation failed')\n    return n\n\n\ndef exp_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        if r == 0:\n            raise ValueError('constant term not supported')\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    p = R(data)\n    if not p:\n        return [('0', '1')]\n    res = rs_exp(p, x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n\n\ndef cos_sin_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        if r == 0:\n            raise ValueError('constant term not supported')\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    p = R(data)\n    if not p:\n        # rs_cos_sin returns (0, 0) for the zero series; cos(0) is 1\n        return ([('0', '1')], [])\n    c, s = rs_cos_sin(p, x, prec)\n    index = R.gens.index(x)\n    out = []\n    for part in (c, s):\n        items = sorted(part.terms(), key=lambda t: t[0][index])\n        out.append([(str(k[index]), str(v)) for k, v in items])\n    return (out[0], out[1])\n"
+    },
+    {
+      "index": 2,
+      "module": "sympy.polys.puiseux_reciprocals",
+      "path": "sympy/polys/puiseux_reciprocals.py",
+      "goal": "We need reciprocal, secant and tangent expansions of univariate Puiseux series. The input is the plain {exponent-string: integer coefficient} mapping the package's Puiseux expansion helpers already accept, and the output uses the same (exponent, coefficient) string-pair format, so the results can go straight into reports and fixtures. Truncation must follow the package's own convention for inverting a series with fractional exponents, including series with no constant term. That case gives negative leading exponents. Secant and tangent must agree with the package's existing cosine/sine expansion at the same precision.",
+      "functions": [
+        {
+          "name": "reciprocal_terms",
+          "signature": "def reciprocal_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value (negative exponents first)",
+          "behavior": "Computes 1/p for the series given as {exponent string: int coefficient}; a constant term ('0') is allowed. The result is truncated exactly as the package's series inversion truncates once the package's Puiseux ramification step has run. Zero coefficients are dropped. Strings are formatted as in the package's Puiseux expansion helpers."
+        },
+        {
+          "name": "sec_terms",
+          "signature": "def sec_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value",
+          "behavior": "Computes the secant of the series by inverting the package's own cosine expansion of it at precision prec. The inversion is truncated as the package's ramified series inversion truncates. Input validation and empty-series handling follow the package's cosine/sine expansion helper."
+        },
+        {
+          "name": "tan_terms",
+          "signature": "def tan_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value",
+          "behavior": "Computes the tangent as the package's sine expansion times the secant above. Product terms are kept only below the exponent bound the package's ramified series routines use for prec. Empty-series and validation behaviour follow the package's cosine/sine helper. An empty series gives []."
+        }
+      ],
+      "requirement": "We need reciprocal, secant and tangent expansions of univariate Puiseux series. The input is the plain {exponent-string: integer coefficient} mapping the package's Puiseux expansion helpers already accept, and the output uses the same (exponent, coefficient) string-pair format, so the results can go straight into reports and fixtures. Truncation must follow the package's own convention for inverting a series with fractional exponents, including series with no constant term. That case gives negative leading exponents. Secant and tangent must agree with the package's existing cosine/sine expansion at the same precision.\n\nCreate the file `sympy/polys/puiseux_reciprocals.py`, importable as `sympy.polys.puiseux_reciprocals`, with these functions:\n\n- `def reciprocal_terms(terms: dict, prec: int) -> list`\n  Behavior: Computes 1/p for the series given as {exponent string: int coefficient}; a constant term ('0') is allowed. The result is truncated exactly as the package's series inversion truncates once the package's Puiseux ramification step has run. Zero coefficients are dropped. Strings are formatted as in the package's Puiseux expansion helpers.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value (negative exponents first)\n\n- `def sec_terms(terms: dict, prec: int) -> list`\n  Behavior: Computes the secant of the series by inverting the package's own cosine expansion of it at precision prec. The inversion is truncated as the package's ramified series inversion truncates. Input validation and empty-series handling follow the package's cosine/sine expansion helper.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value\n\n- `def tan_terms(terms: dict, prec: int) -> list`\n  Behavior: Computes the tangent as the package's sine expansion times the secant above. Product terms are kept only below the exponent bound the package's ramified series routines use for prec. Empty-series and validation behaviour follow the package's cosine/sine helper. An empty series gives [].\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value",
+      "targets": [
+        {
+          "name": "sympy.polys.puiseux.puiseux_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.puiseux.PuiseuxRing"
+          ]
+        },
+        {
+          "name": "sympy.polys.puiseux_expansions.cos_sin_terms",
+          "kind": "self",
+          "callees": [
+            "sympy.core.numbers.Rational",
+            "sympy.polys.domains.rationalfield.QQ",
+            "sympy.polys.puiseux.puiseux_ring",
+            "sympy.polys.ring_series.rs_cos_sin"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_puiseux",
+          "kind": "repo",
+          "callees": [
+            "sympy.core.intfunc.igcd",
+            "sympy.polys.domains.rationalfield.QQ",
+            "sympy.polys.ring_series.pow_xin"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/puiseux_expansions.py",
+          "start": 50,
+          "end": 71,
+          "why": "Output format to match: exponent/coefficient strings use str() of QQ, terms are sorted by exponent, and the zero series is special-cased because the ring routine returns (0, 0). The function also rejects a nonzero exponent-'0' (constant) term."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 120,
+          "end": 190,
+          "why": "rs_is_puiseux / rs_puiseux: the LCM of the exponent denominators n picks the x -> x**n substitution. The wrapped function runs at prec*n and the result is mapped back with pow_xin(.., 1/n), so prec bounds exponents in the original variable."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 190,
+          "end": 240,
+          "why": "mul_xin / pow_xin: how monomial exponents are shifted and scaled on the ring's own exponent tuples."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 420,
+          "end": 540,
+          "why": "_series_inversion1 / rs_series_inversion: when there is no constant term, the series is shifted by its minimum exponent m and inverted at prec+m. The result keeps exponents < prec, including negative (Laurent) ones. A zero series raises ZeroDivisionError."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1480,
+          "end": 1560,
+          "why": "rs_cos_sin: the coefficient lists span range(2, prec+2, 2) and are truncated by rs_series_from_list at prec, which sets which cosine/sine terms the secant and tangent see."
+        },
+        {
+          "path": "sympy/polys/puiseux.py",
+          "start": 1,
+          "end": 200,
+          "why": "PuiseuxRing/PuiseuxPoly: rational exponents stored as QQ, construction from monomial dicts, iteration and terms() yielding exponent tuples, and support for negative exponents."
+        }
+      ],
+      "calls": [
+        {
+          "code": "reciprocal_terms({'0': 1, '1': 1}, 4) == [('0', '1'), ('1', '-1'), ('2', '1'), ('3', '-1')]",
+          "expected": "True"
+        },
+        {
+          "code": "reciprocal_terms({'0': 1, '1/2': 1}, 2) == [('0', '1'), ('1/2', '-1'), ('1', '1'), ('3/2', '-1')]",
+          "expected": "True"
+        },
+        {
+          "code": "reciprocal_terms({'1/2': 1, '1': 1}, 2) == [('-1/2', '1'), ('0', '-1'), ('1/2', '1'), ('1', '-1'), ('3/2', '1')]",
+          "expected": "True"
+        },
+        {
+          "code": "reciprocal_terms({'0': 2, '1': 1}, 3) == [('0', '1/2'), ('1', '-1/4'), ('2', '1/8')]",
+          "expected": "True"
+        },
+        {
+          "code": "sec_terms({'1': 1}, 6) == [('0', '1'), ('2', '1/2'), ('4', '5/24')]",
+          "expected": "True"
+        },
+        {
+          "code": "sec_terms({'1/2': 1}, 3) == [('0', '1'), ('1', '1/2'), ('2', '5/24')]",
+          "expected": "True"
+        },
+        {
+          "code": "sec_terms({'1': 2}, 4) == [('0', '1'), ('2', '2')]",
+          "expected": "True"
+        },
+        {
+          "code": "sec_terms({}, 4) == [('0', '1')]",
+          "expected": "True"
+        },
+        {
+          "code": "tan_terms({'1': 1}, 6) == [('1', '1'), ('3', '1/3'), ('5', '2/15')]",
+          "expected": "True"
+        },
+        {
+          "code": "tan_terms({'1/3': 1}, 2) == [('1/3', '1'), ('1', '1/3'), ('5/3', '2/15')]",
+          "expected": "True"
+        },
+        {
+          "code": "tan_terms({'1': 1, '2': 1}, 4) == [('1', '1'), ('2', '1'), ('3', '1/3')]",
+          "expected": "True"
+        },
+        {
+          "code": "tan_terms({'1': -1}, 4) == [('1', '-1'), ('3', '-1/3')]",
+          "expected": "True"
+        },
+        {
+          "code": "tan_terms({}, 5) == []",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.puiseux_expansions.cos_sin_terms",
+        "sympy.polys.ring_series.rs_cos_sin",
+        "sympy.polys.ring_series.rs_puiseux",
+        "sympy.polys.ring_series.rs_exp",
+        "sympy.polys.ring_series.rs_is_puiseux",
+        "sympy.polys.ring_series.rs_series_inversion"
+      ],
+      "reference": "from sympy import Rational\nfrom sympy.polys.domains import QQ\nfrom sympy.polys.puiseux import puiseux_ring\nfrom sympy.polys.ring_series import rs_puiseux, rs_series_inversion\nfrom sympy.polys.puiseux_expansions import cos_sin_terms\n\n\ndef reciprocal_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    p = R(data)\n    # rs_puiseux ramifies x -> x**n, inverts at prec*n, then maps back\n    res = rs_puiseux(rs_series_inversion, p, x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n\n\ndef sec_terms(terms, prec):\n    cos_list, _ = cos_sin_terms(terms, prec)\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in cos_list:\n        r, q = Rational(e), Rational(c)\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(q.p), int(q.q))\n    res = rs_puiseux(rs_series_inversion, R(data), x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n\n\ndef tan_terms(terms, prec):\n    cos_list, sin_list = cos_sin_terms(terms, prec)\n    R, x = puiseux_ring('x', QQ)\n    index = R.gens.index(x)\n    polys = []\n    for pairs in (cos_list, sin_list):\n        data = {}\n        for e, c in pairs:\n            r, q = Rational(e), Rational(c)\n            data[(QQ(int(r.p), int(r.q)),)] = QQ(int(q.p), int(q.q))\n        polys.append(R(data))\n    sec = rs_puiseux(rs_series_inversion, polys[0], x, prec)\n    prod = polys[1] * sec\n    kept = [(k, v) for k, v in prod.terms() if k[index] < prec]\n    items = sorted(kept, key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n"
+    },
+    {
+      "index": 3,
+      "module": "sympy.polys.puiseux_trig_inverses",
+      "path": "sympy/polys/puiseux_trig_inverses.py",
+      "goal": "We need cotangent and arctangent expansions of univariate Puiseux series. The input is the same {exponent-string: integer coefficient} mapping the package's Puiseux expansion and reciprocal helpers take, and the output is the same (exponent, coefficient) string-pair format, so results can go straight into reports and fixtures. Truncation must follow the package's own cot/atan series routines on fractional exponents. We also want the regular part of the cotangent: the expansion left after taking away the package's reciprocal of the input series at the same precision, with the pole terms cancelled.",
+      "functions": [
+        {
+          "name": "atan_terms",
+          "signature": "def atan_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series",
+          "behavior": "Expands arctan of the series {exponent string: int coefficient}, truncated exactly as the package's atan series routine truncates at prec after its Puiseux ramification step. Zero coefficients are dropped; an empty series gives []; a nonzero exponent-'0' term raises ValueError. Strings are formatted as in the package's Puiseux expansion helpers."
+        },
+        {
+          "name": "cot_terms",
+          "signature": "def cot_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value (negative exponents first)",
+          "behavior": "Expands the cotangent of the series, truncated exactly as the package's cot series routine truncates at prec on ramified input. Zero coefficients are dropped. An empty series raises ZeroDivisionError and a nonzero exponent-'0' term raises ValueError. Negative leading exponents fail the way the package's cot routine fails."
+        },
+        {
+          "name": "cot_regular_part",
+          "signature": "def cot_regular_part(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; cancelled terms omitted",
+          "behavior": "Returns cot_terms(terms, prec) minus the package's existing Puiseux reciprocal helper applied to the same terms and prec. Terms that cancel exactly are omitted. Validation and errors follow cot_terms."
+        }
+      ],
+      "requirement": "We need cotangent and arctangent expansions of univariate Puiseux series. The input is the same {exponent-string: integer coefficient} mapping the package's Puiseux expansion and reciprocal helpers take, and the output is the same (exponent, coefficient) string-pair format, so results can go straight into reports and fixtures. Truncation must follow the package's own cot/atan series routines on fractional exponents. We also want the regular part of the cotangent: the expansion left after taking away the package's reciprocal of the input series at the same precision, with the pole terms cancelled.\n\nCreate the file `sympy/polys/puiseux_trig_inverses.py`, importable as `sympy.polys.puiseux_trig_inverses`, with these functions:\n\n- `def atan_terms(terms: dict, prec: int) -> list`\n  Behavior: Expands arctan of the series {exponent string: int coefficient}, truncated exactly as the package's atan series routine truncates at prec after its Puiseux ramification step. Zero coefficients are dropped; an empty series gives []; a nonzero exponent-'0' term raises ValueError. Strings are formatted as in the package's Puiseux expansion helpers.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series\n\n- `def cot_terms(terms: dict, prec: int) -> list`\n  Behavior: Expands the cotangent of the series, truncated exactly as the package's cot series routine truncates at prec on ramified input. Zero coefficients are dropped. An empty series raises ZeroDivisionError and a nonzero exponent-'0' term raises ValueError. Negative leading exponents fail the way the package's cot routine fails.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value (negative exponents first)\n\n- `def cot_regular_part(terms: dict, prec: int) -> list`\n  Behavior: Returns cot_terms(terms, prec) minus the package's existing Puiseux reciprocal helper applied to the same terms and prec. Terms that cancel exactly are omitted. Validation and errors follow cot_terms.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; cancelled terms omitted",
+      "targets": [
+        {
+          "name": "sympy.polys.puiseux.puiseux_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.puiseux.PuiseuxRing"
+          ]
+        },
+        {
+          "name": "sympy.polys.puiseux_reciprocals.reciprocal_terms",
+          "kind": "self",
+          "callees": [
+            "sympy.core.numbers.Rational",
+            "sympy.polys.domains.rationalfield.QQ",
+            "sympy.polys.puiseux.puiseux_ring",
+            "sympy.polys.ring_series.rs_puiseux"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_atan",
+          "kind": "repo",
+          "callees": [
+            "sympy.functions.elementary.trigonometric.atan",
+            "sympy.polys.ring_series._get_constant_term",
+            "sympy.polys.ring_series.rs_integrate",
+            "sympy.polys.ring_series.rs_is_puiseux",
+            "sympy.polys.ring_series.rs_mul",
+            "sympy.polys.ring_series.rs_puiseux",
+            "sympy.polys.ring_series.rs_series_inversion",
+            "sympy.polys.ring_series.rs_square"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_cot",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.ring_series._check_series_var",
+            "sympy.polys.ring_series.mul_xin",
+            "sympy.polys.ring_series.rs_cos_sin",
+            "sympy.polys.ring_series.rs_is_puiseux",
+            "sympy.polys.ring_series.rs_mul",
+            "sympy.polys.ring_series.rs_puiseux",
+            "sympy.polys.ring_series.rs_series_inversion",
+            "sympy.polys.ring_series.rs_trunc"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1,
+          "end": 120,
+          "why": "pow_xin / mul_xin: how exponents are scaled (x -> x**n) and shifted (x**m), i.e. the domain transform underlying the ramified and pole-shifted truncation"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 700,
+          "end": 860,
+          "why": "_series_inversion1 / rs_series_inversion / _check_series_var: inversion shifts prec by the leading exponent m and multiplies back by x**-m, which fixes exactly which negative and top-end terms survive; _check_series_var rejects negative leading exponents"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1000,
+          "end": 1200,
+          "why": "rs_puiseux and rs_atan: ramification picks n = lcm of exponent denominators and expands at prec*n, so 'prec' bounds exponents in the original variable; rs_atan truncates the inverse at prec-1 before integrating, so the last kept exponent is < prec"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1450,
+          "end": 1560,
+          "why": "rs_cot: works at prec1 = prec + 2*m, divides sin by x**m, inverts, shifts back and applies rs_trunc at prec, which sets which terms of the cotangent (incl. the pole and constant) are returned"
+        },
+        {
+          "path": "sympy/polys/puiseux_reciprocals.py",
+          "start": 1,
+          "end": 60,
+          "why": "reciprocal_terms: the reused reciprocal whose truncation (rs_puiseux over rs_series_inversion) must line up with rs_cot's so pole and constant terms cancel exactly; also defines the (str(exponent), str(QQ coefficient)) pair format and ascending-exponent sort"
+        },
+        {
+          "path": "sympy/polys/puiseux_expansions.py",
+          "start": 1,
+          "end": 80,
+          "why": "house convention for parsing {exponent-string: int} input via Rational -> QQ monomials, dropping zero coefficients, rejecting constant terms with ValueError"
+        },
+        {
+          "path": "sympy/polys/puiseux.py",
+          "start": 1,
+          "end": 400,
+          "why": "PuiseuxPoly representation: monomials are tuples of QQ exponents (so str gives '1/2', '-1', '0'), terms() iteration, and arithmetic used for the cot minus reciprocal subtraction (exact zeros vanish)"
+        }
+      ],
+      "calls": [
+        {
+          "code": "atan_terms({'1': 1}, 6)  # -> [('1', '1'), ('3', '-1/3'), ('5', '1/5')]",
+          "expected": "[('1', '1'), ('3', '-1/3'), ('5', '1/5')]"
+        },
+        {
+          "code": "atan_terms({'1/2': 1}, 2)  # -> [('1/2', '1'), ('3/2', '-1/3')]",
+          "expected": "[('1/2', '1'), ('3/2', '-1/3')]"
+        },
+        {
+          "code": "atan_terms({'1': 1, '2': 1}, 4)  # -> [('1', '1'), ('2', '1'), ('3', '-1/3')]",
+          "expected": "[('1', '1'), ('2', '1'), ('3', '-1/3')]"
+        },
+        {
+          "code": "atan_terms({'1/3': 3, '1': 0}, 1)  # -> [('1/3', '3')]",
+          "expected": "[('1/3', '3')]"
+        },
+        {
+          "code": "atan_terms({}, 5)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "cot_terms({'1': 1}, 4)  # -> [('-1', '1'), ('1', '-1/3'), ('3', '-1/45')]",
+          "expected": "[('-1', '1'), ('1', '-1/3'), ('3', '-1/45')]"
+        },
+        {
+          "code": "cot_terms({'1/2': 1}, 3)  # -> [('-1/2', '1'), ('1/2', '-1/3'), ('3/2', '-1/45'), ('5/2', '-2/945')]",
+          "expected": "[('-1/2', '1'), ('1/2', '-1/3'), ('3/2', '-1/45'), ('5/2', '-2/945')]"
+        },
+        {
+          "code": "cot_terms({'2/4': 1, '1': 0}, 3)  # -> [('-1/2', '1'), ('1/2', '-1/3'), ('3/2', '-1/45'), ('5/2', '-2/945')]",
+          "expected": "[('-1/2', '1'), ('1/2', '-1/3'), ('3/2', '-1/45'), ('5/2', '-2/945')]"
+        },
+        {
+          "code": "cot_terms({'1': 2}, 4)  # -> [('-1', '1/2'), ('1', '-2/3'), ('3', '-8/45')]",
+          "expected": "[('-1', '1/2'), ('1', '-2/3'), ('3', '-8/45')]"
+        },
+        {
+          "code": "cot_terms({'1': 1, '2': 1}, 4)  # -> [('-1', '1'), ('0', '-1'), ('1', '2/3'), ('2', '-4/3'), ('3', '44/45')]",
+          "expected": "[('-1', '1'), ('0', '-1'), ('1', '2/3'), ('2', '-4/3'), ('3', '44/45')]"
+        },
+        {
+          "code": "cot_regular_part({'1': 1}, 4)  # -> [('1', '-1/3'), ('3', '-1/45')]",
+          "expected": "[('1', '-1/3'), ('3', '-1/45')]"
+        },
+        {
+          "code": "cot_regular_part({'1/2': 1}, 3)  # -> [('1/2', '-1/3'), ('3/2', '-1/45'), ('5/2', '-2/945')]",
+          "expected": "[('1/2', '-1/3'), ('3/2', '-1/45'), ('5/2', '-2/945')]"
+        },
+        {
+          "code": "cot_regular_part({'1': 1, '2': 1}, 4)  # -> [('1', '-1/3'), ('2', '-1/3'), ('3', '-1/45')]",
+          "expected": "[('1', '-1/3'), ('2', '-1/3'), ('3', '-1/45')]"
+        },
+        {
+          "code": "cot_regular_part({'1': 2}, 4)  # -> [('1', '-2/3'), ('3', '-8/45')]",
+          "expected": "[('1', '-2/3'), ('3', '-8/45')]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.puiseux_reciprocals.reciprocal_terms",
+        "sympy.polys.ring_series.rs_puiseux",
+        "sympy.polys.ring_series.rs_atan",
+        "sympy.polys.ring_series.rs_series_inversion",
+        "sympy.polys.ring_series.rs_cot",
+        "sympy.polys.ring_series._series_inversion1"
+      ],
+      "reference": "from sympy import Rational\nfrom sympy.polys.domains import QQ\nfrom sympy.polys.puiseux import puiseux_ring\nfrom sympy.polys.ring_series import rs_atan, rs_cot\nfrom sympy.polys.puiseux_reciprocals import reciprocal_terms\n\n\ndef atan_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        if r == 0:\n            raise ValueError('constant term not supported')\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    if not data:\n        return []\n    # rs_atan dispatches to rs_puiseux: x -> x**n, expand at prec*n, map back\n    res = rs_atan(R(data), x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n\n\ndef cot_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        if r == 0:\n            raise ValueError('constant term not supported')\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    if not data:\n        raise ZeroDivisionError('cot of the zero series')\n    # rs_cot shifts by the leading exponent m, inverts sin/x**m, then rs_trunc at prec\n    res = rs_cot(R(data), x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n\n\ndef cot_regular_part(terms, prec):\n    cot_list = cot_terms(terms, prec)\n    rec_list = reciprocal_terms(terms, prec)\n    R, x = puiseux_ring('x', QQ)\n    index = R.gens.index(x)\n    polys = []\n    for pairs in (cot_list, rec_list):\n        data = {}\n        for e, c in pairs:\n            r, q = Rational(e), Rational(c)\n            data[(QQ(int(r.p), int(r.q)),)] = QQ(int(q.p), int(q.q))\n        polys.append(R(data))\n    diff = polys[0] - polys[1]\n    items = sorted(diff.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n"
+    },
+    {
+      "index": 4,
+      "module": "sympy.polys.puiseux_hyperbolic_inverses",
+      "path": "sympy/polys/puiseux_hyperbolic_inverses.py",
+      "goal": "We need hyperbolic-arctangent and Lambert W expansions of univariate Puiseux series. They take the same {exponent-string: integer coefficient} mapping and return the same (exponent, coefficient) string pairs as the package's existing Puiseux arctangent helper, so results can go straight into reports and fixtures. Truncation must follow the package's own series routines after their Puiseux ramification step. We also want a cross-check against the existing arctangent helper: report the exponents where the hyperbolic expansion has the negated arctangent coefficient, since atanh(z) = -i*atan(i*z).",
+      "functions": [
+        {
+          "name": "atanh_terms",
+          "signature": "def atanh_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series",
+          "behavior": "Expands the hyperbolic arctangent of the series {exponent string: int coefficient}. Truncation matches the package's atanh series routine at prec after its Puiseux ramification step. Zero coefficients, empty input, constant-term errors and string formatting all work as in the package's existing Puiseux arctangent helper."
+        },
+        {
+          "name": "hyperbolic_sign_flips",
+          "signature": "def hyperbolic_sign_flips(terms: dict, prec: int) -> list",
+          "returns": "list of exponent strings (str), sorted by ascending exponent value; [] when nothing flips or the series is empty",
+          "behavior": "Compares atanh_terms(terms, prec) with the package's existing Puiseux arctangent helper at the same prec. Returns the exponents present in both where the atanh coefficient is exactly the negation of the arctangent coefficient and is nonzero. Exponent strings are formatted as those helpers format them."
+        },
+        {
+          "name": "lambertw_terms",
+          "signature": "def lambertw_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series",
+          "behavior": "Expands the principal-branch Lambert W of the series {exponent string: int coefficient}. Truncation matches the package's Lambert W series routine at prec on ramified input. Zero coefficients are dropped and an empty series gives []. Constant terms fail the way the package's Lambert W routine fails. Strings are formatted as in the package's Puiseux arctangent helper."
+        }
+      ],
+      "requirement": "We need hyperbolic-arctangent and Lambert W expansions of univariate Puiseux series. They take the same {exponent-string: integer coefficient} mapping and return the same (exponent, coefficient) string pairs as the package's existing Puiseux arctangent helper, so results can go straight into reports and fixtures. Truncation must follow the package's own series routines after their Puiseux ramification step. We also want a cross-check against the existing arctangent helper: report the exponents where the hyperbolic expansion has the negated arctangent coefficient, since atanh(z) = -i*atan(i*z).\n\nCreate the file `sympy/polys/puiseux_hyperbolic_inverses.py`, importable as `sympy.polys.puiseux_hyperbolic_inverses`, with these functions:\n\n- `def atanh_terms(terms: dict, prec: int) -> list`\n  Behavior: Expands the hyperbolic arctangent of the series {exponent string: int coefficient}. Truncation matches the package's atanh series routine at prec after its Puiseux ramification step. Zero coefficients, empty input, constant-term errors and string formatting all work as in the package's existing Puiseux arctangent helper.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series\n\n- `def hyperbolic_sign_flips(terms: dict, prec: int) -> list`\n  Behavior: Compares atanh_terms(terms, prec) with the package's existing Puiseux arctangent helper at the same prec. Returns the exponents present in both where the atanh coefficient is exactly the negation of the arctangent coefficient and is nonzero. Exponent strings are formatted as those helpers format them.\n  Returns: list of exponent strings (str), sorted by ascending exponent value; [] when nothing flips or the series is empty\n\n- `def lambertw_terms(terms: dict, prec: int) -> list`\n  Behavior: Expands the principal-branch Lambert W of the series {exponent string: int coefficient}. Truncation matches the package's Lambert W series routine at prec on ramified input. Zero coefficients are dropped and an empty series gives []. Constant terms fail the way the package's Lambert W routine fails. Strings are formatted as in the package's Puiseux arctangent helper.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series",
+      "targets": [
+        {
+          "name": "sympy.polys.puiseux.puiseux_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.puiseux.PuiseuxRing"
+          ]
+        },
+        {
+          "name": "sympy.polys.puiseux_trig_inverses.atan_terms",
+          "kind": "self",
+          "callees": [
+            "sympy.core.numbers.Rational",
+            "sympy.polys.domains.rationalfield.QQ",
+            "sympy.polys.puiseux.puiseux_ring",
+            "sympy.polys.ring_series.rs_atan"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_LambertW",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.ring_series._giant_steps",
+            "sympy.polys.ring_series._has_constant_term",
+            "sympy.polys.ring_series.rs_exp",
+            "sympy.polys.ring_series.rs_is_puiseux",
+            "sympy.polys.ring_series.rs_mul",
+            "sympy.polys.ring_series.rs_puiseux",
+            "sympy.polys.ring_series.rs_series_inversion"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_atanh",
+          "kind": "repo",
+          "callees": [
+            "sympy.functions.elementary.hyperbolic.atanh",
+            "sympy.polys.polyerrors.DomainError",
+            "sympy.polys.ring_series._get_constant_term",
+            "sympy.polys.ring_series.rs_diff",
+            "sympy.polys.ring_series.rs_integrate",
+            "sympy.polys.ring_series.rs_is_puiseux",
+            "sympy.polys.ring_series.rs_mul",
+            "sympy.polys.ring_series.rs_puiseux",
+            "sympy.polys.ring_series.rs_series_inversion",
+            "sympy.polys.ring_series.rs_square"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/puiseux_trig_inverses.py",
+          "start": 8,
+          "end": 25,
+          "why": "Sets the house input/output convention: how exponent strings become QQ monomial keys, dropping zero coefficients, empty series giving [], ValueError on an exponent-0 term, and str() formatting of QQ exponents and coefficients sorted by the generator index."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1660,
+          "end": 1730,
+          "why": "rs_atanh: hands Puiseux input to rs_puiseux and builds the result by integrating 1/(1-p**2)*dp truncated at prec-1. That fixes the result to exactly the exponents below prec in the ramified variable. It raises DomainError for constant terms the domain cannot handle."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1380,
+          "end": 1450,
+          "why": "rs_atan: uses the same differentiate, invert and integrate truncation as rs_atanh, so the two expansions share the same set of exponents and can be compared term by term."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1180,
+          "end": 1230,
+          "why": "rs_LambertW: hands Puiseux input to rs_puiseux, raises NotImplementedError for constant terms, and runs Newton iteration over _giant_steps(prec), so terms are exact below prec."
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 380,
+          "end": 440,
+          "why": "rs_puiseux / rs_is_puiseux: the ramification convention. n is the lcm of the exponent denominators, x -> x**n is applied, f runs at prec*n, and the result maps back with QQ(1, n). After mapping back, prec bounds the original-variable exponent."
+        },
+        {
+          "path": "sympy/polys/puiseux.py",
+          "start": 1,
+          "end": 400,
+          "why": "PuiseuxRing/PuiseuxPoly: terms() yields monomial tuples with rational exponents indexed by gens.index(x). This decides the exponent type that str() formats."
+        }
+      ],
+      "calls": [
+        {
+          "code": "atanh_terms({'1': 1}, 6)  # [('1', '1'), ('3', '1/3'), ('5', '1/5')]",
+          "expected": "[('1', '1'), ('3', '1/3'), ('5', '1/5')]"
+        },
+        {
+          "code": "atanh_terms({'1/2': 1}, 3)  # [('1/2', '1'), ('3/2', '1/3'), ('5/2', '1/5')]",
+          "expected": "[('1/2', '1'), ('3/2', '1/3'), ('5/2', '1/5')]"
+        },
+        {
+          "code": "atanh_terms({'1': 2}, 4)  # [('1', '2'), ('3', '8/3')]",
+          "expected": "[('1', '2'), ('3', '8/3')]"
+        },
+        {
+          "code": "atanh_terms({}, 5)  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "atanh_terms({'1': 1, '2': 0}, 4)  # [('1', '1'), ('3', '1/3')]",
+          "expected": "[('1', '1'), ('3', '1/3')]"
+        },
+        {
+          "code": "atanh_terms({'1/3': 1, '2/3': -1}, 1)  # [('1/3', '1'), ('2/3', '-1')]",
+          "expected": "[('1/3', '1'), ('2/3', '-1')]"
+        },
+        {
+          "code": "hyperbolic_sign_flips({'1': 1}, 8)  # ['3', '7']",
+          "expected": "['3', '7']"
+        },
+        {
+          "code": "hyperbolic_sign_flips({'1/2': 1}, 4)  # ['3/2', '7/2']",
+          "expected": "['3/2', '7/2']"
+        },
+        {
+          "code": "hyperbolic_sign_flips({'1': 1, '2': 1}, 5)  # ['3', '4']",
+          "expected": "['3', '4']"
+        },
+        {
+          "code": "hyperbolic_sign_flips({}, 3)  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "lambertw_terms({'1': 1}, 4)  # [('1', '1'), ('2', '-1'), ('3', '3/2')]",
+          "expected": "[('1', '1'), ('2', '-1'), ('3', '3/2')]"
+        },
+        {
+          "code": "lambertw_terms({'1/2': 1}, 2)  # [('1/2', '1'), ('1', '-1'), ('3/2', '3/2')]",
+          "expected": "[('1/2', '1'), ('1', '-1'), ('3/2', '3/2')]"
+        },
+        {
+          "code": "lambertw_terms({'1': 2}, 3)  # [('1', '2'), ('2', '-4')]",
+          "expected": "[('1', '2'), ('2', '-4')]"
+        },
+        {
+          "code": "lambertw_terms({}, 3)  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.puiseux_trig_inverses.atan_terms",
+        "sympy.polys.ring_series.rs_atan",
+        "sympy.polys.ring_series.rs_puiseux",
+        "sympy.polys.ring_series.rs_atanh",
+        "sympy.polys.ring_series.rs_LambertW"
+      ],
+      "reference": "from sympy import Rational\nfrom sympy.polys.domains import QQ\nfrom sympy.polys.puiseux import puiseux_ring\nfrom sympy.polys.ring_series import rs_atanh, rs_LambertW\nfrom sympy.polys.puiseux_trig_inverses import atan_terms\n\n\ndef atanh_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        if r == 0:\n            raise ValueError('constant term not supported')\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    if not data:\n        return []\n    # rs_atanh dispatches to rs_puiseux: x -> x**n, expand at prec*n, map back\n    res = rs_atanh(R(data), x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n\n\ndef hyperbolic_sign_flips(terms, prec):\n    hyp = dict(atanh_terms(terms, prec))\n    circ = dict(atan_terms(terms, prec))\n    flips = []\n    for e, c in hyp.items():\n        if e not in circ:\n            continue\n        a, b = Rational(c), Rational(circ[e])\n        if a != 0 and a == -b:\n            flips.append(e)\n    flips.sort(key=Rational)\n    return flips\n\n\ndef lambertw_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    if not data:\n        return []\n    # constant terms are rejected by rs_LambertW itself (NotImplementedError)\n    res = rs_LambertW(R(data), x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n"
+    },
+    {
+      "index": 5,
+      "module": "sympy.polys.puiseux_area_functions",
+      "path": "sympy/polys/puiseux_area_functions.py",
+      "goal": "We need hyperbolic-arcsine expansions of univariate Puiseux series. They should take the same {exponent-string: integer coefficient} mapping and return the same (exponent, coefficient) string pairs as the package's existing Puiseux hyperbolic-arctangent helper, so results can go straight into reports and fixtures. Truncation must follow the package's own asinh series routine after its Puiseux ramification step. We also want to compare asinh with that existing atanh helper: the exact difference series atanh - asinh, and how many leading terms the two expansions share before they first differ.",
+      "functions": [
+        {
+          "name": "asinh_terms",
+          "signature": "def asinh_terms(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series",
+          "behavior": "Expands the hyperbolic arcsine of the series {exponent string: int coefficient}. Truncation matches the package's asinh series routine at prec after its Puiseux ramification step. Zero coefficients, empty input, constant-term errors and string formatting all work as in the package's existing Puiseux hyperbolic-arctangent helper."
+        },
+        {
+          "name": "hyperbolic_inverse_gap",
+          "signature": "def hyperbolic_inverse_gap(terms: dict, prec: int) -> list",
+          "returns": "list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; exactly cancelling terms omitted; [] for an empty series",
+          "behavior": "Returns the package's existing Puiseux atanh helper's expansion minus asinh_terms(terms, prec), both at the same prec. Coefficients are subtracted exactly, and exponents that cancel are left out. Validation and string formatting follow those helpers."
+        },
+        {
+          "name": "leading_agreement",
+          "signature": "def leading_agreement(terms: dict, prec: int) -> tuple",
+          "returns": "2-tuple (count: int, first_divergent_exponent: str or None)",
+          "behavior": "Finds the lowest exponent where the hyperbolic_inverse_gap series is nonzero. count is how many asinh_terms entries have exponents strictly below it, and the exponent string is the second element. If the gap is empty, count is len(asinh_terms(...)) and the second element is None. Validation follows asinh_terms."
+        }
+      ],
+      "requirement": "We need hyperbolic-arcsine expansions of univariate Puiseux series. They should take the same {exponent-string: integer coefficient} mapping and return the same (exponent, coefficient) string pairs as the package's existing Puiseux hyperbolic-arctangent helper, so results can go straight into reports and fixtures. Truncation must follow the package's own asinh series routine after its Puiseux ramification step. We also want to compare asinh with that existing atanh helper: the exact difference series atanh - asinh, and how many leading terms the two expansions share before they first differ.\n\nCreate the file `sympy/polys/puiseux_area_functions.py`, importable as `sympy.polys.puiseux_area_functions`, with these functions:\n\n- `def asinh_terms(terms: dict, prec: int) -> list`\n  Behavior: Expands the hyperbolic arcsine of the series {exponent string: int coefficient}. Truncation matches the package's asinh series routine at prec after its Puiseux ramification step. Zero coefficients, empty input, constant-term errors and string formatting all work as in the package's existing Puiseux hyperbolic-arctangent helper.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; [] for an empty series\n\n- `def hyperbolic_inverse_gap(terms: dict, prec: int) -> list`\n  Behavior: Returns the package's existing Puiseux atanh helper's expansion minus asinh_terms(terms, prec), both at the same prec. Coefficients are subtracted exactly, and exponents that cancel are left out. Validation and string formatting follow those helpers.\n  Returns: list of (exponent_str, coefficient_str) tuples of str, sorted by ascending exponent value; exactly cancelling terms omitted; [] for an empty series\n\n- `def leading_agreement(terms: dict, prec: int) -> tuple`\n  Behavior: Finds the lowest exponent where the hyperbolic_inverse_gap series is nonzero. count is how many asinh_terms entries have exponents strictly below it, and the exponent string is the second element. If the gap is empty, count is len(asinh_terms(...)) and the second element is None. Validation follows asinh_terms.\n  Returns: 2-tuple (count: int, first_divergent_exponent: str or None)",
+      "targets": [
+        {
+          "name": "sympy.polys.puiseux.puiseux_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.puiseux.PuiseuxRing"
+          ]
+        },
+        {
+          "name": "sympy.polys.puiseux_hyperbolic_inverses.atanh_terms",
+          "kind": "self",
+          "callees": [
+            "sympy.core.numbers.Rational",
+            "sympy.polys.domains.rationalfield.QQ",
+            "sympy.polys.puiseux.puiseux_ring",
+            "sympy.polys.ring_series.rs_atanh"
+          ]
+        },
+        {
+          "name": "sympy.polys.ring_series.rs_asinh",
+          "kind": "repo",
+          "callees": [
+            "sympy.functions.elementary.hyperbolic.asinh",
+            "sympy.polys.polyerrors.DomainError",
+            "sympy.polys.ring_series._get_constant_term",
+            "sympy.polys.ring_series.rs_diff",
+            "sympy.polys.ring_series.rs_integrate",
+            "sympy.polys.ring_series.rs_is_puiseux",
+            "sympy.polys.ring_series.rs_mul",
+            "sympy.polys.ring_series.rs_nth_root",
+            "sympy.polys.ring_series.rs_puiseux",
+            "sympy.polys.ring_series.rs_square"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1,
+          "end": 1,
+          "why": "rs_asinh: on fractional exponents it hands off to rs_puiseux. Otherwise it works through d/dx: it squares at prec, takes rs_nth_root(-2) and rs_mul at prec-1, then integrates. So kept exponents stay strictly below prec, and a constant term goes through asinh(c) or raises DomainError. (Line numbers are unverified: search for 'def rs_asinh'.)"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1,
+          "end": 1,
+          "why": "rs_puiseux: n is the lcm of the exponent denominators. It substitutes x -> x**n, runs the function at prec*n, and maps back with pow_xin(.., QQ(1,n)). This sets the effective cutoff and makes result exponents QQ. (Search for 'def rs_puiseux'.)"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1,
+          "end": 1,
+          "why": "rs_diff: it drops terms with zero x-exponent and multiplies coefficients by the exponent at the generator's index. This is why rs_asinh rebuilds the constant separately and why truncation lands one below prec before integrating. (Search for 'def rs_diff'.)"
+        },
+        {
+          "path": "sympy/polys/ring_series.py",
+          "start": 1,
+          "end": 1,
+          "why": "rs_atanh: same derivative/integrate structure but with rs_series_inversion of 1 - p**2. Its truncation lines up term-for-term with rs_asinh, so the gap and agreement are exact. (Search for 'def rs_atanh'.)"
+        },
+        {
+          "path": "sympy/polys/puiseux_hyperbolic_inverses.py",
+          "start": 1,
+          "end": 40,
+          "why": "atanh_terms sets the house input convention (skip zero coefficients, ValueError on a constant term, [] for empty input) and the output convention (str of the QQ exponent and coefficient, sorted by exponent value)."
+        },
+        {
+          "path": "sympy/polys/puiseux.py",
+          "start": 1,
+          "end": 1,
+          "why": "puiseux_ring / PuiseuxPoly: monomials are tuples of QQ exponents, terms() returns (monom, coeff) pairs, and subtraction drops zero coefficients. (Search for 'def puiseux_ring' and 'def terms'.)"
+        }
+      ],
+      "calls": [
+        {
+          "code": "asinh_terms({'1/2': 1}, 2)  # -> [('1/2', '1'), ('3/2', '-1/6')]",
+          "expected": "[('1/2', '1'), ('3/2', '-1/6')]"
+        },
+        {
+          "code": "asinh_terms({'1': 1}, 6)  # -> [('1', '1'), ('3', '-1/6'), ('5', '3/40')]",
+          "expected": "[('1', '1'), ('3', '-1/6'), ('5', '3/40')]"
+        },
+        {
+          "code": "asinh_terms({'1/3': 2}, 1)  # -> [('1/3', '2')]",
+          "expected": "[('1/3', '2')]"
+        },
+        {
+          "code": "asinh_terms({'1/2': 1, '1': 1}, 2)  # -> [('1/2', '1'), ('1', '1'), ('3/2', '-1/6')]",
+          "expected": "[('1/2', '1'), ('1', '1'), ('3/2', '-1/6')]"
+        },
+        {
+          "code": "asinh_terms({'1/2': 1, '2': 0}, 2)  # -> [('1/2', '1'), ('3/2', '-1/6')]",
+          "expected": "[('1/2', '1'), ('3/2', '-1/6')]"
+        },
+        {
+          "code": "asinh_terms({}, 5)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "hyperbolic_inverse_gap({'1/2': 1}, 2)  # -> [('3/2', '1/2')]",
+          "expected": "[('3/2', '1/2')]"
+        },
+        {
+          "code": "hyperbolic_inverse_gap({'1': 1}, 6)  # -> [('3', '1/2'), ('5', '1/8')]",
+          "expected": "[('3', '1/2'), ('5', '1/8')]"
+        },
+        {
+          "code": "hyperbolic_inverse_gap({'1/3': 2}, 1)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "leading_agreement({'1/2': 1, '1': 1}, 2)  # -> (2, '3/2')",
+          "expected": "(2, '3/2')"
+        },
+        {
+          "code": "leading_agreement({'1/2': 1}, 2)  # -> (1, '3/2')",
+          "expected": "(1, '3/2')"
+        },
+        {
+          "code": "leading_agreement({'1/3': 2}, 1)  # -> (1, None)",
+          "expected": "(1, None)"
+        },
+        {
+          "code": "leading_agreement({}, 3)  # -> (0, None)",
+          "expected": "(0, None)"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.puiseux_hyperbolic_inverses.atanh_terms",
+        "sympy.polys.ring_series.rs_atanh",
+        "sympy.polys.ring_series.rs_puiseux",
+        "sympy.polys.ring_series.rs_asinh",
+        "sympy.polys.ring_series.rs_diff"
+      ],
+      "reference": "from sympy import Rational\nfrom sympy.polys.domains import QQ\nfrom sympy.polys.puiseux import puiseux_ring\nfrom sympy.polys.ring_series import rs_asinh\nfrom sympy.polys.puiseux_hyperbolic_inverses import atanh_terms\n\n\ndef asinh_terms(terms, prec):\n    R, x = puiseux_ring('x', QQ)\n    data = {}\n    for e, c in terms.items():\n        if not c:\n            continue\n        r = Rational(e)\n        if r == 0:\n            raise ValueError('constant term not supported')\n        data[(QQ(int(r.p), int(r.q)),)] = QQ(int(c))\n    if not data:\n        return []\n    # rs_asinh dispatches to rs_puiseux: x -> x**n, expand at prec*n, map back\n    res = rs_asinh(R(data), x, prec)\n    index = R.gens.index(x)\n    items = sorted(res.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items]\n\n\ndef hyperbolic_inverse_gap(terms, prec):\n    hyp_t = atanh_terms(terms, prec)\n    hyp_s = asinh_terms(terms, prec)\n    R, x = puiseux_ring('x', QQ)\n    index = R.gens.index(x)\n    polys = []\n    for pairs in (hyp_t, hyp_s):\n        data = {}\n        for e, c in pairs:\n            r, q = Rational(e), Rational(c)\n            data[(QQ(int(r.p), int(r.q)),)] = QQ(int(q.p), int(q.q))\n        polys.append(R(data))\n    diff = polys[0] - polys[1]\n    items = sorted(diff.terms(), key=lambda t: t[0][index])\n    return [(str(k[index]), str(v)) for k, v in items if v]\n\n\ndef leading_agreement(terms, prec):\n    s_list = asinh_terms(terms, prec)\n    gap = hyperbolic_inverse_gap(terms, prec)\n    if not gap:\n        return (len(s_list), None)\n    first = gap[0][0]\n    bound = Rational(first)\n    count = 0\n    for e, _ in s_list:\n        if Rational(e) < bound:\n            count += 1\n    return (count, first)\n"
+    }
+  ]
+}

@@ -1,0 +1,809 @@
+{
+  "chain_id": "xarray-100-3",
+  "repo": "xarray",
+  "sha": "2f3339b20e6ea0e856a0b89a2c75b00ad275f080",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "xarray.core.arithmetic_attrs",
+      "path": "xarray/core/arithmetic_attrs.py",
+      "goal": "Users keep asking why metadata vanishes after Dataset arithmetic, so we want a small diagnostics module that explains how attributes survive binary operations. It should report which attribute keys get discarded as a sequence of operands is combined, which per-variable keys are lost when two Datasets are added under a given arithmetic join, and what attributes a Dataset actually carries after an in-place update under a given keep_attrs setting. All answers must match what xarray's arithmetic really does, not an idealised model of it.",
+      "functions": [
+        {
+          "name": "conflicting_attrs",
+          "signature": "def conflicting_attrs(attrs_seq: list[dict]) -> list[tuple[str, int]]",
+          "returns": "list of (key: str, operand_index: int) tuples, sorted by operand_index ascending, ties in the order the package's attribute merge records keys; [] when fewer than two operands",
+          "behavior": "Folds the attribute dicts left to right exactly as xarray combines operand attributes during arithmetic, and reports each key at the operand index where it is first discarded. Value equivalence and whether a discarded key can come back follow the package's own merge rules."
+        },
+        {
+          "name": "attr_conflict_report",
+          "signature": "def attr_conflict_report(lhs_vars: dict[str, dict], rhs_vars: dict[str, dict], join: str = \"inner\") -> dict[str, list[str]]",
+          "returns": "dict mapping data-variable name (str) to list[str] of lost attribute keys; dict keys in the order the variables appear in the arithmetic result, list items in first-seen order (lhs keys before rhs keys)",
+          "behavior": "Each mapping describes a Dataset whose variables are float arrays [1.0, 2.0] on dim \"x\" carrying the given attrs. Adds lhs + rhs with the global arithmetic join set to join and, for every result variable, lists keys present on either operand's same-named variable but absent from the result."
+        },
+        {
+          "name": "inplace_attr_outcome",
+          "signature": "def inplace_attr_outcome(target_vars: dict[str, dict], other_vars: dict[str, dict], dataset_attrs: dict | None = None, keep_attrs: bool | None = None) -> tuple[dict, dict[str, dict]] | str",
+          "returns": "tuple (dataset-level attrs: dict, {variable name: attrs dict} in the target's data-variable order); or the exception class name (str) when the package rejects the operation",
+          "behavior": "Builds the target (float [1.0, 2.0] variables on dim \"x\", Dataset attrs dataset_attrs) and an other Dataset without dataset attrs, performs target += other, applying keep_attrs as a global option only when not None, and reports the attributes the target actually ends up with."
+        }
+      ],
+      "requirement": "Users keep asking why metadata vanishes after Dataset arithmetic, so we want a small diagnostics module that explains how attributes survive binary operations. It should report which attribute keys get discarded as a sequence of operands is combined, which per-variable keys are lost when two Datasets are added under a given arithmetic join, and what attributes a Dataset actually carries after an in-place update under a given keep_attrs setting. All answers must match what xarray's arithmetic really does, not an idealised model of it.\n\nCreate the file `xarray/core/arithmetic_attrs.py`, importable as `xarray.core.arithmetic_attrs`, with these functions:\n\n- `def conflicting_attrs(attrs_seq: list[dict]) -> list[tuple[str, int]]`\n  Behavior: Folds the attribute dicts left to right exactly as xarray combines operand attributes during arithmetic, and reports each key at the operand index where it is first discarded. Value equivalence and whether a discarded key can come back follow the package's own merge rules.\n  Returns: list of (key: str, operand_index: int) tuples, sorted by operand_index ascending, ties in the order the package's attribute merge records keys; [] when fewer than two operands\n\n- `def attr_conflict_report(lhs_vars: dict[str, dict], rhs_vars: dict[str, dict], join: str = \"inner\") -> dict[str, list[str]]`\n  Behavior: Each mapping describes a Dataset whose variables are float arrays [1.0, 2.0] on dim \"x\" carrying the given attrs. Adds lhs + rhs with the global arithmetic join set to join and, for every result variable, lists keys present on either operand's same-named variable but absent from the result.\n  Returns: dict mapping data-variable name (str) to list[str] of lost attribute keys; dict keys in the order the variables appear in the arithmetic result, list items in first-seen order (lhs keys before rhs keys)\n\n- `def inplace_attr_outcome(target_vars: dict[str, dict], other_vars: dict[str, dict], dataset_attrs: dict | None = None, keep_attrs: bool | None = None) -> tuple[dict, dict[str, dict]] | str`\n  Behavior: Builds the target (float [1.0, 2.0] variables on dim \"x\", Dataset attrs dataset_attrs) and an other Dataset without dataset attrs, performs target += other, applying keep_attrs as a global option only when not None, and reports the attributes the target actually ends up with.\n  Returns: tuple (dataset-level attrs: dict, {variable name: attrs dict} in the target's data-variable order); or the exception class name (str) when the package rejects the operation",
+      "targets": [
+        {
+          "name": "xarray.structure.merge.merge_attrs",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.utils.compat_dict_union",
+            "xarray.core.utils.dict_equiv",
+            "xarray.structure.merge.MergeError",
+            "xarray.structure.merge.equivalent_attrs"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 600,
+          "end": 700,
+          "why": "merge_attrs 'drop_conflicts': first-seen key order, a conflicting key is removed and remembered in dropped_keys so it never re-enters even if a later operand agrees with the original; equivalent_attrs swallows errors as non-equal"
+        },
+        {
+          "path": "xarray/core/utils.py",
+          "start": 220,
+          "end": 280,
+          "why": "equivalent/list_equiv: NaN==NaN via pd.isnull, ndarray via array_equiv, lists element-wise, plain == otherwise (so 1, 1.0 and True are equivalent)"
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7680,
+          "end": 7800,
+          "why": "_binary_op/_inplace_binary_op/_calculate_binary_op: data-var result order is lhs order then rhs-only vars; left/outer keep lhs-only, right/outer append rhs-only via f(var, nan); in-place requires identical var sets (ValueError) and replaces attrs with the coords-merge Dataset's attrs (None), wiping dataset-level attrs, while only the non-inplace path merges dataset attrs"
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 770,
+          "end": 860,
+          "why": "_replace/_replace_with_new_dims inplace branch assigns attrs whenever not _default, so attrs=None really overwrites; attrs property normalises None to {}"
+        },
+        {
+          "path": "xarray/core/variable.py",
+          "start": 2320,
+          "end": 2400,
+          "why": "Variable._binary_op merges [self.attrs, other.attrs] with drop_conflicts only when _get_keep_attrs(default=True) is true, else attrs=None; scalars contribute {}"
+        },
+        {
+          "path": "xarray/core/options.py",
+          "start": 160,
+          "end": 200,
+          "why": "_get_keep_attrs: 'default' resolves to the caller's default (True for arithmetic), explicit True/False override; arithmetic_join default 'inner'"
+        },
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 460,
+          "end": 530,
+          "why": "Coordinates.merge builds the base Dataset for arithmetic via _construct_direct without attrs, which is why in-place results carry no dataset attrs"
+        },
+        {
+          "path": "xarray/computation/ops.py",
+          "start": 1,
+          "end": 80,
+          "why": "inplace_to_noninplace_op maps iadd->add so in-place Dataset arithmetic goes through Variable._binary_op attr merging rather than Variable._inplace_binary_op"
+        }
+      ],
+      "calls": [
+        {
+          "code": "conflicting_attrs([{\"units\": \"m\", \"source\": \"a\"}, {\"units\": \"m\", \"source\": \"b\"}])  # [('source', 1)]",
+          "expected": "[('source', 1)]"
+        },
+        {
+          "code": "conflicting_attrs([{\"fill\": float(\"nan\")}, {\"fill\": float(\"nan\")}])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "conflicting_attrs([{\"a\": 1, \"b\": 2}, {\"a\": 2}, {\"a\": 1, \"b\": 2}])  # [('a', 1)]",
+          "expected": "[('a', 1)]"
+        },
+        {
+          "code": "conflicting_attrs([{\"scale\": 1}, {\"scale\": 1.0}, {\"scale\": True}])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "conflicting_attrs([{\"flags\": [1, 2]}, {\"flags\": [1, 3]}, {\"x\": 0}])  # [('flags', 1)]",
+          "expected": "[('flags', 1)]"
+        },
+        {
+          "code": "conflicting_attrs([{\"k\": \"v\"}])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "attr_conflict_report({\"t\": {\"units\": \"K\", \"src\": \"a\"}, \"p\": {\"units\": \"Pa\"}}, {\"p\": {\"units\": \"hPa\"}, \"t\": {\"units\": \"K\", \"src\": \"b\"}})  # {'t': ['src'], 'p': ['units']}",
+          "expected": "{'t': ['src'], 'p': ['units']}"
+        },
+        {
+          "code": "attr_conflict_report({\"a\": {\"u\": 1}, \"b\": {\"u\": 2}}, {\"c\": {\"u\": 3}, \"a\": {\"u\": 9}}, join=\"outer\")  # {'a': ['u'], 'b': [], 'c': []}",
+          "expected": "{'a': ['u'], 'b': [], 'c': []}"
+        },
+        {
+          "code": "attr_conflict_report({\"a\": {}, \"b\": {}}, {\"c\": {\"u\": 3}}, join=\"inner\")  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "attr_conflict_report({\"a\": {\"u\": 1}, \"b\": {}}, {\"c\": {\"w\": 0}, \"a\": {\"u\": 1}}, join=\"right\")  # {'a': [], 'c': []}",
+          "expected": "{'a': [], 'c': []}"
+        },
+        {
+          "code": "inplace_attr_outcome({\"t\": {\"units\": \"K\", \"src\": \"a\"}}, {\"t\": {\"units\": \"K\", \"src\": \"b\"}}, {\"title\": \"run1\"})  # ({}, {'t': {'units': 'K'}})",
+          "expected": "({}, {'t': {'units': 'K'}})"
+        },
+        {
+          "code": "inplace_attr_outcome({\"t\": {\"units\": \"K\"}}, {\"t\": {\"long_name\": \"temp\"}}, {\"title\": \"run1\"}, keep_attrs=False)  # ({}, {'t': {}})",
+          "expected": "({}, {'t': {}})"
+        },
+        {
+          "code": "inplace_attr_outcome({\"t\": {}, \"q\": {}}, {\"t\": {}}, {})  # 'ValueError'",
+          "expected": "'ValueError'"
+        },
+        {
+          "code": "inplace_attr_outcome({\"t\": {\"a\": 1}, \"q\": {\"b\": 2}}, {\"q\": {\"b\": 2, \"c\": 3}, \"t\": {\"a\": 2}}, {\"title\": \"x\"})  # ({}, {'t': {}, 'q': {'b': 2, 'c': 3}})",
+          "expected": "({}, {'t': {}, 'q': {'b': 2, 'c': 3}})"
+        }
+      ],
+      "evidence": [
+        "xarray.core.dataset.Dataset._inplace_binary_op",
+        "xarray.core.dataset.Dataset._calculate_binary_op",
+        "xarray.core.dataset.Dataset._binary_op",
+        "xarray.structure.merge.merge_attrs",
+        "xarray.core.variable.Variable._binary_op"
+      ],
+      "reference": "import xarray as xr\nfrom xarray.structure.merge import merge_attrs\n\n\ndef conflicting_attrs(attrs_seq):\n    attrs_seq = list(attrs_seq)\n    if len(attrs_seq) < 2:\n        return []\n    dropped = []\n    previous = merge_attrs(attrs_seq[:1], \"drop_conflicts\") or {}\n    for index in range(1, len(attrs_seq)):\n        current = merge_attrs(attrs_seq[: index + 1], \"drop_conflicts\") or {}\n        for key in previous:\n            if key not in current:\n                dropped.append((key, index))\n        previous = current\n    return dropped\n\n\ndef attr_conflict_report(lhs_vars, rhs_vars, join=\"inner\"):\n    lhs = xr.Dataset({name: (\"x\", [1.0, 2.0], dict(attrs)) for name, attrs in lhs_vars.items()})\n    rhs = xr.Dataset({name: (\"x\", [1.0, 2.0], dict(attrs)) for name, attrs in rhs_vars.items()})\n    with xr.set_options(arithmetic_join=join):\n        result = lhs + rhs\n    report = {}\n    for name, var in result.data_vars.items():\n        seen = []\n        for source in (lhs_vars.get(name, {}), rhs_vars.get(name, {})):\n            for key in source:\n                if key not in seen:\n                    seen.append(key)\n        report[name] = [key for key in seen if key not in var.attrs]\n    return report\n\n\ndef inplace_attr_outcome(target_vars, other_vars, dataset_attrs=None, keep_attrs=None):\n    target = xr.Dataset(\n        {name: (\"x\", [1.0, 2.0], dict(attrs)) for name, attrs in target_vars.items()},\n        attrs=dict(dataset_attrs or {}),\n    )\n    other = xr.Dataset({name: (\"x\", [1.0, 2.0], dict(attrs)) for name, attrs in other_vars.items()})\n    options = {} if keep_attrs is None else {\"keep_attrs\": keep_attrs}\n    try:\n        with xr.set_options(**options):\n            target += other\n    except (TypeError, ValueError) as err:\n        return type(err).__name__\n    var_attrs = {name: dict(var.attrs) for name, var in target.data_vars.items()}\n    return (dict(target.attrs), var_attrs)\n"
+    },
+    {
+      "index": 2,
+      "module": "xarray.core.attr_propagation",
+      "path": "xarray/core/attr_propagation.py",
+      "goal": "Users chaining Dataset arithmetic (a + b + c) are confused when an attribute that was dropped as a conflict turns up again in the final result. Add a module that predicts the attributes a left-to-right chain of Dataset additions actually ends up with, lists which conflicting keys come back in the chain even though a single merge of all operands would drop them for good, and shows the element-wise result of comparing two Datasets with `==` under a given arithmetic join. Every answer has to match what xarray's arithmetic really does.",
+      "functions": [
+        {
+          "name": "chained_attrs",
+          "signature": "def chained_attrs(attrs_seq: list[dict]) -> dict",
+          "returns": "dict of the attrs on the final Dataset, with keys in the insertion order the package's arithmetic produces; {} for an empty sequence",
+          "behavior": "Builds one Dataset per attrs dict, each holding a float variable 'v' on dim 'x', adds them pairwise from left to right with default options, and returns the resulting Dataset attrs. Conflicts and value equivalence follow the package's own binary-operation attribute handling. A single operand returns a copy of its attrs."
+        },
+        {
+          "name": "resurfaced_attrs",
+          "signature": "def resurfaced_attrs(attrs_seq: list[dict]) -> list[tuple[str, int, object]]",
+          "returns": "list of (key: str, drop_index: int, final_value) tuples, in the order the package's existing conflict report lists dropped keys; [] when nothing resurfaces or there are fewer than two operands",
+          "behavior": "Compares a single drop-conflicts merge of the whole sequence, using the package's existing per-operand conflict report, with the pairwise left-to-right Dataset addition chain. Reports each key that the single merge drops but that is still present after the chain, along with the operand index where the single merge drops it and the key's value in the chain's result."
+        },
+        {
+          "name": "equality_mask",
+          "signature": "def equality_mask(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, list[bool]] | str",
+          "returns": "dict mapping data-variable name (str) to a list of plain Python bool, with variables in the order of the comparison result's data variables and values along the aligned 'x' index; or the string 'ValueError' if the comparison raises any ValueError (including subclasses)",
+          "behavior": "Builds two Datasets whose variables lie on dim 'x' with the given x coordinates, then evaluates lhs == rhs with the global arithmetic join set to join. Alignment, which variables survive, and how variables found in only one operand are compared all follow the package's own Dataset arithmetic."
+        }
+      ],
+      "requirement": "Users chaining Dataset arithmetic (a + b + c) are confused when an attribute that was dropped as a conflict turns up again in the final result. Add a module that predicts the attributes a left-to-right chain of Dataset additions actually ends up with, lists which conflicting keys come back in the chain even though a single merge of all operands would drop them for good, and shows the element-wise result of comparing two Datasets with `==` under a given arithmetic join. Every answer has to match what xarray's arithmetic really does.\n\nCreate the file `xarray/core/attr_propagation.py`, importable as `xarray.core.attr_propagation`, with these functions:\n\n- `def chained_attrs(attrs_seq: list[dict]) -> dict`\n  Behavior: Builds one Dataset per attrs dict, each holding a float variable 'v' on dim 'x', adds them pairwise from left to right with default options, and returns the resulting Dataset attrs. Conflicts and value equivalence follow the package's own binary-operation attribute handling. A single operand returns a copy of its attrs.\n  Returns: dict of the attrs on the final Dataset, with keys in the insertion order the package's arithmetic produces; {} for an empty sequence\n\n- `def resurfaced_attrs(attrs_seq: list[dict]) -> list[tuple[str, int, object]]`\n  Behavior: Compares a single drop-conflicts merge of the whole sequence, using the package's existing per-operand conflict report, with the pairwise left-to-right Dataset addition chain. Reports each key that the single merge drops but that is still present after the chain, along with the operand index where the single merge drops it and the key's value in the chain's result.\n  Returns: list of (key: str, drop_index: int, final_value) tuples, in the order the package's existing conflict report lists dropped keys; [] when nothing resurfaces or there are fewer than two operands\n\n- `def equality_mask(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, list[bool]] | str`\n  Behavior: Builds two Datasets whose variables lie on dim 'x' with the given x coordinates, then evaluates lhs == rhs with the global arithmetic join set to join. Alignment, which variables survive, and how variables found in only one operand are compared all follow the package's own Dataset arithmetic.\n  Returns: dict mapping data-variable name (str) to a list of plain Python bool, with variables in the order of the comparison result's data variables and values along the aligned 'x' index; or the string 'ValueError' if the comparison raises any ValueError (including subclasses)",
+      "targets": [
+        {
+          "name": "xarray.core.arithmetic_attrs.conflicting_attrs",
+          "kind": "self",
+          "callees": [
+            "xarray.structure.merge.merge_attrs"
+          ]
+        },
+        {
+          "name": "xarray.core.dataset.Dataset.__eq__",
+          "kind": "repo",
+          "callees": [
+            "xarray.core._typed_ops.DatasetOpsMixin.__eq__"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/arithmetic_attrs.py",
+          "start": 1,
+          "end": 20,
+          "why": "conflicting_attrs re-merges the whole prefix each time, so a dropped key stays dropped and is reported once, at the index where it was first discarded. Ties are listed in the merge's key insertion order."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 600,
+          "end": 720,
+          "why": "merge_attrs 'drop_conflicts': dropped_keys exists only inside one call, so a later pairwise merge can bring a key back. The first value wins, a deleted key is re-appended at the end, and equivalent_attrs decides value equality (1 == 1.0, NaN equals NaN)."
+        },
+        {
+          "path": "xarray/core/utils.py",
+          "start": 220,
+          "end": 280,
+          "why": "equivalent() treats two nulls as equal via pd.isnull and compares with ==, so mixed int/float values and NaN attrs do not count as conflicts."
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7600,
+          "end": 7720,
+          "why": "_binary_op aligns using OPTIONS['arithmetic_join'], uses _get_keep_attrs(default=True), and merges only [self.attrs, other.attrs], so chained ops fold pairwise. _calculate_binary_op keeps lhs-only vars only for left/outer and rhs-only vars only for right/outer, compares each against NaN, and puts lhs order before rhs-only vars."
+        },
+        {
+          "path": "xarray/core/_typed_ops.py",
+          "start": 1,
+          "end": 120,
+          "why": "Dataset.__add__ and __eq__ both send the work to _binary_op (eq uses nputils.array_eq), so `==` aligns, joins and handles attrs the same way addition does."
+        },
+        {
+          "path": "xarray/core/options.py",
+          "start": 1,
+          "end": 200,
+          "why": "Lists the arithmetic_join values set_options accepts and shows how _get_keep_attrs resolves the 'default' setting to True for binary ops."
+        },
+        {
+          "path": "xarray/structure/alignment.py",
+          "start": 1,
+          "end": 200,
+          "why": "With join='exact', mismatched indexes raise AlignmentError, which is a ValueError subclass. inner, outer, left and right decide the aligned x index and where NaN fill goes."
+        }
+      ],
+      "calls": [
+        {
+          "code": "chained_attrs([]) == {}",
+          "expected": "True"
+        },
+        {
+          "code": "chained_attrs([{'k': 'v'}]) == {'k': 'v'}",
+          "expected": "True"
+        },
+        {
+          "code": "chained_attrs([{'units': 'm', 'src': 'a'}, {'units': 's', 'src': 'a'}, {'units': 's'}]) == {'src': 'a', 'units': 's'}",
+          "expected": "True"
+        },
+        {
+          "code": "list(chained_attrs([{'x': 1, 'y': 2}, {'y': 2, 'x': 5, 'z': 0}]).items()) == [('y', 2), ('z', 0)]",
+          "expected": "True"
+        },
+        {
+          "code": "chained_attrs([{'a': 1, 'b': 2}, {'a': 1.0, 'b': 3}, {'b': 2}]) == {'a': 1, 'b': 2}",
+          "expected": "True"
+        },
+        {
+          "code": "repr(chained_attrs([{'fill': float('nan')}, {'fill': float('nan')}])) == \"{'fill': nan}\"",
+          "expected": "True"
+        },
+        {
+          "code": "resurfaced_attrs([{'u': 'm'}, {'u': 's'}, {'u': 'm'}]) == [('u', 1, 'm')]",
+          "expected": "True"
+        },
+        {
+          "code": "resurfaced_attrs([{'a': 1, 'b': 2}, {'a': 1.0, 'b': 3}, {'b': 2}]) == [('b', 1, 2)]",
+          "expected": "True"
+        },
+        {
+          "code": "resurfaced_attrs([{'p': 1, 'q': 1}, {'p': 2, 'q': 2}, {'q': 3}]) == [('q', 1, 3)]",
+          "expected": "True"
+        },
+        {
+          "code": "equality_mask({'a': [1.0, 2.0, 3.0], 'b': [0.0, 0.0, 0.0]}, {'a': [2.0, 3.0, 9.0], 'c': [1.0, 1.0, 1.0]}, [0, 1, 2], [1, 2, 3], 'inner') == {'a': [True, True]}",
+          "expected": "True"
+        },
+        {
+          "code": "equality_mask({'a': [1.0, 2.0, 3.0], 'b': [0.0, 0.0, 0.0]}, {'a': [2.0, 3.0, 9.0], 'c': [1.0, 1.0, 1.0]}, [0, 1, 2], [1, 2, 3], 'outer') == {'a': [False, True, True, False], 'b': [False, False, False, False], 'c': [False, False, False, False]}",
+          "expected": "True"
+        },
+        {
+          "code": "equality_mask({'a': [1.0, 2.0, 3.0], 'b': [0.0, 0.0, 0.0]}, {'a': [2.0, 3.0, 9.0], 'c': [1.0, 1.0, 1.0]}, [0, 1, 2], [1, 2, 3], 'right') == {'a': [True, True, False], 'c': [False, False, False]}",
+          "expected": "True"
+        },
+        {
+          "code": "equality_mask({'a': [1.0, 2.0, 3.0]}, {'a': [2.0, 3.0, 9.0]}, [0, 1, 2], [1, 2, 3], 'exact') == 'ValueError'",
+          "expected": "True"
+        },
+        {
+          "code": "equality_mask({'a': [1.0, 2.0]}, {'a': [1.0, 5.0]}, [0, 1], [0, 1], 'exact') == {'a': [True, False]}",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.core.arithmetic_attrs.conflicting_attrs",
+        "xarray.structure.merge.merge_attrs",
+        "xarray.core.dataset.Dataset._binary_op",
+        "xarray.core.dataset.Dataset._calculate_binary_op",
+        "xarray.core.dataset.Dataset._inplace_binary_op",
+        "xarray.core.dataset.Dataset.__eq__"
+      ],
+      "reference": "import operator\n\nimport xarray as xr\nfrom xarray.core.arithmetic_attrs import conflicting_attrs\n\n\ndef chained_attrs(attrs_seq):\n    attrs_seq = [dict(a) for a in attrs_seq]\n    if not attrs_seq:\n        return {}\n    datasets = [xr.Dataset({\"v\": (\"x\", [1.0])}, attrs=a) for a in attrs_seq]\n    result = datasets[0]\n    for ds in datasets[1:]:\n        result = result._binary_op(ds, operator.add)\n    return dict(result.attrs)\n\n\ndef resurfaced_attrs(attrs_seq):\n    attrs_seq = [dict(a) for a in attrs_seq]\n    if len(attrs_seq) < 2:\n        return []\n    datasets = [xr.Dataset({\"v\": (\"x\", [1.0])}, attrs=a) for a in attrs_seq]\n    result = datasets[0]\n    for ds in datasets[1:]:\n        result = result._binary_op(ds, operator.add)\n    final = dict(result.attrs)\n    out = []\n    for key, index in conflicting_attrs(attrs_seq):\n        if key in final:\n            out.append((key, index, final[key]))\n    return out\n\n\ndef equality_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=\"inner\"):\n    lhs = xr.Dataset(\n        {name: (\"x\", [float(v) for v in vals]) for name, vals in lhs_vars.items()},\n        coords={\"x\": list(lhs_x)},\n    )\n    rhs = xr.Dataset(\n        {name: (\"x\", [float(v) for v in vals]) for name, vals in rhs_vars.items()},\n        coords={\"x\": list(rhs_x)},\n    )\n    try:\n        with xr.set_options(arithmetic_join=join):\n            result = lhs.__eq__(rhs)\n    except ValueError:\n        return \"ValueError\"\n    return {\n        name: [bool(v) for v in var.values.tolist()]\n        for name, var in result.data_vars.items()\n    }\n"
+    },
+    {
+      "index": 3,
+      "module": "xarray.core.comparison_masks",
+      "path": "xarray/core/comparison_masks.py",
+      "goal": "Users comparing two Datasets with == and != under different arithmetic joins can't tell why some positions come out unequal, or why some variables vanish from the result. Add a diagnostics module that returns the element-wise != mask along with the aligned x labels, sums up per variable how the == and != masks relate, and lists every unequal position with a label saying whether it is unequal because a value is missing (alignment or a variable found in only one operand) or because the values really differ. Every answer must match what xarray's Dataset comparison actually does.",
+      "functions": [
+        {
+          "name": "inequality_mask",
+          "signature": "def inequality_mask(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> tuple[list[int], dict[str, list[bool]]] | str",
+          "returns": "tuple (aligned 'x' labels as list[int] in the result's index order, dict mapping data-variable name (str) to list[bool]); dict keys in the comparison result's data-variable order; or the string 'ValueError' if building or comparing raises any ValueError",
+          "behavior": "Builds two Datasets of float variables on dim 'x' with the given x coordinates, the same way the package's existing equality-mask diagnostic does. It then evaluates lhs != rhs with the global arithmetic join set to join. Alignment, which variables survive, and how one-sided variables are compared all follow the package's Dataset arithmetic."
+        },
+        {
+          "name": "mask_complement_summary",
+          "signature": "def mask_complement_summary(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, tuple[int, int, bool]] | str",
+          "returns": "dict mapping variable name (str) to tuple (count of True in the == mask: int, count of True in the != mask: int, every position True in exactly one mask: bool); keys in the == result's variable order, then any names only in the != result; or 'ValueError'",
+          "behavior": "Gets the == mask from the package's existing equality-mask diagnostic and the != mask from inequality_mask, then summarises each variable. A variable missing from one of the two results, or with a different length, gets 0 for the missing count and False for the flag. Either side returning 'ValueError' gives 'ValueError'."
+        },
+        {
+          "name": "mismatch_positions",
+          "signature": "def mismatch_positions(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> list[tuple[str, int, str]] | str",
+          "returns": "list of (variable name: str, x label: int, reason: str) tuples, with variables in the != result's variable order and then labels in aligned 'x' order; reason is 'missing' or 'differs'; or 'ValueError'",
+          "behavior": "For each True in the != mask from inequality_mask, reports the position. The reason is 'missing' when the variable is absent from either input mapping or the label is absent from either input's x list, and 'differs' otherwise (explicit NaN inputs count as 'differs')."
+        }
+      ],
+      "requirement": "Users comparing two Datasets with == and != under different arithmetic joins can't tell why some positions come out unequal, or why some variables vanish from the result. Add a diagnostics module that returns the element-wise != mask along with the aligned x labels, sums up per variable how the == and != masks relate, and lists every unequal position with a label saying whether it is unequal because a value is missing (alignment or a variable found in only one operand) or because the values really differ. Every answer must match what xarray's Dataset comparison actually does.\n\nCreate the file `xarray/core/comparison_masks.py`, importable as `xarray.core.comparison_masks`, with these functions:\n\n- `def inequality_mask(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> tuple[list[int], dict[str, list[bool]]] | str`\n  Behavior: Builds two Datasets of float variables on dim 'x' with the given x coordinates, the same way the package's existing equality-mask diagnostic does. It then evaluates lhs != rhs with the global arithmetic join set to join. Alignment, which variables survive, and how one-sided variables are compared all follow the package's Dataset arithmetic.\n  Returns: tuple (aligned 'x' labels as list[int] in the result's index order, dict mapping data-variable name (str) to list[bool]); dict keys in the comparison result's data-variable order; or the string 'ValueError' if building or comparing raises any ValueError\n\n- `def mask_complement_summary(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, tuple[int, int, bool]] | str`\n  Behavior: Gets the == mask from the package's existing equality-mask diagnostic and the != mask from inequality_mask, then summarises each variable. A variable missing from one of the two results, or with a different length, gets 0 for the missing count and False for the flag. Either side returning 'ValueError' gives 'ValueError'.\n  Returns: dict mapping variable name (str) to tuple (count of True in the == mask: int, count of True in the != mask: int, every position True in exactly one mask: bool); keys in the == result's variable order, then any names only in the != result; or 'ValueError'\n\n- `def mismatch_positions(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> list[tuple[str, int, str]] | str`\n  Behavior: For each True in the != mask from inequality_mask, reports the position. The reason is 'missing' when the variable is absent from either input mapping or the label is absent from either input's x list, and 'differs' otherwise (explicit NaN inputs count as 'differs').\n  Returns: list of (variable name: str, x label: int, reason: str) tuples, with variables in the != result's variable order and then labels in aligned 'x' order; reason is 'missing' or 'differs'; or 'ValueError'",
+      "targets": [
+        {
+          "name": "xarray.core._typed_ops.DatasetOpsMixin.__ne__",
+          "kind": "repo",
+          "callees": [
+            "xarray.core._typed_ops.DatasetOpsMixin._binary_op"
+          ]
+        },
+        {
+          "name": "xarray.core.attr_propagation.equality_mask",
+          "kind": "self",
+          "callees": [
+            "xarray.core.dataset.Dataset",
+            "xarray.core.dataset.Dataset.__eq__",
+            "xarray.core.options.set_options"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/attr_propagation.py",
+          "start": 1,
+          "end": 60,
+          "why": "equality_mask: how operands are built (float-cast values, int 'x' coords), the ValueError-to-string convention, and the result's data-variable iteration order that the != side has to match"
+        },
+        {
+          "path": "xarray/core/_typed_ops.py",
+          "start": 1,
+          "end": 450,
+          "why": "DatasetOpsMixin.__eq__/__ne__ send to self._binary_op with nputils.array_eq/array_ne. DataTreeOpsMixin.__add__ shows the same dispatch pattern. The mixin's _binary_op is only an abstract stub, so the real logic is in Dataset"
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7550,
+          "end": 7720,
+          "why": "Dataset._binary_op aligns with OPTIONS['arithmetic_join'], and _calculate_binary_op.apply_over_both handles the rest. Shared variables are compared directly; lhs-only variables are kept only for left/outer and compared with np.nan; rhs-only variables are kept only for right/outer, compared with NaN, and appended after the lhs variables. Coords merge first, so the data_vars order is the dest_vars insertion order"
+        },
+        {
+          "path": "xarray/core/nputils.py",
+          "start": 1,
+          "end": 140,
+          "why": "array_eq/array_ne: element-wise comparison semantics, where NaN == x is False and NaN != x is True. Because of this, alignment-filled and one-sided positions always show up as unequal"
+        },
+        {
+          "path": "xarray/structure/alignment.py",
+          "start": 1,
+          "end": 800,
+          "why": "Aligner/align: inner uses intersection, outer uses union (sorted), left/right reindex onto one operand's index with NaN fill, and exact raises an AlignmentError (a ValueError subclass) on index mismatch. Identical indexes skip reindexing"
+        },
+        {
+          "path": "xarray/core/options.py",
+          "start": 1,
+          "end": 200,
+          "why": "_JOIN_OPTIONS validator for arithmetic_join: unsupported join names raise ValueError inside set_options, which counts as the 'ValueError' outcome"
+        }
+      ],
+      "calls": [
+        {
+          "code": "inequality_mask({'a': [1, 2, 3]}, {'a': [2, 5, 3]}, [0, 1, 2], [1, 2, 3])  # ([1, 2], {'a': [False, True]})",
+          "expected": "([1, 2], {'a': [False, True]})"
+        },
+        {
+          "code": "inequality_mask({'a': [1, 2, 3]}, {'a': [2, 5, 3]}, [0, 1, 2], [1, 2, 3], join='outer')  # ([0, 1, 2, 3], {'a': [True, False, True, True]})",
+          "expected": "([0, 1, 2, 3], {'a': [True, False, True, True]})"
+        },
+        {
+          "code": "inequality_mask({'a': [1, 2], 'b': [3, 4]}, {'c': [1, 2], 'a': [1, 0]}, [0, 1], [0, 1], join='outer')  # ([0, 1], {'a': [False, True], 'b': [True, True], 'c': [True, True]})",
+          "expected": "([0, 1], {'a': [False, True], 'b': [True, True], 'c': [True, True]})"
+        },
+        {
+          "code": "inequality_mask({'a': [1, 2], 'b': [3, 4]}, {'c': [1, 2], 'a': [1, 0]}, [0, 1], [0, 1], join='right')  # ([0, 1], {'a': [False, True], 'c': [True, True]})",
+          "expected": "([0, 1], {'a': [False, True], 'c': [True, True]})"
+        },
+        {
+          "code": "inequality_mask({'a': [1.0]}, {'a': [1.0]}, [0], [1], join='exact')  # 'ValueError'",
+          "expected": "'ValueError'"
+        },
+        {
+          "code": "inequality_mask({'a': [1.0]}, {'a': [1.0]}, [0], [1])  # ([], {'a': []})",
+          "expected": "([], {'a': []})"
+        },
+        {
+          "code": "mask_complement_summary({'a': [1, 2, 3]}, {'a': [2, 5, 3]}, [0, 1, 2], [1, 2, 3], join='outer')  # {'a': (1, 3, True)}",
+          "expected": "{'a': (1, 3, True)}"
+        },
+        {
+          "code": "mask_complement_summary({'a': [1, 2], 'b': [3, 4]}, {'c': [1, 2], 'a': [1, 0]}, [0, 1], [0, 1], join='left')  # {'a': (1, 1, True), 'b': (0, 2, True)}",
+          "expected": "{'a': (1, 1, True), 'b': (0, 2, True)}"
+        },
+        {
+          "code": "mask_complement_summary({'a': [float('nan'), 2.0]}, {'a': [float('nan'), 2.0]}, [0, 1], [0, 1])  # {'a': (1, 1, True)}",
+          "expected": "{'a': (1, 1, True)}"
+        },
+        {
+          "code": "mask_complement_summary({'a': [1.0]}, {'a': [1.0]}, [0], [1], join='exact')  # 'ValueError'",
+          "expected": "'ValueError'"
+        },
+        {
+          "code": "mismatch_positions({'a': [1, 2, 3]}, {'a': [2, 5, 3]}, [0, 1, 2], [1, 2, 3], join='outer')  # [('a', 0, 'missing'), ('a', 2, 'differs'), ('a', 3, 'missing')]",
+          "expected": "[('a', 0, 'missing'), ('a', 2, 'differs'), ('a', 3, 'missing')]"
+        },
+        {
+          "code": "mismatch_positions({'a': [1, 2], 'b': [3, 4]}, {'c': [1, 2], 'a': [1, 0]}, [0, 1], [0, 1], join='outer')  # [('a', 1, 'differs'), ('b', 0, 'missing'), ('b', 1, 'missing'), ('c', 0, 'missing'), ('c', 1, 'missing')]",
+          "expected": "[('a', 1, 'differs'), ('b', 0, 'missing'), ('b', 1, 'missing'), ('c', 0, 'missing'), ('c', 1, 'missing')]"
+        },
+        {
+          "code": "mismatch_positions({'a': [float('nan'), 1.0]}, {'a': [float('nan'), 1.0]}, [0, 1], [0, 1])  # [('a', 0, 'differs')]",
+          "expected": "[('a', 0, 'differs')]"
+        },
+        {
+          "code": "mismatch_positions({'a': [1.0, 2.0]}, {'b': [1.0, 2.0]}, [0, 1], [0, 1])  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "xarray.core.attr_propagation.equality_mask",
+        "xarray.core.dataset.Dataset.__eq__",
+        "xarray.core._typed_ops.DatasetOpsMixin.__eq__",
+        "xarray.core._typed_ops.DatasetOpsMixin._binary_op",
+        "xarray.core._typed_ops.DatasetOpsMixin.__ne__",
+        "xarray.core._typed_ops.DataTreeOpsMixin.__add__"
+      ],
+      "reference": "import xarray as xr\nfrom xarray.core._typed_ops import DatasetOpsMixin\nfrom xarray.core.attr_propagation import equality_mask\n\n\ndef inequality_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=\"inner\"):\n    try:\n        lhs = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in lhs_vars.items()},\n            coords={\"x\": list(lhs_x)},\n        )\n        rhs = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in rhs_vars.items()},\n            coords={\"x\": list(rhs_x)},\n        )\n        with xr.set_options(arithmetic_join=join):\n            result = DatasetOpsMixin.__ne__(lhs, rhs)\n    except ValueError:\n        return \"ValueError\"\n    labels = [int(v) for v in result[\"x\"].values.tolist()]\n    masks = {\n        name: [bool(v) for v in var.values.tolist()]\n        for name, var in result.data_vars.items()\n    }\n    return (labels, masks)\n\n\ndef mask_complement_summary(lhs_vars, rhs_vars, lhs_x, rhs_x, join=\"inner\"):\n    eq = equality_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=join)\n    ne = inequality_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=join)\n    if isinstance(eq, str) or isinstance(ne, str):\n        return \"ValueError\"\n    _, ne_masks = ne\n    summary = {}\n    for name, eq_vals in eq.items():\n        ne_vals = ne_masks.get(name)\n        if ne_vals is None or len(ne_vals) != len(eq_vals):\n            summary[name] = (int(sum(eq_vals)), 0, False)\n            continue\n        complementary = all(a != b for a, b in zip(eq_vals, ne_vals))\n        summary[name] = (int(sum(eq_vals)), int(sum(ne_vals)), complementary)\n    for name, ne_vals in ne_masks.items():\n        if name not in summary:\n            summary[name] = (0, int(sum(ne_vals)), False)\n    return summary\n\n\ndef mismatch_positions(lhs_vars, rhs_vars, lhs_x, rhs_x, join=\"inner\"):\n    ne = inequality_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=join)\n    if isinstance(ne, str):\n        return ne\n    labels, masks = ne\n    lhs_labels = set(lhs_x)\n    rhs_labels = set(rhs_x)\n    out = []\n    for name, flags in masks.items():\n        in_both = name in lhs_vars and name in rhs_vars\n        for label, flag in zip(labels, flags):\n            if not flag:\n                continue\n            if in_both and label in lhs_labels and label in rhs_labels:\n                reason = \"differs\"\n            else:\n                reason = \"missing\"\n            out.append((name, label, reason))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "xarray.core.comparison_nan_audit",
+      "path": "xarray/core/comparison_nan_audit.py",
+      "goal": "When two Datasets are compared with != under a given arithmetic join, users can't tell which unequal positions come from a missing value (NaN from the data, alignment fill, or a variable found in only one operand) and which come from values that really differ. Add a module that splits the != mask into NaN-driven and value-driven labels, lists where a tolerance-based inequality (|lhs - rhs| > tol) computed through the Dataset binary-operation machinery disagrees with the built-in != mask, and reports for every aligned position which operand is missing. All answers must match what xarray's Dataset arithmetic actually does.",
+      "functions": [
+        {
+          "name": "nan_split_mask",
+          "signature": "def nan_split_mask(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, tuple[list[int], list[int]]] | str",
+          "returns": "dict mapping data-variable name (str) to tuple (nan_driven_labels: list[int], value_driven_labels: list[int]); keys in the != result's data-variable order, labels in aligned 'x' order; or the string 'ValueError'",
+          "behavior": "Takes the != mask from the package's existing inequality-mask diagnostic. Each True position is NaN-driven if either aligned operand value at that position is NaN, and value-driven otherwise. Which variables survive, and what a one-sided variable is compared against, follow the package's Dataset arithmetic. Returns 'ValueError' when the diagnostic does."
+        },
+        {
+          "name": "tolerance_disagreements",
+          "signature": "def tolerance_disagreements(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], tol: float = 0.0, join: str = 'inner') -> list[tuple[str, int, bool, bool]] | str",
+          "returns": "list of (variable name: str, x label: int, ne_flag: bool, tol_flag: bool) tuples where the two flags differ; variables in the != result's order, then labels in aligned 'x' order; [] when they agree everywhere; or 'ValueError'",
+          "behavior": "Evaluates the predicate abs(lhs - rhs) > tol through the Dataset's own binary-operation path under the given join. Compares it with the != mask from the package's inequality-mask diagnostic and reports every position where they differ. Operand alignment and one-sided-variable handling are whatever that path does."
+        },
+        {
+          "name": "missing_sides",
+          "signature": "def missing_sides(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, list[str]] | str",
+          "returns": "dict mapping data-variable name (str) to list[str] of codes ('both', 'lhs', 'rhs' or 'none' = which operand is NaN at that position); keys in the order the Dataset binary operation emits variables, codes in aligned 'x' order; or 'ValueError'",
+          "behavior": "Builds the two Datasets (float variables on dim 'x') and, with one pass of the Dataset binary operation under the given join, finds which aligned operand is NaN at each position. A variable missing from an operand counts as NaN on that side. Which variables appear follows the package's arithmetic. Building or aligning ValueErrors give 'ValueError'."
+        }
+      ],
+      "requirement": "When two Datasets are compared with != under a given arithmetic join, users can't tell which unequal positions come from a missing value (NaN from the data, alignment fill, or a variable found in only one operand) and which come from values that really differ. Add a module that splits the != mask into NaN-driven and value-driven labels, lists where a tolerance-based inequality (|lhs - rhs| > tol) computed through the Dataset binary-operation machinery disagrees with the built-in != mask, and reports for every aligned position which operand is missing. All answers must match what xarray's Dataset arithmetic actually does.\n\nCreate the file `xarray/core/comparison_nan_audit.py`, importable as `xarray.core.comparison_nan_audit`, with these functions:\n\n- `def nan_split_mask(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, tuple[list[int], list[int]]] | str`\n  Behavior: Takes the != mask from the package's existing inequality-mask diagnostic. Each True position is NaN-driven if either aligned operand value at that position is NaN, and value-driven otherwise. Which variables survive, and what a one-sided variable is compared against, follow the package's Dataset arithmetic. Returns 'ValueError' when the diagnostic does.\n  Returns: dict mapping data-variable name (str) to tuple (nan_driven_labels: list[int], value_driven_labels: list[int]); keys in the != result's data-variable order, labels in aligned 'x' order; or the string 'ValueError'\n\n- `def tolerance_disagreements(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], tol: float = 0.0, join: str = 'inner') -> list[tuple[str, int, bool, bool]] | str`\n  Behavior: Evaluates the predicate abs(lhs - rhs) > tol through the Dataset's own binary-operation path under the given join. Compares it with the != mask from the package's inequality-mask diagnostic and reports every position where they differ. Operand alignment and one-sided-variable handling are whatever that path does.\n  Returns: list of (variable name: str, x label: int, ne_flag: bool, tol_flag: bool) tuples where the two flags differ; variables in the != result's order, then labels in aligned 'x' order; [] when they agree everywhere; or 'ValueError'\n\n- `def missing_sides(lhs_vars: dict[str, list[float]], rhs_vars: dict[str, list[float]], lhs_x: list[int], rhs_x: list[int], join: str = 'inner') -> dict[str, list[str]] | str`\n  Behavior: Builds the two Datasets (float variables on dim 'x') and, with one pass of the Dataset binary operation under the given join, finds which aligned operand is NaN at each position. A variable missing from an operand counts as NaN on that side. Which variables appear follows the package's arithmetic. Building or aligning ValueErrors give 'ValueError'.\n  Returns: dict mapping data-variable name (str) to list[str] of codes ('both', 'lhs', 'rhs' or 'none' = which operand is NaN at that position); keys in the order the Dataset binary operation emits variables, codes in aligned 'x' order; or 'ValueError'",
+      "targets": [
+        {
+          "name": "xarray.core._typed_ops.DatasetOpsMixin.__eq__",
+          "kind": "repo",
+          "callees": [
+            "xarray.core._typed_ops.DatasetOpsMixin._binary_op"
+          ]
+        },
+        {
+          "name": "xarray.core.comparison_masks.inequality_mask",
+          "kind": "self",
+          "callees": [
+            "xarray.core._typed_ops.DatasetOpsMixin.__ne__",
+            "xarray.core.dataset.Dataset",
+            "xarray.core.options.set_options"
+          ]
+        },
+        {
+          "name": "xarray.core.dataset.Dataset._binary_op",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.dataset.Dataset._calculate_binary_op",
+            "xarray.core.options._get_keep_attrs",
+            "xarray.structure.alignment.align",
+            "xarray.structure.merge.merge_attrs"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/comparison_masks.py",
+          "start": 1,
+          "end": 26,
+          "why": "inequality_mask: casts inputs to float, catches ValueError (including AlignmentError) as the string 'ValueError', and returns the aligned x labels plus masks in the result's data-variable order"
+        },
+        {
+          "path": "xarray/core/_typed_ops.py",
+          "start": 180,
+          "end": 420,
+          "why": "DatasetOpsMixin.__eq__/__ne__ send to _binary_op with nputils.array_eq/array_ne instead of operator.eq/ne; the mixin _binary_op is only an abstract stub, so the real behaviour lives in Dataset"
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7580,
+          "end": 7700,
+          "why": "Dataset._binary_op reads OPTIONS['arithmetic_join'], aligns both operands with that join, and wraps f as f(y, x) when reflexive=True"
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7700,
+          "end": 7780,
+          "why": "_calculate_binary_op.apply_over_both: lhs variables come first, then rhs-only ones. One-sided variables are kept only for left/right/outer joins and are evaluated as f(own_values, np.nan), with the variable's own side first even for rhs-only variables, so a predicate must still return a Variable when its second argument is a plain NaN scalar"
+        },
+        {
+          "path": "xarray/core/nputils.py",
+          "start": 100,
+          "end": 150,
+          "why": "array_eq/array_ne use NaN-unequal numpy semantics (nan != nan is True) and suppress elementwise-comparison warnings"
+        },
+        {
+          "path": "xarray/structure/alignment.py",
+          "start": 850,
+          "end": 960,
+          "why": "align(): 'exact' raises an AlignmentError (a ValueError subclass) when indexes differ; outer/left/right reindex with NaN fill, which is the source of alignment-driven NaN positions"
+        }
+      ],
+      "calls": [
+        {
+          "code": "nan_split_mask({'a': [1, 2, 3]}, {'a': [1, 5, float('nan')]}, [0, 1, 2], [0, 1, 2])  # {'a': ([2], [1])}",
+          "expected": "{'a': ([2], [1])}"
+        },
+        {
+          "code": "nan_split_mask({'a': [1, 2], 'b': [4, 4]}, {'a': [1, 3], 'c': [7, 7]}, [0, 1], [1, 2], join='outer')  # {'a': ([0, 2], [1]), 'b': ([0, 1, 2], []), 'c': ([0, 1, 2], [])}",
+          "expected": "{'a': ([0, 2], [1]), 'b': ([0, 1, 2], []), 'c': ([0, 1, 2], [])}"
+        },
+        {
+          "code": "nan_split_mask({'a': [1, 2]}, {'a': [1, 2]}, [0, 1], [0, 2], join='exact')  # 'ValueError'",
+          "expected": "'ValueError'"
+        },
+        {
+          "code": "nan_split_mask({'a': [1, 2], 'b': [1, 1]}, {'a': [2, 2]}, [0, 1], [0, 1])  # {'a': ([], [0])}",
+          "expected": "{'a': ([], [0])}"
+        },
+        {
+          "code": "nan_split_mask({'a': [1, 2]}, {'b': [1, 2]}, [0, 1], [0, 1], join='left')  # {'a': ([0, 1], [])}",
+          "expected": "{'a': ([0, 1], [])}"
+        },
+        {
+          "code": "tolerance_disagreements({'a': [1.0, 2.0, 3.0]}, {'a': [1.05, 2.5, float('nan')]}, [0, 1, 2], [0, 1, 2], tol=0.1)  # [('a', 0, True, False), ('a', 2, True, False)]",
+          "expected": "[('a', 0, True, False), ('a', 2, True, False)]"
+        },
+        {
+          "code": "tolerance_disagreements({'a': [1, 2]}, {'b': [1, 2]}, [0, 1], [0, 1], join='outer')  # [('a', 0, True, False), ('a', 1, True, False), ('b', 0, True, False), ('b', 1, True, False)]",
+          "expected": "[('a', 0, True, False), ('a', 1, True, False), ('b', 0, True, False), ('b', 1, True, False)]"
+        },
+        {
+          "code": "tolerance_disagreements({'a': [1, 1]}, {'a': [1, 2]}, [0, 1], [0, 1], tol=-1.0)  # [('a', 0, False, True)]",
+          "expected": "[('a', 0, False, True)]"
+        },
+        {
+          "code": "tolerance_disagreements({'a': [1, 2]}, {'a': [1]}, [0, 1], [0, 1])  # 'ValueError'",
+          "expected": "'ValueError'"
+        },
+        {
+          "code": "missing_sides({'a': [float('nan'), 1, 2]}, {'a': [float('nan'), float('nan'), 2]}, [0, 1, 2], [0, 1, 2])  # {'a': ['both', 'rhs', 'none']}",
+          "expected": "{'a': ['both', 'rhs', 'none']}"
+        },
+        {
+          "code": "missing_sides({'a': [1, 2], 'b': [5, float('nan')]}, {'a': [3, 4], 'c': [6, 7]}, [0, 1], [1, 2], join='outer')  # {'a': ['rhs', 'none', 'lhs'], 'b': ['rhs', 'both', 'both'], 'c': ['both', 'lhs', 'lhs']}",
+          "expected": "{'a': ['rhs', 'none', 'lhs'], 'b': ['rhs', 'both', 'both'], 'c': ['both', 'lhs', 'lhs']}"
+        },
+        {
+          "code": "missing_sides({'a': [1, 2], 'b': [3, 4]}, {'a': [5, 6], 'c': [7, 8]}, [0, 1], [1, 2], join='right')  # {'a': ['none', 'lhs'], 'c': ['lhs', 'lhs']}",
+          "expected": "{'a': ['none', 'lhs'], 'c': ['lhs', 'lhs']}"
+        },
+        {
+          "code": "missing_sides({'a': [1], 'b': [2]}, {'c': [3]}, [0], [0], join='exact')  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "missing_sides({'a': [1, 2]}, {'a': [1, 2, 3]}, [0, 1], [0, 1])  # 'ValueError'",
+          "expected": "'ValueError'"
+        }
+      ],
+      "evidence": [
+        "xarray.core.comparison_masks.inequality_mask",
+        "xarray.core._typed_ops.DatasetOpsMixin.__ne__",
+        "xarray.core._typed_ops.DatasetOpsMixin._binary_op",
+        "xarray.core._typed_ops.DatasetOpsMixin.__eq__",
+        "xarray.core._typed_ops.DataTreeOpsMixin.__sub__"
+      ],
+      "reference": "import xarray as xr\nfrom xarray.core._typed_ops import DatasetOpsMixin\nfrom xarray.core.comparison_masks import inequality_mask\n\n\ndef nan_split_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=\"inner\"):\n    ne = inequality_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=join)\n    if isinstance(ne, str):\n        return ne\n    labels, masks = ne\n    lhs = xr.Dataset(\n        {name: (\"x\", [float(v) for v in vals]) for name, vals in lhs_vars.items()},\n        coords={\"x\": list(lhs_x)},\n    )\n    rhs = xr.Dataset(\n        {name: (\"x\", [float(v) for v in vals]) for name, vals in rhs_vars.items()},\n        coords={\"x\": list(rhs_x)},\n    )\n    with xr.set_options(arithmetic_join=join):\n        nan_ds = lhs._binary_op(rhs, lambda a, b: (a != a) | (b != b))\n    out = {}\n    for name, flags in masks.items():\n        nan_flags = [bool(v) for v in nan_ds[name].values.tolist()]\n        nan_labels = []\n        value_labels = []\n        for label, flag, is_nan in zip(labels, flags, nan_flags):\n            if not flag:\n                continue\n            if is_nan:\n                nan_labels.append(label)\n            else:\n                value_labels.append(label)\n        out[name] = (nan_labels, value_labels)\n    return out\n\n\ndef tolerance_disagreements(lhs_vars, rhs_vars, lhs_x, rhs_x, tol=0.0, join=\"inner\"):\n    ne = inequality_mask(lhs_vars, rhs_vars, lhs_x, rhs_x, join=join)\n    if isinstance(ne, str):\n        return ne\n    labels, masks = ne\n    lhs = xr.Dataset(\n        {name: (\"x\", [float(v) for v in vals]) for name, vals in lhs_vars.items()},\n        coords={\"x\": list(lhs_x)},\n    )\n    rhs = xr.Dataset(\n        {name: (\"x\", [float(v) for v in vals]) for name, vals in rhs_vars.items()},\n        coords={\"x\": list(rhs_x)},\n    )\n    threshold = float(tol)\n    with xr.set_options(arithmetic_join=join):\n        tol_ds = lhs._binary_op(rhs, lambda a, b: abs(a - b) > threshold)\n        eq_ds = DatasetOpsMixin.__eq__(lhs, rhs)\n    out = []\n    for name, flags in masks.items():\n        if name not in tol_ds.data_vars or name not in eq_ds.data_vars:\n            continue\n        tol_flags = [bool(v) for v in tol_ds[name].values.tolist()]\n        for label, ne_flag, tol_flag in zip(labels, flags, tol_flags):\n            if ne_flag != tol_flag:\n                out.append((name, label, bool(ne_flag), tol_flag))\n    return out\n\n\ndef missing_sides(lhs_vars, rhs_vars, lhs_x, rhs_x, join=\"inner\"):\n    try:\n        lhs = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in lhs_vars.items()},\n            coords={\"x\": list(lhs_x)},\n        )\n        rhs = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in rhs_vars.items()},\n            coords={\"x\": list(rhs_x)},\n        )\n        with xr.set_options(arithmetic_join=join):\n            coded = lhs._binary_op(rhs, lambda a, b: (a != a) * 1 + (b != b) * 2)\n    except ValueError:\n        return \"ValueError\"\n    names = {(False, False): \"none\", (True, False): \"lhs\", (False, True): \"rhs\", (True, True): \"both\"}\n    out = {}\n    for name, var in coded.data_vars.items():\n        # one-sided variables are evaluated as f(own_values, nan): the first\n        # operand is the variable's own side, even when it came from rhs\n        first_is_lhs = name in lhs_vars\n        codes = []\n        for code in var.values.tolist():\n            first_nan = bool(int(code) & 1)\n            second_nan = bool(int(code) & 2)\n            if first_is_lhs:\n                key = (first_nan, second_nan)\n            else:\n                key = (second_nan, first_nan)\n            codes.append(names[key])\n        out[name] = codes\n    return out\n"
+    },
+    {
+      "index": 5,
+      "module": "xarray.core.inplace_arithmetic_audit",
+      "path": "xarray/core/inplace_arithmetic_audit.py",
+      "goal": "Users are surprised that `target += other` on a Dataset gives different values and labels than `target + other` does. We want a diagnostics module that runs the in-place update the way xarray actually does it, reports which target positions become NaN only because the in-place path reindexed the other operand, and lists every label where the in-place result and the regular binary-operation result under a given join disagree. It should also classify the disagreements as NaN-driven or value-driven using the package's existing != NaN audit. Every answer must match what xarray's Dataset arithmetic really does.",
+      "functions": [
+        {
+          "name": "reindex_fill_labels",
+          "signature": "def reindex_fill_labels(target_vars: dict[str, list[float]], other_vars: dict[str, list[float]], target_x: list[int], other_x: list[int]) -> dict[str, list[int]] | str",
+          "returns": "dict mapping data-variable name (str) to list[int] of x labels, keys in the in-place result's data-variable order, labels in the target's x order; or the string 'ValueError' if building or the in-place update raises any ValueError",
+          "behavior": "Builds two Datasets of float variables on dim 'x' (same construction as the package's comparison diagnostics) and performs target += other through the Dataset's own in-place binary-operation path. Reports labels whose result is NaN while the target value there was not NaN and the label is absent from other_x. Which operand mismatches are rejected follows that path."
+        },
+        {
+          "name": "inplace_vs_binary",
+          "signature": "def inplace_vs_binary(target_vars: dict[str, list[float]], other_vars: dict[str, list[float]], target_x: list[int], other_x: list[int], join: str = 'inner') -> list[tuple[str, int, str]] | str",
+          "returns": "list of (variable name: str, x label: int, kind: str) tuples, kind in {'dropped', 'differs', 'extra'}; variables in the in-place result's order, for each first the target's labels in target x order then 'extra' labels in the regular result's x order; or 'ValueError'",
+          "behavior": "Computes the regular sum through the Dataset binary-operation path with the explicit join argument, and target += other through the in-place path. Per in-place label: 'dropped' if absent from the regular result, 'differs' if values differ (two NaNs count as equal). Labels only in the regular result are 'extra'. Any ValueError from either path gives 'ValueError'."
+        },
+        {
+          "name": "inplace_nan_split",
+          "signature": "def inplace_nan_split(target_vars: dict[str, list[float]], other_vars: dict[str, list[float]], target_x: list[int], other_x: list[int], join: str = 'inner') -> dict[str, tuple[list[int], list[int]]] | str",
+          "returns": "dict mapping data-variable name (str) to tuple (nan_driven_labels: list[int], value_driven_labels: list[int]) exactly as the package's existing NaN-split audit returns it; or the string 'ValueError'",
+          "behavior": "Computes the in-place sum (on target_x) and the regular sum under join (on its own aligned labels) as in inplace_vs_binary, then feeds their values and labels to the package's existing NaN-split != audit under the same join. Which positions count as unequal, and alignment, follow that audit. ValueErrors from either sum give 'ValueError'."
+        }
+      ],
+      "requirement": "Users are surprised that `target += other` on a Dataset gives different values and labels than `target + other` does. We want a diagnostics module that runs the in-place update the way xarray actually does it, reports which target positions become NaN only because the in-place path reindexed the other operand, and lists every label where the in-place result and the regular binary-operation result under a given join disagree. It should also classify the disagreements as NaN-driven or value-driven using the package's existing != NaN audit. Every answer must match what xarray's Dataset arithmetic really does.\n\nCreate the file `xarray/core/inplace_arithmetic_audit.py`, importable as `xarray.core.inplace_arithmetic_audit`, with these functions:\n\n- `def reindex_fill_labels(target_vars: dict[str, list[float]], other_vars: dict[str, list[float]], target_x: list[int], other_x: list[int]) -> dict[str, list[int]] | str`\n  Behavior: Builds two Datasets of float variables on dim 'x' (same construction as the package's comparison diagnostics) and performs target += other through the Dataset's own in-place binary-operation path. Reports labels whose result is NaN while the target value there was not NaN and the label is absent from other_x. Which operand mismatches are rejected follows that path.\n  Returns: dict mapping data-variable name (str) to list[int] of x labels, keys in the in-place result's data-variable order, labels in the target's x order; or the string 'ValueError' if building or the in-place update raises any ValueError\n\n- `def inplace_vs_binary(target_vars: dict[str, list[float]], other_vars: dict[str, list[float]], target_x: list[int], other_x: list[int], join: str = 'inner') -> list[tuple[str, int, str]] | str`\n  Behavior: Computes the regular sum through the Dataset binary-operation path with the explicit join argument, and target += other through the in-place path. Per in-place label: 'dropped' if absent from the regular result, 'differs' if values differ (two NaNs count as equal). Labels only in the regular result are 'extra'. Any ValueError from either path gives 'ValueError'.\n  Returns: list of (variable name: str, x label: int, kind: str) tuples, kind in {'dropped', 'differs', 'extra'}; variables in the in-place result's order, for each first the target's labels in target x order then 'extra' labels in the regular result's x order; or 'ValueError'\n\n- `def inplace_nan_split(target_vars: dict[str, list[float]], other_vars: dict[str, list[float]], target_x: list[int], other_x: list[int], join: str = 'inner') -> dict[str, tuple[list[int], list[int]]] | str`\n  Behavior: Computes the in-place sum (on target_x) and the regular sum under join (on its own aligned labels) as in inplace_vs_binary, then feeds their values and labels to the package's existing NaN-split != audit under the same join. Which positions count as unequal, and alignment, follow that audit. ValueErrors from either sum give 'ValueError'.\n  Returns: dict mapping data-variable name (str) to tuple (nan_driven_labels: list[int], value_driven_labels: list[int]) exactly as the package's existing NaN-split audit returns it; or the string 'ValueError'",
+      "targets": [
+        {
+          "name": "xarray.core.comparison_nan_audit.nan_split_mask",
+          "kind": "self",
+          "callees": [
+            "xarray.core.comparison_masks.inequality_mask",
+            "xarray.core.dataset.Dataset",
+            "xarray.core.dataset.Dataset._binary_op",
+            "xarray.core.options.set_options"
+          ]
+        },
+        {
+          "name": "xarray.core.dataset.Dataset._binary_op",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.dataset.Dataset._calculate_binary_op",
+            "xarray.core.options._get_keep_attrs",
+            "xarray.structure.alignment.align",
+            "xarray.structure.merge.merge_attrs"
+          ]
+        },
+        {
+          "name": "xarray.core.dataset.Dataset._inplace_binary_op",
+          "kind": "repo",
+          "callees": [
+            "xarray.computation.ops.inplace_to_noninplace_op",
+            "xarray.core.dataset.Dataset._calculate_binary_op",
+            "xarray.core.dataset.Dataset._replace_with_new_dims"
+          ]
+        },
+        {
+          "name": "xarray.core.dataset.Dataset.copy",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.dataset.Dataset._copy"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7490,
+          "end": 7520,
+          "why": "Dataset._binary_op: an explicit join argument overrides OPTIONS['arithmetic_join'], so values like 'override' reach align without going through set_options validation; aligns both operands before the per-variable apply"
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7520,
+          "end": 7545,
+          "why": "Dataset._inplace_binary_op: reindexes the other operand onto the target's index (NaN fill, extra labels silently discarded) and passes f through ops.inplace_to_noninplace_op, so the in-place operator (operator.iadd) must be supplied"
+        },
+        {
+          "path": "xarray/core/dataset.py",
+          "start": 7545,
+          "end": 7595,
+          "why": "Dataset._calculate_binary_op: with inplace=True it raises ValueError when the data-variable sets differ; otherwise one-sided variables are kept as f(var, nan) only for left/right/outer joins, and output variables follow lhs order"
+        },
+        {
+          "path": "xarray/computation/ops.py",
+          "start": 230,
+          "end": 275,
+          "why": "inplace_to_noninplace_op / NON_INPLACE_OP: lookup keyed on in-place operator functions; a non-inplace operator is a KeyError, not a ValueError"
+        },
+        {
+          "path": "xarray/structure/alignment.py",
+          "start": 640,
+          "end": 840,
+          "why": "align/Aligner: 'exact' raises AlignmentError (a ValueError subclass), 'override' positionally rewrites the other operand's index to the first object's, 'outer'/'left'/'right' fill missing labels with NaN"
+        },
+        {
+          "path": "xarray/core/options.py",
+          "start": 80,
+          "end": 110,
+          "why": "_JOIN_OPTIONS validator for arithmetic_join, which the NaN-split audit's set_options call depends on"
+        },
+        {
+          "path": "xarray/core/comparison_nan_audit.py",
+          "start": 1,
+          "end": 40,
+          "why": "nan_split_mask: rebuilds float Datasets from mappings, uses the != mask (NaN != NaN is True) and classifies a position as NaN-driven when either aligned operand is NaN; returns inequality_mask's 'ValueError' string unchanged"
+        },
+        {
+          "path": "xarray/core/comparison_masks.py",
+          "start": 1,
+          "end": 30,
+          "why": "inequality_mask: sets the global arithmetic_join, catches ValueError into 'ValueError', and fixes label order from the aligned result's x index"
+        }
+      ],
+      "calls": [
+        {
+          "code": "reindex_fill_labels({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3])  # {'a': [0]}",
+          "expected": "{'a': [0]}"
+        },
+        {
+          "code": "reindex_fill_labels({'a': [1.0, float('nan'), 3.0]}, {'a': [5.0]}, [0, 1, 2], [2])  # {'a': [0]}",
+          "expected": "{'a': [0]}"
+        },
+        {
+          "code": "reindex_fill_labels({'a': [1.0, 2.0], 'b': [3.0, 4.0]}, {'b': [1.0, 1.0], 'a': [1.0, 1.0]}, [0, 1], [5, 6])  # {'a': [0, 1], 'b': [0, 1]}",
+          "expected": "{'a': [0, 1], 'b': [0, 1]}"
+        },
+        {
+          "code": "reindex_fill_labels({'a': [1.0, 2.0]}, {'a': [3.0, float('nan')]}, [0, 1], [0, 1])  # {'a': []}",
+          "expected": "{'a': []}"
+        },
+        {
+          "code": "reindex_fill_labels({'a': [1.0]}, {'a': [1.0], 'b': [2.0]}, [0], [0])  # 'ValueError'",
+          "expected": "'ValueError'"
+        },
+        {
+          "code": "inplace_vs_binary({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3])  # [('a', 0, 'dropped')]",
+          "expected": "[('a', 0, 'dropped')]"
+        },
+        {
+          "code": "inplace_vs_binary({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3], join='outer')  # [('a', 3, 'extra')]",
+          "expected": "[('a', 3, 'extra')]"
+        },
+        {
+          "code": "inplace_vs_binary({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3], join='left')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "inplace_vs_binary({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3], join='right')  # [('a', 0, 'dropped'), ('a', 3, 'extra')]",
+          "expected": "[('a', 0, 'dropped'), ('a', 3, 'extra')]"
+        },
+        {
+          "code": "inplace_vs_binary({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3], join='override')  # [('a', 0, 'differs'), ('a', 1, 'differs'), ('a', 2, 'differs')]",
+          "expected": "[('a', 0, 'differs'), ('a', 1, 'differs'), ('a', 2, 'differs')]"
+        },
+        {
+          "code": "inplace_vs_binary({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3], join='exact')  # 'ValueError'",
+          "expected": "'ValueError'"
+        },
+        {
+          "code": "inplace_nan_split({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3])  # {'a': ([], [])}",
+          "expected": "{'a': ([], [])}"
+        },
+        {
+          "code": "inplace_nan_split({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3], join='outer')  # {'a': ([0, 3], [])}",
+          "expected": "{'a': ([0, 3], [])}"
+        },
+        {
+          "code": "inplace_nan_split({'a': [1.0, 2.0, 3.0]}, {'a': [10.0, 20.0, 30.0]}, [0, 1, 2], [1, 2, 3], join='left')  # {'a': ([0], [])}",
+          "expected": "{'a': ([0], [])}"
+        }
+      ],
+      "evidence": [
+        "xarray.core.comparison_nan_audit.nan_split_mask",
+        "xarray.core.dataset.Dataset._binary_op",
+        "xarray.core.dataset.Dataset._calculate_binary_op",
+        "xarray.core.dataset.Dataset._inplace_binary_op",
+        "xarray.structure.alignment.align"
+      ],
+      "reference": "import math\nimport operator\n\nimport xarray as xr\nfrom xarray.core.comparison_nan_audit import nan_split_mask\nfrom xarray.core.dataset import Dataset\n\n\ndef reindex_fill_labels(target_vars, other_vars, target_x, other_x):\n    try:\n        target = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in target_vars.items()},\n            coords={\"x\": list(target_x)},\n        )\n        other = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in other_vars.items()},\n            coords={\"x\": list(other_x)},\n        )\n        # the in-place path maps the in-place operator to its non-inplace twin,\n        # so it must be given operator.iadd, not operator.add\n        Dataset._inplace_binary_op(target, other, operator.iadd)\n    except ValueError:\n        return \"ValueError\"\n    other_labels = set(other_x)\n    labels = [int(v) for v in target[\"x\"].values.tolist()]\n    out = {}\n    for name, var in target.data_vars.items():\n        before = [float(v) for v in target_vars[name]]\n        filled = []\n        for label, value, orig in zip(labels, var.values.tolist(), before):\n            if math.isnan(value) and not math.isnan(orig) and label not in other_labels:\n                filled.append(label)\n        out[name] = filled\n    return out\n\n\ndef inplace_vs_binary(target_vars, other_vars, target_x, other_x, join=\"inner\"):\n    try:\n        target = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in target_vars.items()},\n            coords={\"x\": list(target_x)},\n        )\n        other = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in other_vars.items()},\n            coords={\"x\": list(other_x)},\n        )\n        regular = target._binary_op(other, operator.add, join=join)\n        inplace = target.copy()\n        inplace._inplace_binary_op(other, operator.iadd)\n    except ValueError:\n        return \"ValueError\"\n    reg_labels = [int(v) for v in regular[\"x\"].values.tolist()]\n    tgt_labels = [int(v) for v in inplace[\"x\"].values.tolist()]\n    tgt_set = set(tgt_labels)\n    out = []\n    for name, var in inplace.data_vars.items():\n        if name in regular.data_vars:\n            reg_vals = dict(zip(reg_labels, regular[name].values.tolist()))\n        else:\n            reg_vals = {}\n        for label, value in zip(tgt_labels, var.values.tolist()):\n            if label not in reg_vals:\n                out.append((name, label, \"dropped\"))\n                continue\n            other_value = reg_vals[label]\n            if math.isnan(value) and math.isnan(other_value):\n                continue\n            if value != other_value:\n                out.append((name, label, \"differs\"))\n        for label in reg_labels:\n            if label not in tgt_set and label in reg_vals:\n                out.append((name, label, \"extra\"))\n    return out\n\n\ndef inplace_nan_split(target_vars, other_vars, target_x, other_x, join=\"inner\"):\n    try:\n        target = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in target_vars.items()},\n            coords={\"x\": list(target_x)},\n        )\n        other = xr.Dataset(\n            {name: (\"x\", [float(v) for v in vals]) for name, vals in other_vars.items()},\n            coords={\"x\": list(other_x)},\n        )\n        regular = target._binary_op(other, operator.add, join=join)\n        inplace = target.copy()\n        inplace._inplace_binary_op(other, operator.iadd)\n    except ValueError:\n        return \"ValueError\"\n    inplace_vals = {name: var.values.tolist() for name, var in inplace.data_vars.items()}\n    regular_vals = {name: var.values.tolist() for name, var in regular.data_vars.items()}\n    inplace_x = [int(v) for v in inplace[\"x\"].values.tolist()]\n    regular_x = [int(v) for v in regular[\"x\"].values.tolist()]\n    return nan_split_mask(inplace_vals, regular_vals, inplace_x, regular_x, join=join)\n"
+    }
+  ]
+}

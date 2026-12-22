@@ -1,0 +1,901 @@
+{
+  "chain_id": "sphinx-100-1",
+  "repo": "sphinx",
+  "sha": "479428338eb86b6fe2984ef22eee1f73269f9cb4",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sphinx.domains.python._target_preview",
+      "path": "sphinx/domains/python/_target_preview.py",
+      "goal": "Extension authors and linters want to know, without running a build, what the Python domain will do with a directive signature: what fully-qualified name it registers, what name text it shows, what anchor id and index entry a `py:function` gets, and which registered targets disappear when a document is re-read. Add a small preview module that answers these questions by using the domain's own signature handling, id generation and purge logic, so the answers always match a real build.",
+      "functions": [
+        {
+          "name": "qualify_signature",
+          "signature": "def qualify_signature(sig: str, module: str | None = None, current_class: str | None = None, add_module_names: bool = True) -> tuple[str, str | None, str] | None",
+          "returns": "A 3-tuple (fullname: str, class prefix exactly as the Python directive's signature handler returns it (str or None), shown name text: str), or None if `sig` does not match the domain's signature grammar.",
+          "behavior": "Treats `module`/`current_class` as the active py:module / py:class context. Works out the registered name, the returned prefix, and the name text (prefix plus name, without parameters or annotations) exactly as the Python object directive does for that signature, including how it treats a repeated or different class name and the add_module_names setting."
+        },
+        {
+          "name": "function_index_entry",
+          "signature": "def function_index_entry(sig: str, module: str | None = None, current_class: str | None = None, taken_ids: Iterable[str] = ()) -> tuple[str, str, str] | None",
+          "returns": "A 3-tuple of str (entry type, index text, node id), the single index entry a `py:function` directive appends for this signature, or None if the signature does not parse.",
+          "behavior": "Gets the anchor id the way the Python object directive does, for a fresh document whose existing ids are `taken_ids`, with fallback serial numbers starting at 0. Builds the entry type and text the way `py:function` does with and without a module, using untranslated messages."
+        },
+        {
+          "name": "stale_targets",
+          "signature": "def stale_targets(objects: dict[str, tuple[str, str, str, bool]], modules: dict[str, str], docname: str) -> list[str]",
+          "returns": "list[str]: the removed object fullnames first, then the removed module names, each kept in the mapping's iteration order.",
+          "behavior": "`objects` maps fullname to (docname, node_id, objtype, aliased) and `modules` maps a module name to its docname. Returns the names that the Python domain's own per-document purge would drop when `docname` is cleared."
+        }
+      ],
+      "requirement": "Extension authors and linters want to know, without running a build, what the Python domain will do with a directive signature: what fully-qualified name it registers, what name text it shows, what anchor id and index entry a `py:function` gets, and which registered targets disappear when a document is re-read. Add a small preview module that answers these questions by using the domain's own signature handling, id generation and purge logic, so the answers always match a real build.\n\nCreate the file `sphinx/domains/python/_target_preview.py`, importable as `sphinx.domains.python._target_preview`, with these functions:\n\n- `def qualify_signature(sig: str, module: str | None = None, current_class: str | None = None, add_module_names: bool = True) -> tuple[str, str | None, str] | None`\n  Behavior: Treats `module`/`current_class` as the active py:module / py:class context. Works out the registered name, the returned prefix, and the name text (prefix plus name, without parameters or annotations) exactly as the Python object directive does for that signature, including how it treats a repeated or different class name and the add_module_names setting.\n  Returns: A 3-tuple (fullname: str, class prefix exactly as the Python directive's signature handler returns it (str or None), shown name text: str), or None if `sig` does not match the domain's signature grammar.\n\n- `def function_index_entry(sig: str, module: str | None = None, current_class: str | None = None, taken_ids: Iterable[str] = ()) -> tuple[str, str, str] | None`\n  Behavior: Gets the anchor id the way the Python object directive does, for a fresh document whose existing ids are `taken_ids`, with fallback serial numbers starting at 0. Builds the entry type and text the way `py:function` does with and without a module, using untranslated messages.\n  Returns: A 3-tuple of str (entry type, index text, node id), the single index entry a `py:function` directive appends for this signature, or None if the signature does not parse.\n\n- `def stale_targets(objects: dict[str, tuple[str, str, str, bool]], modules: dict[str, str], docname: str) -> list[str]`\n  Behavior: `objects` maps fullname to (docname, node_id, objtype, aliased) and `modules` maps a module name to its docname. Returns the names that the Python domain's own per-document purge would drop when `docname` is cleared.\n  Returns: list[str]: the removed object fullnames first, then the removed module names, each kept in the mapping's iteration order.",
+      "targets": [
+        {
+          "name": "sphinx.domains.python.PythonDomain.clear_doc",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.domains.python._object.PyObject.handle_signature",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.Text",
+            "sphinx.addnodes.desc_addname",
+            "sphinx.addnodes.desc_annotation",
+            "sphinx.addnodes.desc_name",
+            "sphinx.addnodes.desc_parameterlist",
+            "sphinx.addnodes.desc_returns",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.domains.python._annotations._parse_annotation",
+            "sphinx.domains.python._annotations._parse_arglist",
+            "sphinx.domains.python._annotations._parse_type_list",
+            "sphinx.domains.python._annotations._pseudo_parse_arglist",
+            "sphinx.domains.python._object.PyObject.get_signature_prefix",
+            "sphinx.domains.python._object.PyObject.needs_arglist"
+          ]
+        },
+        {
+          "name": "sphinx.util.nodes.make_id",
+          "kind": "repo",
+          "callees": [
+            "sphinx.util.nodes._make_id"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 35,
+          "end": 60,
+          "why": "py_sig_re groups: an absent class prefix comes back as None, not '', and the optional type-params, arglist and return-annotation groups decide what counts as a valid signature"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 220,
+          "end": 400,
+          "why": "PyObject.handle_signature: how the class context is merged into fullname, how a repeated class prefix is stripped to '', why the module prefix is shown only outside a class with add_module_names on, and that it returns (fullname, prefix) where prefix can be None"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 400,
+          "end": 450,
+          "why": "PyObject.add_target_and_index: the node id comes from make_id with an empty prefix applied to the module-qualified fullname, and an index entry is appended only when get_index_text returns non-empty text"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 60,
+          "end": 150,
+          "why": "ObjectEntry/ModuleEntry field order, plus PyFunction.add_target_and_index/get_index_text: a 'single' entry using the module-less fullname with the module, or a 'pair' 'built-in function; name()' entry when there is no module"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 780,
+          "end": 830,
+          "why": "PythonDomain.clear_doc: purges objects (aliased canonical entries included) and modules purely by docname, objects before modules"
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 520,
+          "end": 620,
+          "why": "_make_id/make_id: Sphinx's id sanitiser keeps case, dots and underscores but strips leading [-0-9._]; an empty or already-taken id falls back to id_prefix-or-'id' plus env.new_serialno"
+        }
+      ],
+      "calls": [
+        {
+          "code": "qualify_signature('parse(text) -> int', 'pkg.util')  # ('parse', None, 'pkg.util.parse')",
+          "expected": "('parse', None, 'pkg.util.parse')"
+        },
+        {
+          "code": "qualify_signature('Parser.feed(data)', 'pkg')  # ('Parser.feed', 'Parser.', 'Parser.feed')",
+          "expected": "('Parser.feed', 'Parser.', 'Parser.feed')"
+        },
+        {
+          "code": "qualify_signature('feed(data)', 'pkg', 'Parser')  # ('Parser.feed', None, 'feed')",
+          "expected": "('Parser.feed', None, 'feed')"
+        },
+        {
+          "code": "qualify_signature('Parser.feed(data)', None, 'Parser')  # ('Parser.feed', '', 'feed')",
+          "expected": "('Parser.feed', '', 'feed')"
+        },
+        {
+          "code": "qualify_signature('Inner.go()', 'm', 'Outer')  # ('Outer.Inner.go', 'Inner.', 'Inner.go')",
+          "expected": "('Outer.Inner.go', 'Inner.', 'Inner.go')"
+        },
+        {
+          "code": "qualify_signature('parse(text)', 'pkg.util', add_module_names=False)  # ('parse', None, 'parse')",
+          "expected": "('parse', None, 'parse')"
+        },
+        {
+          "code": "qualify_signature('not a sig')  # None",
+          "expected": "None"
+        },
+        {
+          "code": "function_index_entry('parse(text)', 'pkg.util')  # ('single', 'parse() (in module pkg.util)', 'pkg.util.parse')",
+          "expected": "('single', 'parse() (in module pkg.util)', 'pkg.util.parse')"
+        },
+        {
+          "code": "function_index_entry('parse(text)')  # ('pair', 'built-in function; parse()', 'parse')",
+          "expected": "('pair', 'built-in function; parse()', 'parse')"
+        },
+        {
+          "code": "function_index_entry('_helper()')  # ('pair', 'built-in function; _helper()', 'helper')",
+          "expected": "('pair', 'built-in function; _helper()', 'helper')"
+        },
+        {
+          "code": "function_index_entry('parse()', 'pkg', taken_ids=['pkg.parse'])  # ('single', 'parse() (in module pkg)', 'id0')",
+          "expected": "('single', 'parse() (in module pkg)', 'id0')"
+        },
+        {
+          "code": "function_index_entry('Codec.encode(x)', 'pkg')  # ('single', 'Codec.encode() (in module pkg)', 'pkg.Codec.encode')",
+          "expected": "('single', 'Codec.encode() (in module pkg)', 'pkg.Codec.encode')"
+        },
+        {
+          "code": "stale_targets({'a.f': ('intro', 'a.f', 'function', False), 'b.g': ('api', 'b.g', 'function', False), 'a.F': ('intro', 'a.f', 'function', True)}, {'a': 'intro', 'b': 'api'}, 'intro')  # ['a.f', 'a.F', 'a']",
+          "expected": "['a.f', 'a.F', 'a']"
+        },
+        {
+          "code": "stale_targets({}, {'a': 'x'}, 'y')  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python.PythonDomain.clear_doc",
+        "sphinx.domains.python.PyFunction.add_target_and_index",
+        "sphinx.domains.python._object.PyObject.add_target_and_index",
+        "sphinx.domains.python._object.PyObject.get_index_text",
+        "sphinx.domains.python._object.PyObject.handle_signature"
+      ],
+      "reference": "import itertools\nfrom collections.abc import Iterable\nfrom types import SimpleNamespace\n\nfrom sphinx import addnodes\nfrom sphinx.domains.python import ModuleEntry, ObjectEntry, PythonDomain\nfrom sphinx.domains.python._object import PyObject, py_sig_re\nfrom sphinx.locale import _\nfrom sphinx.util.nodes import make_id\n\n\ndef qualify_signature(sig, module=None, current_class=None, add_module_names=True):\n    m = py_sig_re.match(sig.strip())\n    if m is None:\n        return None\n    directive = SimpleNamespace(\n        options={},\n        env=SimpleNamespace(\n            ref_context={'py:module': module, 'py:class': current_class},\n            config=SimpleNamespace(python_trailing_comma_in_multi_line_signatures=True),\n        ),\n        config=SimpleNamespace(\n            python_maximum_signature_line_length=None,\n            maximum_signature_line_length=None,\n            add_module_names=add_module_names,\n        ),\n        get_signature_prefix=lambda _sig: [],\n        needs_arglist=lambda: False,\n    )\n    signode = addnodes.desc_signature('', '')\n    bare = (m.group(1) or '') + m.group(2)\n    fullname, prefix = PyObject.handle_signature(directive, bare, signode)\n    return fullname, prefix, signode.astext()\n\n\ndef function_index_entry(sig, module=None, current_class=None, taken_ids=()):\n    qualified = qualify_signature(sig, module, current_class)\n    if qualified is None:\n        return None\n    name = qualified[0]\n    fullname = f'{module}.{name}' if module else name\n    counter = itertools.count()\n    env = SimpleNamespace(new_serialno=lambda category='': next(counter))\n    document = SimpleNamespace(settings=SimpleNamespace(id_prefix=''), ids=set(taken_ids))\n    node_id = make_id(env, document, '', fullname)\n    if module:\n        return 'single', str(_('%s() (in module %s)') % (name, module)), node_id\n    return 'pair', f'built-in function; {name}()', node_id\n\n\ndef stale_targets(objects, modules, docname):\n    domain = SimpleNamespace(\n        objects={name: ObjectEntry(*entry) for name, entry in objects.items()},\n        modules={\n            name: ModuleEntry(doc, f'module-{name}', '', '', False)\n            for name, doc in modules.items()\n        },\n    )\n    before_objects = list(domain.objects)\n    before_modules = list(domain.modules)\n    PythonDomain.clear_doc(domain, docname)\n    removed = [n for n in before_objects if n not in domain.objects]\n    removed += [n for n in before_modules if n not in domain.modules]\n    return removed\n"
+    },
+    {
+      "index": 2,
+      "module": "sphinx.domains.python._attribute_preview",
+      "path": "sphinx/domains/python/_attribute_preview.py",
+      "goal": "Linters and editor plugins want to know ahead of time what the Python domain will make of `py:attribute` and `py:function` directives without running a build. Add a preview module under `sphinx/domains/python/` that shows the heading text an attribute signature produces (including its `:type:` and `:value:` options), lists the objects and index entries an attribute directive registers, and reports which function targets (and the module) a document takes with it when it is re-read. Every answer must come from the domain's own signature, id, index and purge code so it always matches a real build.",
+      "functions": [
+        {
+          "name": "attribute_heading",
+          "signature": "def attribute_heading(sig: str, type_annotation: str | None = None, value: str | None = None, module: str | None = None, current_class: str | None = None, add_module_names: bool = True) -> str | None",
+          "returns": "str: the plain text of the rendered signature line, or None if `sig` (stripped) does not match the Python domain's signature grammar",
+          "behavior": "Treats module/current_class as the active py:module/py:class context and `type_annotation`/`value` as the directive's :type: and :value: options. Returns the text a py:attribute directive renders for the signature's name, prefix, type and value, exactly as the domain displays them (annotation shortening included). Ignore any parameter list in `sig`."
+        },
+        {
+          "name": "attribute_targets",
+          "signature": "def attribute_targets(sig: str, module: str | None = None, current_class: str | None = None, canonical: str | None = None, taken_ids: Iterable[str] = ()) -> tuple[list[tuple[str, str, bool]], list[tuple[str, str, str]]] | None",
+          "returns": "A 2-tuple: (list of (registered name: str, node id: str, aliased: bool) in the order the domain records them, list of (entry type: str, index text: str, node id: str) in the order they are appended); None if the signature does not parse",
+          "behavior": "Previews a py:attribute directive (add_module_names on, untranslated messages) in a fresh document whose existing ids are `taken_ids`, fallback serial numbers starting at 0. Reports the objects it notes with the domain (including a `canonical` alias) and the index entries it adds, using the domain's own naming, id and index-text rules."
+        },
+        {
+          "name": "function_reread_losses",
+          "signature": "def function_reread_losses(placements: dict[str, list[str]], docname: str, module: str | None = None) -> list[tuple[str, str]]",
+          "returns": "list[tuple[str, str]]: (name, anchor id) pairs, removed objects first then the removed module, in the order the domain's purge preview reports them",
+          "behavior": "`placements` maps docnames, in reading order, to py:function signatures written there under `module`; the module is declared in the first document. Register every parseable signature as a real build would (fresh ids and serial counter per document, later registrations replacing earlier ones), then report what clearing `docname` removes, with each object's node id or the module's anchor id."
+        }
+      ],
+      "requirement": "Linters and editor plugins want to know ahead of time what the Python domain will make of `py:attribute` and `py:function` directives without running a build. Add a preview module under `sphinx/domains/python/` that shows the heading text an attribute signature produces (including its `:type:` and `:value:` options), lists the objects and index entries an attribute directive registers, and reports which function targets (and the module) a document takes with it when it is re-read. Every answer must come from the domain's own signature, id, index and purge code so it always matches a real build.\n\nCreate the file `sphinx/domains/python/_attribute_preview.py`, importable as `sphinx.domains.python._attribute_preview`, with these functions:\n\n- `def attribute_heading(sig: str, type_annotation: str | None = None, value: str | None = None, module: str | None = None, current_class: str | None = None, add_module_names: bool = True) -> str | None`\n  Behavior: Treats module/current_class as the active py:module/py:class context and `type_annotation`/`value` as the directive's :type: and :value: options. Returns the text a py:attribute directive renders for the signature's name, prefix, type and value, exactly as the domain displays them (annotation shortening included). Ignore any parameter list in `sig`.\n  Returns: str: the plain text of the rendered signature line, or None if `sig` (stripped) does not match the Python domain's signature grammar\n\n- `def attribute_targets(sig: str, module: str | None = None, current_class: str | None = None, canonical: str | None = None, taken_ids: Iterable[str] = ()) -> tuple[list[tuple[str, str, bool]], list[tuple[str, str, str]]] | None`\n  Behavior: Previews a py:attribute directive (add_module_names on, untranslated messages) in a fresh document whose existing ids are `taken_ids`, fallback serial numbers starting at 0. Reports the objects it notes with the domain (including a `canonical` alias) and the index entries it adds, using the domain's own naming, id and index-text rules.\n  Returns: A 2-tuple: (list of (registered name: str, node id: str, aliased: bool) in the order the domain records them, list of (entry type: str, index text: str, node id: str) in the order they are appended); None if the signature does not parse\n\n- `def function_reread_losses(placements: dict[str, list[str]], docname: str, module: str | None = None) -> list[tuple[str, str]]`\n  Behavior: `placements` maps docnames, in reading order, to py:function signatures written there under `module`; the module is declared in the first document. Register every parseable signature as a real build would (fresh ids and serial counter per document, later registrations replacing earlier ones), then report what clearing `docname` removes, with each object's node id or the module's anchor id.\n  Returns: list[tuple[str, str]]: (name, anchor id) pairs, removed objects first then the removed module, in the order the domain's purge preview reports them",
+      "targets": [
+        {
+          "name": "sphinx.domains.python.PyAttribute.handle_signature",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.Text",
+            "sphinx.addnodes.desc_annotation",
+            "sphinx.addnodes.desc_sig_punctuation",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.domains.python._annotations._parse_annotation",
+            "sphinx.domains.python._object.PyObject.handle_signature"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.PyFunction.add_target_and_index",
+          "kind": "repo",
+          "callees": [
+            "sphinx.domains.python._object.PyObject.add_target_and_index",
+            "sphinx.locale._"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._object.PyObject.add_target_and_index",
+          "kind": "repo",
+          "callees": [
+            "sphinx.domains.python._object.PyObject.get_index_text",
+            "sphinx.util.nodes.make_id"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._target_preview.qualify_signature",
+          "kind": "self",
+          "callees": [
+            "sphinx.addnodes.desc_signature",
+            "sphinx.domains.python._object.PyObject.handle_signature",
+            "sphinx.domains.python._object.py_sig_re.match",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._target_preview.stale_targets",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python.ModuleEntry",
+            "sphinx.domains.python.ObjectEntry",
+            "sphinx.domains.python.PythonDomain.clear_doc",
+            "types.SimpleNamespace"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 200,
+          "end": 420,
+          "why": "PyObject.handle_signature: how class/module context decides fullname, the returned prefix and whether the module name is prepended to the shown name; py_sig_re grammar (prefix group, name group, arglist)"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 400,
+          "end": 470,
+          "why": "PyObject.add_target_and_index: fullname = module + name, node id via make_id with empty prefix, canonical alias noted with aliased=True and the same node id, index entry only when get_index_text is non-empty"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 60,
+          "end": 300,
+          "why": "PyFunction.add_target_and_index/get_index_text (index added only by the subclass, 'single' vs 'pair' entry) and PyAttribute.handle_signature/get_index_text (':' + space + type, space '=' space + value; '%s (%s attribute)' with module-qualified class only under add_module_names, '%s (in module %s)', bare name)"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 700,
+          "end": 900,
+          "why": "PythonDomain.note_object (later registration replaces earlier, alias rules) and clear_doc (objects then modules purged by docname)"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 1,
+          "end": 260,
+          "why": "parse_reftarget/type_to_xref/_parse_annotation: 'typing.' prefix dropped from displayed title, python_use_unqualified_type_names and literal-type config read from env.config, subscript/BinOp rendering with sig spaces"
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 480,
+          "end": 580,
+          "why": "make_id/_make_id: allowed id chars keep case and dots, leading '_'/digits/dots stripped, fallback 'id%d' serials from env.new_serialno while id is taken"
+        },
+        {
+          "path": "sphinx/util/docutils.py",
+          "start": 380,
+          "end": 460,
+          "why": "SphinxDirective.env/config are properties derived from state.document.settings.env, which dictates how a directive instance must be faked"
+        },
+        {
+          "path": "sphinx/domains/python/_target_preview.py",
+          "start": 1,
+          "end": 70,
+          "why": "qualify_signature returns (fullname, prefix, text) with parameters stripped; stale_targets takes (docname, node_id, objtype, aliased) tuples and returns removed objects before modules"
+        }
+      ],
+      "calls": [
+        {
+          "code": "attribute_heading('timeout', 'int', '30', module='net.client')  # 'net.client.timeout: int = 30'",
+          "expected": "'net.client.timeout: int = 30'"
+        },
+        {
+          "code": "attribute_heading('timeout', 'int', None, module='net.client', current_class='Session')  # 'timeout: int'",
+          "expected": "'timeout: int'"
+        },
+        {
+          "code": "attribute_heading('Session.retries', 'typing.Optional[int]', module='net', add_module_names=False)  # 'Session.retries: Optional[int]'",
+          "expected": "'Session.retries: Optional[int]'"
+        },
+        {
+          "code": "attribute_heading('VERSION', value=\"'1.0'\")  # \"VERSION = '1.0'\"",
+          "expected": "\"VERSION = '1.0'\""
+        },
+        {
+          "code": "attribute_heading('x: int')  # None",
+          "expected": "None"
+        },
+        {
+          "code": "attribute_targets('retries', module='net', current_class='Session')  # ([('net.Session.retries', 'net.Session.retries', False)], [('single', 'retries (net.Session attribute)', 'net.Session.retries')])",
+          "expected": "([('net.Session.retries', 'net.Session.retries', False)], [('single', 'retries (net.Session attribute)', 'net.Session.retries')])"
+        },
+        {
+          "code": "attribute_targets('_cache', taken_ids=['cache'])  # ([('_cache', 'id0', False)], [('single', '_cache', 'id0')])",
+          "expected": "([('_cache', 'id0', False)], [('single', '_cache', 'id0')])"
+        },
+        {
+          "code": "attribute_targets('limit', module='net', canonical='net._impl.limit')  # ([('net.limit', 'net.limit', False), ('net._impl.limit', 'net.limit', True)], [('single', 'limit (in module net)', 'net.limit')])",
+          "expected": "([('net.limit', 'net.limit', False), ('net._impl.limit', 'net.limit', True)], [('single', 'limit (in module net)', 'net.limit')])"
+        },
+        {
+          "code": "attribute_targets('a b')  # None",
+          "expected": "None"
+        },
+        {
+          "code": "function_reread_losses({'api': ['connect(host, port)', 'close()'], 'guide': ['helper()']}, 'api', module='net')  # [('net.connect', 'net.connect'), ('net.close', 'net.close'), ('net', 'module-net')]",
+          "expected": "[('net.connect', 'net.connect'), ('net.close', 'net.close'), ('net', 'module-net')]"
+        },
+        {
+          "code": "function_reread_losses({'api': ['connect()'], 'guide': ['connect()', 'connect()']}, 'guide', module='net')  # [('net.connect', 'id0')]",
+          "expected": "[('net.connect', 'id0')]"
+        },
+        {
+          "code": "function_reread_losses({'api': ['connect()'], 'guide': ['connect()']}, 'api', module='net')  # [('net', 'module-net')]",
+          "expected": "[('net', 'module-net')]"
+        },
+        {
+          "code": "function_reread_losses({'misc': ['_private()', 'bad sig!']}, 'misc')  # [('_private', 'private')]",
+          "expected": "[('_private', 'private')]"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python._target_preview.stale_targets",
+        "sphinx.domains.python.PythonDomain.clear_doc",
+        "sphinx.domains.python.PyFunction.add_target_and_index",
+        "sphinx.domains.python._object.PyObject.add_target_and_index",
+        "sphinx.domains.python._object.PyObject.handle_signature",
+        "sphinx.domains.python.PyAttribute.handle_signature"
+      ],
+      "reference": "import itertools\nfrom collections.abc import Iterable\nfrom types import SimpleNamespace\n\nfrom sphinx import addnodes\nfrom sphinx.domains.python import PyAttribute, PyFunction\nfrom sphinx.domains.python._object import PyObject, py_sig_re\nfrom sphinx.domains.python._target_preview import qualify_signature, stale_targets\n\n\ndef attribute_heading(sig, type_annotation=None, value=None, module=None,\n                      current_class=None, add_module_names=True):\n    m = py_sig_re.match(sig.strip())\n    if m is None:\n        return None\n    options = {}\n    if type_annotation:\n        options['type'] = type_annotation\n    if value:\n        options['value'] = value\n    env = SimpleNamespace(\n        ref_context={'py:module': module, 'py:class': current_class},\n        config=SimpleNamespace(\n            python_maximum_signature_line_length=None,\n            maximum_signature_line_length=None,\n            add_module_names=add_module_names,\n            python_trailing_comma_in_multi_line_signatures=True,\n            python_use_unqualified_type_names=False,\n            python_display_short_literal_types=False,\n        ),\n    )\n    directive = PyAttribute.__new__(PyAttribute)\n    directive.options = options\n    directive.state = SimpleNamespace(\n        document=SimpleNamespace(settings=SimpleNamespace(env=env, id_prefix=''))\n    )\n    directive.get_signature_prefix = lambda _sig: []\n    directive.needs_arglist = lambda: False\n    signode = addnodes.desc_signature('', '')\n    bare = (m.group(1) or '') + m.group(2)\n    PyAttribute.handle_signature(directive, bare, signode)\n    return signode.astext()\n\n\ndef attribute_targets(sig, module=None, current_class=None, canonical=None, taken_ids=()):\n    qualified = qualify_signature(sig, module, current_class)\n    if qualified is None:\n        return None\n    notes = []\n    counter = itertools.count()\n    domain = SimpleNamespace(\n        note_object=lambda name, objtype, node_id, aliased=False, location=None: notes.append(\n            (name, node_id, aliased)\n        )\n    )\n    env = SimpleNamespace(\n        ref_context={'py:module': module, 'py:class': current_class},\n        config=SimpleNamespace(add_module_names=True),\n        new_serialno=lambda category='': next(counter),\n        domains=SimpleNamespace(python_domain=domain),\n    )\n    document = SimpleNamespace(\n        settings=SimpleNamespace(env=env, id_prefix=''), ids=set(taken_ids)\n    )\n    document.note_explicit_target = lambda node, msgnode=None: document.ids.update(node['ids'])\n    directive = PyAttribute.__new__(PyAttribute)\n    directive.objtype = 'attribute'\n    directive.options = {'canonical': canonical} if canonical else {}\n    directive.state = SimpleNamespace(document=document)\n    directive.indexnode = addnodes.index(entries=[])\n    signode = addnodes.desc_signature('', '')\n    PyObject.add_target_and_index(directive, (qualified[0], qualified[1]), sig, signode)\n    entries = [\n        (etype, str(text), node_id)\n        for etype, text, node_id, _key, _main in directive.indexnode['entries']\n    ]\n    return notes, entries\n\n\ndef function_reread_losses(placements, docname, module=None):\n    objects = {}\n    for doc, sigs in placements.items():\n        counter = itertools.count()\n        domain = SimpleNamespace(\n            note_object=lambda name, objtype, node_id, aliased=False, location=None, _doc=doc: (\n                objects.__setitem__(name, (_doc, node_id, objtype, aliased))\n            )\n        )\n        env = SimpleNamespace(\n            ref_context={'py:module': module},\n            config=SimpleNamespace(add_module_names=True),\n            new_serialno=lambda category='', _c=counter: next(_c),\n            domains=SimpleNamespace(python_domain=domain),\n        )\n        document = SimpleNamespace(settings=SimpleNamespace(env=env, id_prefix=''), ids=set())\n        document.note_explicit_target = (\n            lambda node, msgnode=None, _d=document: _d.ids.update(node['ids'])\n        )\n        for sig in sigs:\n            qualified = qualify_signature(sig, module)\n            if qualified is None:\n                continue\n            directive = PyFunction.__new__(PyFunction)\n            directive.objtype = 'function'\n            directive.options = {}\n            directive.state = SimpleNamespace(document=document)\n            directive.indexnode = addnodes.index(entries=[])\n            signode = addnodes.desc_signature('', '')\n            PyFunction.add_target_and_index(directive, (qualified[0], qualified[1]), sig, signode)\n    modules = {module: next(iter(placements))} if module and placements else {}\n    removed = stale_targets(objects, modules, docname)\n    n_objects = sum(1 for name in removed if name in objects)\n    result = [(name, objects[name][1]) for name in removed[:n_objects]]\n    result += [(name, f'module-{name}') for name in removed[n_objects:]]\n    return result\n"
+    },
+    {
+      "index": 3,
+      "module": "sphinx.domains.python._index_preview",
+      "path": "sphinx/domains/python/_index_preview.py",
+      "goal": "Documentation linters want to preview, without a build, which general-index entries any py:* object directive would add for a signature, and what keyword prefix plus name text its heading line shows. They also want to know which py:function index entries a document takes with it when it is re-read. Add a preview module under sphinx/domains/python/ that answers these questions with the domain's own directive classes, id generation, index-text rules and purge logic, so the answers always match a real build.",
+      "functions": [
+        {
+          "name": "directive_index_entries",
+          "signature": "def directive_index_entries(sig: str, objtype: str, module: str | None = None, current_class: str | None = None, flags: Iterable[str] = (), taken_ids: Iterable[str] = ()) -> list[tuple[str, str, str]] | None",
+          "returns": "list of 3-tuples of str (entry type, index text, node id), in the order the directive appends them to its index node; [] when nothing is indexed; None if `sig` does not match the domain's signature grammar",
+          "behavior": "Runs the target-and-index step of the Python domain directive registered for `objtype` against a fresh document whose existing ids are `taken_ids`, with fallback serial numbers starting at 0. `flags` are valueless directive options, module/current_class are the active py:module/py:class context, add_module_names is on, and messages are untranslated str."
+        },
+        {
+          "name": "signature_label",
+          "signature": "def signature_label(sig: str, objtype: str, module: str | None = None, current_class: str | None = None, flags: Iterable[str] = ()) -> str | None",
+          "returns": "str: the plain text of the keyword prefix followed directly by the displayed name text (no parameters or annotations); None if the signature does not parse",
+          "behavior": "Gives the leading part of the heading that the directive registered for `objtype` renders: its signature-prefix keywords for the given valueless option `flags`, then the name text the domain shows for the signature in the given module/class context with add_module_names on."
+        },
+        {
+          "name": "reread_index_losses",
+          "signature": "def reread_index_losses(placements: dict[str, list[str]], docname: str, module: str | None = None) -> list[tuple[str, str, str]]",
+          "returns": "list of 3-tuples of str (entry type, index text, node id), one per removed py:function object, in the order the domain's reread-loss preview reports them; the module itself is not included",
+          "behavior": "`placements` maps docnames, in reading order, to the py:function signatures written there under `module`. Reports the py:function index entries (untranslated) that disappear when `docname` is re-read. Each entry carries the anchor id of the target that was actually registered for that name."
+        }
+      ],
+      "requirement": "Documentation linters want to preview, without a build, which general-index entries any py:* object directive would add for a signature, and what keyword prefix plus name text its heading line shows. They also want to know which py:function index entries a document takes with it when it is re-read. Add a preview module under sphinx/domains/python/ that answers these questions with the domain's own directive classes, id generation, index-text rules and purge logic, so the answers always match a real build.\n\nCreate the file `sphinx/domains/python/_index_preview.py`, importable as `sphinx.domains.python._index_preview`, with these functions:\n\n- `def directive_index_entries(sig: str, objtype: str, module: str | None = None, current_class: str | None = None, flags: Iterable[str] = (), taken_ids: Iterable[str] = ()) -> list[tuple[str, str, str]] | None`\n  Behavior: Runs the target-and-index step of the Python domain directive registered for `objtype` against a fresh document whose existing ids are `taken_ids`, with fallback serial numbers starting at 0. `flags` are valueless directive options, module/current_class are the active py:module/py:class context, add_module_names is on, and messages are untranslated str.\n  Returns: list of 3-tuples of str (entry type, index text, node id), in the order the directive appends them to its index node; [] when nothing is indexed; None if `sig` does not match the domain's signature grammar\n\n- `def signature_label(sig: str, objtype: str, module: str | None = None, current_class: str | None = None, flags: Iterable[str] = ()) -> str | None`\n  Behavior: Gives the leading part of the heading that the directive registered for `objtype` renders: its signature-prefix keywords for the given valueless option `flags`, then the name text the domain shows for the signature in the given module/class context with add_module_names on.\n  Returns: str: the plain text of the keyword prefix followed directly by the displayed name text (no parameters or annotations); None if the signature does not parse\n\n- `def reread_index_losses(placements: dict[str, list[str]], docname: str, module: str | None = None) -> list[tuple[str, str, str]]`\n  Behavior: `placements` maps docnames, in reading order, to the py:function signatures written there under `module`. Reports the py:function index entries (untranslated) that disappear when `docname` is re-read. Each entry carries the anchor id of the target that was actually registered for that name.\n  Returns: list of 3-tuples of str (entry type, index text, node id), one per removed py:function object, in the order the domain's reread-loss preview reports them; the module itself is not included",
+      "targets": [
+        {
+          "name": "sphinx.domains.python.PyFunction.get_signature_prefix",
+          "kind": "repo",
+          "callees": [
+            "sphinx.addnodes.desc_sig_keyword",
+            "sphinx.addnodes.desc_sig_space"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._attribute_preview.function_reread_losses",
+          "kind": "self",
+          "callees": [
+            "itertools.count",
+            "sphinx.addnodes.desc_signature",
+            "sphinx.addnodes.index",
+            "sphinx.domains.python.PyFunction.add_target_and_index",
+            "sphinx.domains.python._target_preview.qualify_signature",
+            "sphinx.domains.python._target_preview.stale_targets",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._target_preview.qualify_signature",
+          "kind": "self",
+          "callees": [
+            "sphinx.addnodes.desc_signature",
+            "sphinx.domains.python._object.PyObject.handle_signature",
+            "sphinx.domains.python._object.py_sig_re.match",
+            "types.SimpleNamespace"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 370,
+          "end": 420,
+          "why": "PyObject.add_target_and_index: node id from make_id on module-qualified fullname, note_explicit_target, and an index entry appended only when the subclass get_index_text returns non-empty text and 'no-index-entry' is absent"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 420,
+          "end": 430,
+          "why": "PyObject.get_index_text is abstract (raises NotImplementedError); every directive class supplies its own index-text rule"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 60,
+          "end": 135,
+          "why": "PyFunction: get_signature_prefix renders 'async' plus a desc_sig_space; get_index_text returns '' so the base adds nothing, and add_target_and_index appends 'single' '(in module)' text or a 'pair' built-in entry using signode ids[0]"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 135,
+          "end": 330,
+          "why": "PyVariable/PyClasslike/PyMethod/PyAttribute get_index_text and get_signature_prefix: 'class in' vs bare exception name, module-qualified class name under add_module_names, class/static method wording, keyword order (final, abstract, async, classmethod, static)"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 700,
+          "end": 760,
+          "why": "PythonDomain.directives maps objtype strings to the directive classes (class and exception share PyClasslike)"
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 540,
+          "end": 610,
+          "why": "make_id/_make_id: case and dots kept in ids, and the 'id%s' serial fallback when the id is already taken"
+        },
+        {
+          "path": "sphinx/domains/python/_attribute_preview.py",
+          "start": 95,
+          "end": 140,
+          "why": "function_reread_losses: fresh ids per document, later registrations replace earlier ones, objects before the module, module anchor 'module-<name>'"
+        },
+        {
+          "path": "sphinx/domains/python/_target_preview.py",
+          "start": 1,
+          "end": 75,
+          "why": "qualify_signature returns (fullname without module, class prefix, shown name text with module addname); stale_targets keeps purge order"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 230,
+          "end": 330,
+          "why": "PyObject.handle_signature: how current class and add_module_names decide the fullname and the addname text shown before the name"
+        }
+      ],
+      "calls": [
+        {
+          "code": "directive_index_entries('fetch(url)', 'function', 'mod')  # [('single', 'fetch() (in module mod)', 'mod.fetch')]",
+          "expected": "[('single', 'fetch() (in module mod)', 'mod.fetch')]"
+        },
+        {
+          "code": "directive_index_entries('fetch(url)', 'function')  # [('pair', 'built-in function; fetch()', 'fetch')]",
+          "expected": "[('pair', 'built-in function; fetch()', 'fetch')]"
+        },
+        {
+          "code": "directive_index_entries('fetch()', 'function', 'mod', taken_ids=['mod.fetch'])  # [('single', 'fetch() (in module mod)', 'id0')]",
+          "expected": "[('single', 'fetch() (in module mod)', 'id0')]"
+        },
+        {
+          "code": "directive_index_entries('fetch()', 'function', 'mod', flags=['no-index-entry'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "directive_index_entries('draw(self)', 'method', 'mod', 'Widget', flags=['classmethod'])  # [('single', 'draw() (mod.Widget class method)', 'mod.Widget.draw')]",
+          "expected": "[('single', 'draw() (mod.Widget class method)', 'mod.Widget.draw')]"
+        },
+        {
+          "code": "directive_index_entries('Widget', 'class', 'mod')  # [('single', 'Widget (class in mod)', 'mod.Widget')]",
+          "expected": "[('single', 'Widget (class in mod)', 'mod.Widget')]"
+        },
+        {
+          "code": "directive_index_entries('Oops', 'exception')  # [('single', 'Oops', 'Oops')]",
+          "expected": "[('single', 'Oops', 'Oops')]"
+        },
+        {
+          "code": "directive_index_entries('-x', 'function')  # None",
+          "expected": "None"
+        },
+        {
+          "code": "signature_label('fetch(url)', 'function', 'mod', flags=['async'])  # 'async mod.fetch'",
+          "expected": "'async mod.fetch'"
+        },
+        {
+          "code": "signature_label('draw()', 'method', 'mod', 'Widget', flags=['async', 'classmethod'])  # 'async classmethod draw'",
+          "expected": "'async classmethod draw'"
+        },
+        {
+          "code": "signature_label('Widget', 'class', 'mod', flags=['final'])  # 'final class mod.Widget'",
+          "expected": "'final class mod.Widget'"
+        },
+        {
+          "code": "reread_index_losses({'a': ['fetch()', 'store(x)'], 'b': ['fetch(y)']}, 'a', 'mod')  # [('single', 'store() (in module mod)', 'mod.store')]",
+          "expected": "[('single', 'store() (in module mod)', 'mod.store')]"
+        },
+        {
+          "code": "reread_index_losses({'a': ['fetch()', 'store(x)'], 'b': ['fetch(y)']}, 'b', 'mod')  # [('single', 'fetch() (in module mod)', 'mod.fetch')]",
+          "expected": "[('single', 'fetch() (in module mod)', 'mod.fetch')]"
+        },
+        {
+          "code": "reread_index_losses({'a': ['f()', 'f(x)']}, 'a')  # [('pair', 'built-in function; f()', 'id0')]",
+          "expected": "[('pair', 'built-in function; f()', 'id0')]"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python._attribute_preview.function_reread_losses",
+        "sphinx.domains.python.PyFunction.add_target_and_index",
+        "sphinx.domains.python._object.PyObject.add_target_and_index",
+        "sphinx.domains.python._object.PyObject.get_index_text",
+        "sphinx.domains.python.PyFunction.get_signature_prefix"
+      ],
+      "reference": "import itertools\nfrom types import SimpleNamespace\n\nfrom sphinx import addnodes\nfrom sphinx.domains.python import PyFunction, PythonDomain\nfrom sphinx.domains.python._attribute_preview import function_reread_losses\nfrom sphinx.domains.python._target_preview import qualify_signature\n\n\ndef directive_index_entries(sig, objtype, module=None, current_class=None, flags=(), taken_ids=()):\n    qualified = qualify_signature(sig, module, current_class)\n    if qualified is None:\n        return None\n    cls = PythonDomain.directives[objtype]\n    counter = itertools.count()\n    env = SimpleNamespace(\n        ref_context={'py:module': module, 'py:class': current_class},\n        config=SimpleNamespace(add_module_names=True),\n        new_serialno=lambda category='': next(counter),\n        domains=SimpleNamespace(\n            python_domain=SimpleNamespace(note_object=lambda *args, **kwargs: None)\n        ),\n    )\n    document = SimpleNamespace(\n        settings=SimpleNamespace(env=env, id_prefix=''), ids=set(taken_ids)\n    )\n    document.note_explicit_target = lambda node, msgnode=None: document.ids.update(node['ids'])\n    directive = cls.__new__(cls)\n    directive.objtype = objtype\n    directive.options = dict.fromkeys(flags)\n    directive.state = SimpleNamespace(document=document)\n    directive.indexnode = addnodes.index(entries=[])\n    signode = addnodes.desc_signature('', '')\n    # PyObject.add_target_and_index dispatches to the subclass's get_index_text;\n    # PyFunction's returns '' and appends its own entry afterwards.\n    cls.add_target_and_index(directive, (qualified[0], qualified[1]), sig, signode)\n    return [\n        (etype, str(text), node_id)\n        for etype, text, node_id, _key, _main in directive.indexnode['entries']\n    ]\n\n\ndef signature_label(sig, objtype, module=None, current_class=None, flags=()):\n    qualified = qualify_signature(sig, module, current_class)\n    if qualified is None:\n        return None\n    cls = PythonDomain.directives[objtype]\n    directive = cls.__new__(cls)\n    directive.objtype = objtype\n    directive.options = dict.fromkeys(flags)\n    if cls is PyFunction:\n        prefix_nodes = PyFunction.get_signature_prefix(directive, sig)\n    else:\n        prefix_nodes = cls.get_signature_prefix(directive, sig)\n    prefix = ''.join(node.astext() for node in prefix_nodes)\n    return prefix + qualified[2]\n\n\ndef reread_index_losses(placements, docname, module=None):\n    result = []\n    for name, anchor in function_reread_losses(placements, docname, module):\n        if module and name == module and anchor == f'module-{module}':\n            continue\n        if module and name.startswith(module + '.'):\n            short = name[len(module) + 1:]\n        else:\n            short = name\n        entries = directive_index_entries(short, 'function', module)\n        if not entries:\n            continue\n        etype, text, _node_id = entries[0]\n        result.append((etype, text, anchor))\n    return result\n"
+    },
+    {
+      "index": 4,
+      "module": "sphinx.domains.python._heading_preview",
+      "path": "sphinx/domains/python/_heading_preview.py",
+      "goal": "Documentation linters want to show, without running a build, the exact leading text of the heading line that any py:* object directive renders: its keyword prefix, its name text and the '@' marker the decorator directives add. They also want the keywords on their own, and the general-index text a py:data directive would produce for a batch of signatures. Add a preview module under sphinx/domains/python/ that gets these answers from the domain's own directive classes, so they always match a real build. This includes the options some directives set on themselves before rendering.",
+      "functions": [
+        {
+          "name": "heading_label",
+          "signature": "def heading_label(sig: str, objtype: str, module: str | None = None, current_class: str | None = None, flags: Iterable[str] = ()) -> str | None",
+          "returns": "str: plain text of the rendered heading up to and including the displayed name (no parameters, type parameters or return annotation); None if the directive registered for `objtype` is not a Python object description or `sig` does not parse",
+          "behavior": "Gives the leading heading text that the directive registered for `objtype` renders, with `flags` as valueless options and module/current_class as the active py:module/py:class context (add_module_names on). Keyword prefix, the decorator '@' marker and its position, and any options a directive sets on itself in run() all follow the domain exactly."
+        },
+        {
+          "name": "prefix_keywords",
+          "signature": "def prefix_keywords(objtype: str, flags: Iterable[str] = ()) -> tuple[str, ...] | None",
+          "returns": "tuple of str: the non-blank keyword texts in the order the directive's signature prefix emits them (empty tuple if it emits none); None if the registered directive is not a Python object description",
+          "behavior": "Lists the keywords that the signature prefix of the directive registered for `objtype` produces when given the valueless option `flags`, including options that the directive sets on itself before rendering. Separator nodes are dropped. Keyword spelling and order come from the directive itself."
+        },
+        {
+          "name": "data_index_texts",
+          "signature": "def data_index_texts(sigs: Iterable[str], module: str | None = None, current_class: str | None = None) -> list[tuple[str, str]]",
+          "returns": "list of 2-tuples of str (registered fullname, index text), one per parseable signature, in input order; unparseable signatures are skipped",
+          "behavior": "For each signature, gives the name that a py:data directive registers in the given py:module/py:class context, and the untranslated general-index text that the py:data directive builds for it. Which module name, if any, goes into that text follows the directive's own target-and-index step."
+        }
+      ],
+      "requirement": "Documentation linters want to show, without running a build, the exact leading text of the heading line that any py:* object directive renders: its keyword prefix, its name text and the '@' marker the decorator directives add. They also want the keywords on their own, and the general-index text a py:data directive would produce for a batch of signatures. Add a preview module under sphinx/domains/python/ that gets these answers from the domain's own directive classes, so they always match a real build. This includes the options some directives set on themselves before rendering.\n\nCreate the file `sphinx/domains/python/_heading_preview.py`, importable as `sphinx.domains.python._heading_preview`, with these functions:\n\n- `def heading_label(sig: str, objtype: str, module: str | None = None, current_class: str | None = None, flags: Iterable[str] = ()) -> str | None`\n  Behavior: Gives the leading heading text that the directive registered for `objtype` renders, with `flags` as valueless options and module/current_class as the active py:module/py:class context (add_module_names on). Keyword prefix, the decorator '@' marker and its position, and any options a directive sets on itself in run() all follow the domain exactly.\n  Returns: str: plain text of the rendered heading up to and including the displayed name (no parameters, type parameters or return annotation); None if the directive registered for `objtype` is not a Python object description or `sig` does not parse\n\n- `def prefix_keywords(objtype: str, flags: Iterable[str] = ()) -> tuple[str, ...] | None`\n  Behavior: Lists the keywords that the signature prefix of the directive registered for `objtype` produces when given the valueless option `flags`, including options that the directive sets on itself before rendering. Separator nodes are dropped. Keyword spelling and order come from the directive itself.\n  Returns: tuple of str: the non-blank keyword texts in the order the directive's signature prefix emits them (empty tuple if it emits none); None if the registered directive is not a Python object description\n\n- `def data_index_texts(sigs: Iterable[str], module: str | None = None, current_class: str | None = None) -> list[tuple[str, str]]`\n  Behavior: For each signature, gives the name that a py:data directive registers in the given py:module/py:class context, and the untranslated general-index text that the py:data directive builds for it. Which module name, if any, goes into that text follows the directive's own target-and-index step.\n  Returns: list of 2-tuples of str (registered fullname, index text), one per parseable signature, in input order; unparseable signatures are skipped",
+      "targets": [
+        {
+          "name": "sphinx.domains.python.PyDecoratorFunction.handle_signature",
+          "kind": "repo",
+          "callees": [
+            "sphinx.addnodes.desc_addname",
+            "sphinx.domains.python._object.PyObject.handle_signature"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.PyDecoratorMethod.handle_signature",
+          "kind": "repo",
+          "callees": [
+            "sphinx.addnodes.desc_addname",
+            "sphinx.domains.python._object.PyObject.handle_signature"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.PyVariable.get_index_text",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale._"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._index_preview.signature_label",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python.PyFunction.get_signature_prefix",
+            "sphinx.domains.python._target_preview.qualify_signature"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._target_preview.qualify_signature",
+          "kind": "self",
+          "callees": [
+            "sphinx.addnodes.desc_signature",
+            "sphinx.domains.python._object.PyObject.handle_signature",
+            "sphinx.domains.python._object.py_sig_re.match",
+            "types.SimpleNamespace"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_index_preview.py",
+          "start": 1,
+          "end": 80,
+          "why": "signature_label joins the prefix-node text directly to qualify_signature's shown name and passes flags as valueless options; it never runs directive.run(), so options that run() would inject are missing"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 60,
+          "end": 140,
+          "why": "PyFunction.get_signature_prefix emits only 'async'; PyDecoratorFunction.handle_signature inserts the '@' desc_addname at index 0, ahead of the keyword-prefix annotation, and turns off the arglist"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 140,
+          "end": 205,
+          "why": "PyVariable.get_index_text takes the module separately and formats '(in module %s)' or '(built-in variable)' around a name that has no module in it; PyVariable has no keyword prefix"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 205,
+          "end": 390,
+          "why": "PyClasslike prefix order is final, abstract, then objtype; PyMethod order is final, abstractmethod (also triggered by 'abstract'), async, classmethod, static; PyClassMethod/PyStaticMethod.run inject their option and PyDecoratorMethod adds '@'"
+        },
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 700,
+          "end": 760,
+          "why": "PythonDomain.directives maps each objtype to its directive class; module/currentmodule are not PyObject subclasses"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 30,
+          "end": 60,
+          "why": "py_sig_re grammar decides which signatures parse and splits prefix, name, type params, arglist and retann"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 230,
+          "end": 380,
+          "why": "PyObject.handle_signature appends the prefix annotation first, then the addname (shown only for an explicit prefix or a module without class context), then the name; returns a fullname without the module. add_target_and_index passes modname separately to get_index_text"
+        },
+        {
+          "path": "sphinx/domains/python/_target_preview.py",
+          "start": 1,
+          "end": 45,
+          "why": "qualify_signature returns (fullname without module, class prefix, shown name text) using PyObject.handle_signature with no keyword prefix"
+        }
+      ],
+      "calls": [
+        {
+          "code": "heading_label('deco', 'decorator') == '@deco'",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('deco(arg)', 'decorator', module='pkg', flags=('async',)) == '@async pkg.deco'",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('Widget', 'class', module='ui', flags=('abstract', 'final')) == 'final abstract class ui.Widget'",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('run(self)', 'method', current_class='Task', flags=('async', 'final')) == 'final async run'",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('from_dict', 'classmethod', current_class='Config') == 'classmethod from_dict'",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('helper', 'staticmethod', current_class='Util', flags=('final',)) == 'final static helper'",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('wrap', 'decoratormethod', current_class='Hooks', flags=('classmethod',)) == '@classmethod wrap'",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('not a sig!', 'function') is None",
+          "expected": "True"
+        },
+        {
+          "code": "heading_label('pkg', 'module') is None",
+          "expected": "True"
+        },
+        {
+          "code": "prefix_keywords('method', ('staticmethod', 'abstract', 'async')) == ('abstractmethod', 'async', 'static')",
+          "expected": "True"
+        },
+        {
+          "code": "prefix_keywords('classmethod') == ('classmethod',)",
+          "expected": "True"
+        },
+        {
+          "code": "prefix_keywords('exception', ('final',)) == ('final', 'exception')",
+          "expected": "True"
+        },
+        {
+          "code": "data_index_texts(['MAX', 'Config.debug', 'bad sig!'], module='settings') == [('MAX', 'MAX (in module settings)'), ('Config.debug', 'Config.debug (in module settings)')]",
+          "expected": "True"
+        },
+        {
+          "code": "data_index_texts(['VERSION', 'x'], current_class='Box') == [('Box.VERSION', 'Box.VERSION (built-in variable)'), ('Box.x', 'Box.x (built-in variable)')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python._index_preview.signature_label",
+        "sphinx.domains.python.PyFunction.get_signature_prefix",
+        "sphinx.domains.python.PyClasslike.get_signature_prefix",
+        "sphinx.domains.python.PyMethod.get_signature_prefix",
+        "sphinx.domains.python.PyDecoratorFunction.handle_signature",
+        "sphinx.domains.python.PyVariable.get_index_text"
+      ],
+      "reference": "from types import SimpleNamespace\n\nfrom sphinx import addnodes\nfrom sphinx.domains.python import (\n    PyClassMethod,\n    PyDecoratorFunction,\n    PyDecoratorMethod,\n    PyStaticMethod,\n    PythonDomain,\n    PyVariable,\n)\nfrom sphinx.domains.python._index_preview import signature_label\nfrom sphinx.domains.python._object import PyObject, py_sig_re\nfrom sphinx.domains.python._target_preview import qualify_signature\n\n\ndef heading_label(sig, objtype, module=None, current_class=None, flags=()):\n    cls = PythonDomain.directives[objtype]\n    if not issubclass(cls, PyObject):\n        return None\n    if cls not in (PyDecoratorFunction, PyDecoratorMethod):\n        # PyClassMethod / PyStaticMethod inject their option in run()\n        injected = tuple(flags)\n        if issubclass(cls, PyClassMethod):\n            injected += ('classmethod',)\n        elif issubclass(cls, PyStaticMethod):\n            injected += ('staticmethod',)\n        return signature_label(sig, objtype, module, current_class, injected)\n    m = py_sig_re.match(sig.strip())\n    if m is None:\n        return None\n    env = SimpleNamespace(\n        ref_context={'py:module': module, 'py:class': current_class},\n        config=SimpleNamespace(\n            python_maximum_signature_line_length=None,\n            maximum_signature_line_length=None,\n            add_module_names=True,\n            python_trailing_comma_in_multi_line_signatures=True,\n            python_use_unqualified_type_names=False,\n            python_display_short_literal_types=False,\n        ),\n    )\n    directive = cls.__new__(cls)\n    directive.objtype = objtype\n    directive.options = dict.fromkeys(flags)\n    directive.state = SimpleNamespace(\n        document=SimpleNamespace(settings=SimpleNamespace(env=env, id_prefix=''))\n    )\n    signode = addnodes.desc_signature('', '')\n    bare = (m.group(1) or '') + m.group(2)\n    if cls is PyDecoratorFunction:\n        PyDecoratorFunction.handle_signature(directive, bare, signode)\n    else:\n        PyDecoratorMethod.handle_signature(directive, bare, signode)\n    # '@' is inserted at index 0, i.e. before the keyword-prefix annotation\n    return signode.astext()\n\n\ndef prefix_keywords(objtype, flags=()):\n    cls = PythonDomain.directives[objtype]\n    if not issubclass(cls, PyObject):\n        return None\n    options = dict.fromkeys(flags)\n    if issubclass(cls, PyClassMethod):\n        options['classmethod'] = True\n    elif issubclass(cls, PyStaticMethod):\n        options['staticmethod'] = True\n    directive = cls.__new__(cls)\n    directive.objtype = objtype\n    directive.options = options\n    words = (node.astext().strip() for node in cls.get_signature_prefix(directive, ''))\n    return tuple(word for word in words if word)\n\n\ndef data_index_texts(sigs, module=None, current_class=None):\n    directive = PyVariable.__new__(PyVariable)\n    directive.objtype = 'data'\n    directive.options = {}\n    result = []\n    for sig in sigs:\n        qualified = qualify_signature(sig, module, current_class)\n        if qualified is None:\n            continue\n        fullname, prefix, _shown = qualified\n        # add_target_and_index passes the module separately, not inside the name\n        text = PyVariable.get_index_text(directive, module, (fullname, prefix))\n        result.append((fullname, str(text)))\n    return result\n"
+    },
+    {
+      "index": 5,
+      "module": "sphinx.domains.python._index_text_preview",
+      "path": "sphinx/domains/python/_index_text_preview.py",
+      "goal": "Documentation linters want to show, without running a build, the heading line a py:data directive renders with its :type: and :value: options. They also want the untranslated general-index text that py:class and py:exception directives produce for a batch of signatures, and a single combined general-index preview for a mixed batch of py:data, py:class, py:exception and py:function signatures. Add a preview module under sphinx/domains/python/ that gets every answer from the domain's own directive classes, so the output always matches a real build.",
+      "functions": [
+        {
+          "name": "data_heading",
+          "signature": "def data_heading(sig: str, type_annotation: str | None = None, value: str | None = None, module: str | None = None, current_class: str | None = None) -> str | None",
+          "returns": "str: plain text of the rendered py:data signature line (name part, then type and value annotations); None if `sig` (stripped) does not match the Python domain's signature grammar",
+          "behavior": "Treats module/current_class as the active py:module/py:class context (add_module_names on) and type_annotation/value as the directive's :type: and :value: options; empty or None options are left out. Renders the heading exactly as a py:data directive does, including annotation parsing and module or class qualification. Any parameter list in `sig` is ignored."
+        },
+        {
+          "name": "classlike_index_texts",
+          "signature": "def classlike_index_texts(sigs: Iterable[str], objtype: str, module: str | None = None, current_class: str | None = None) -> list[tuple[str, str]]",
+          "returns": "list of 2-tuples of str (name passed to the index-text rule, untranslated index text), in input order",
+          "behavior": "For each signature and objtype 'class' or 'exception', in the given py:module/py:class context, gives the name the directive's signature handling yields and the general-index text that the class-like directive's target-and-index step would add. Signatures that do not parse, or for which the directive adds no index entry, are skipped."
+        },
+        {
+          "name": "general_index_preview",
+          "signature": "def general_index_preview(items: Iterable[tuple[str, str]], module: str | None = None, current_class: str | None = None) -> list[tuple[str, str]]",
+          "returns": "list of 2-tuples of str (entry type, untranslated index text), one per indexed item, in input order",
+          "behavior": "`items` are (objtype, signature) pairs. Gives the general-index entry that the matching py:data, py:class, py:exception or py:function directive adds in the given context, following each directive's own index path. Other objtypes, unparseable signatures and items with no entry are skipped."
+        }
+      ],
+      "requirement": "Documentation linters want to show, without running a build, the heading line a py:data directive renders with its :type: and :value: options. They also want the untranslated general-index text that py:class and py:exception directives produce for a batch of signatures, and a single combined general-index preview for a mixed batch of py:data, py:class, py:exception and py:function signatures. Add a preview module under sphinx/domains/python/ that gets every answer from the domain's own directive classes, so the output always matches a real build.\n\nCreate the file `sphinx/domains/python/_index_text_preview.py`, importable as `sphinx.domains.python._index_text_preview`, with these functions:\n\n- `def data_heading(sig: str, type_annotation: str | None = None, value: str | None = None, module: str | None = None, current_class: str | None = None) -> str | None`\n  Behavior: Treats module/current_class as the active py:module/py:class context (add_module_names on) and type_annotation/value as the directive's :type: and :value: options; empty or None options are left out. Renders the heading exactly as a py:data directive does, including annotation parsing and module or class qualification. Any parameter list in `sig` is ignored.\n  Returns: str: plain text of the rendered py:data signature line (name part, then type and value annotations); None if `sig` (stripped) does not match the Python domain's signature grammar\n\n- `def classlike_index_texts(sigs: Iterable[str], objtype: str, module: str | None = None, current_class: str | None = None) -> list[tuple[str, str]]`\n  Behavior: For each signature and objtype 'class' or 'exception', in the given py:module/py:class context, gives the name the directive's signature handling yields and the general-index text that the class-like directive's target-and-index step would add. Signatures that do not parse, or for which the directive adds no index entry, are skipped.\n  Returns: list of 2-tuples of str (name passed to the index-text rule, untranslated index text), in input order\n\n- `def general_index_preview(items: Iterable[tuple[str, str]], module: str | None = None, current_class: str | None = None) -> list[tuple[str, str]]`\n  Behavior: `items` are (objtype, signature) pairs. Gives the general-index entry that the matching py:data, py:class, py:exception or py:function directive adds in the given context, following each directive's own index path. Other objtypes, unparseable signatures and items with no entry are skipped.\n  Returns: list of 2-tuples of str (entry type, untranslated index text), one per indexed item, in input order",
+      "targets": [
+        {
+          "name": "sphinx.domains.python.PyClasslike.get_index_text",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale._"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.PyFunction.get_index_text",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.domains.python.PyVariable.handle_signature",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.Text",
+            "sphinx.addnodes.desc_annotation",
+            "sphinx.addnodes.desc_sig_punctuation",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.domains.python._annotations._parse_annotation",
+            "sphinx.domains.python._object.PyObject.handle_signature"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._heading_preview.data_index_texts",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python.PyVariable.get_index_text",
+            "sphinx.domains.python._target_preview.qualify_signature"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._target_preview.qualify_signature",
+          "kind": "self",
+          "callees": [
+            "sphinx.addnodes.desc_signature",
+            "sphinx.domains.python._object.PyObject.handle_signature",
+            "sphinx.domains.python._object.py_sig_re.match",
+            "types.SimpleNamespace"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/__init__.py",
+          "start": 60,
+          "end": 260,
+          "why": "PyFunction.get_index_text returns '' and add_target_and_index appends its own 'single'/'pair' entry depending on modname; PyVariable.handle_signature appends ': <type>' and ' = <value>' annotations; PyVariable.get_index_text uses 'in module' vs 'built-in variable'; PyClasslike.get_index_text branches on objtype (exception text omits module, other objtypes give '')"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 200,
+          "end": 420,
+          "why": "PyObject.handle_signature returns a fullname without the module, drops module/addname in a class context and shows an explicit prefix as addname; add_target_and_index passes modname separately to get_index_text and skips empty index text"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 1,
+          "end": 300,
+          "why": "_parse_annotation/type_to_xref render :type: text (e.g. BinOp '|' surrounded by desc_sig_space) and read env.config/ref_context values the faked env must provide"
+        },
+        {
+          "path": "sphinx/domains/python/_heading_preview.py",
+          "start": 1,
+          "end": 120,
+          "why": "data_index_texts already gives the py:data (fullname, index text) pair with module passed separately"
+        },
+        {
+          "path": "sphinx/domains/python/_target_preview.py",
+          "start": 1,
+          "end": 60,
+          "why": "qualify_signature returns (fullname, prefix, shown) or None using the domain's signature grammar, ignoring arglists"
+        },
+        {
+          "path": "sphinx/locale/__init__.py",
+          "start": 1,
+          "end": 120,
+          "why": "_ returns a lazy _TranslationProxy whose % formatting gives the untranslated message when no catalog is loaded; str() is needed for plain values"
+        }
+      ],
+      "calls": [
+        {
+          "code": "data_heading('MAX', 'int', '10', module='pkg')  # 'pkg.MAX: int = 10'",
+          "expected": "'pkg.MAX: int = 10'"
+        },
+        {
+          "code": "data_heading('MAX', 'int | None', module='pkg', current_class='Config')  # 'MAX: int | None'",
+          "expected": "'MAX: int | None'"
+        },
+        {
+          "code": "data_heading('consts.PI', value='3.14', module='pkg')  # 'consts.PI = 3.14'",
+          "expected": "'consts.PI = 3.14'"
+        },
+        {
+          "code": "data_heading('VERSION')  # 'VERSION'",
+          "expected": "'VERSION'"
+        },
+        {
+          "code": "data_heading('not valid!')  # None",
+          "expected": "None"
+        },
+        {
+          "code": "classlike_index_texts(['Inner', 'bad sig'], 'class', module='pkg', current_class='Outer')  # [('Outer.Inner', 'Outer.Inner (class in pkg)')]",
+          "expected": "[('Outer.Inner', 'Outer.Inner (class in pkg)')]"
+        },
+        {
+          "code": "classlike_index_texts(['Widget'], 'class')  # [('Widget', 'Widget (built-in class)')]",
+          "expected": "[('Widget', 'Widget (built-in class)')]"
+        },
+        {
+          "code": "classlike_index_texts(['ParseError', 'errors.Timeout'], 'exception', module='pkg')  # [('ParseError', 'ParseError'), ('errors.Timeout', 'errors.Timeout')]",
+          "expected": "[('ParseError', 'ParseError'), ('errors.Timeout', 'errors.Timeout')]"
+        },
+        {
+          "code": "general_index_preview([('data', 'LIMIT'), ('function', 'run(x)'), ('exception', 'Oops'), ('class', 'Thing')], module='pkg')  # [('single', 'LIMIT (in module pkg)'), ('single', 'run() (in module pkg)'), ('single', 'Oops'), ('single', 'Thing (class in pkg)')]",
+          "expected": "[('single', 'LIMIT (in module pkg)'), ('single', 'run() (in module pkg)'), ('single', 'Oops'), ('single', 'Thing (class in pkg)')]"
+        },
+        {
+          "code": "general_index_preview([('function', 'main()'), ('data', 'DEBUG'), ('class', 'Base')])  # [('pair', 'built-in function; main()'), ('single', 'DEBUG (built-in variable)'), ('single', 'Base (built-in class)')]",
+          "expected": "[('pair', 'built-in function; main()'), ('single', 'DEBUG (built-in variable)'), ('single', 'Base (built-in class)')]"
+        },
+        {
+          "code": "general_index_preview([('function', 'helper'), ('method', 'go()'), ('data', '???')], module='pkg', current_class='Tool')  # [('single', 'Tool.helper() (in module pkg)')]",
+          "expected": "[('single', 'Tool.helper() (in module pkg)')]"
+        },
+        {
+          "code": "general_index_preview([])  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python._heading_preview.data_index_texts",
+        "sphinx.domains.python.PyVariable.get_index_text",
+        "sphinx.domains.python.PyClasslike.get_index_text",
+        "sphinx.domains.python.PyFunction.get_index_text",
+        "sphinx.domains.python.PyFunction.add_target_and_index",
+        "sphinx.domains.python.PyVariable.handle_signature"
+      ],
+      "reference": "from types import SimpleNamespace\n\nfrom sphinx import addnodes\nfrom sphinx.domains.python import PyClasslike, PyFunction, PyVariable\nfrom sphinx.domains.python._heading_preview import data_index_texts\nfrom sphinx.domains.python._object import py_sig_re\nfrom sphinx.domains.python._target_preview import qualify_signature\nfrom sphinx.locale import _\n\n\ndef data_heading(sig, type_annotation=None, value=None, module=None, current_class=None):\n    m = py_sig_re.match(sig.strip())\n    if m is None:\n        return None\n    env = SimpleNamespace(\n        ref_context={'py:module': module, 'py:class': current_class},\n        config=SimpleNamespace(\n            python_maximum_signature_line_length=None,\n            maximum_signature_line_length=None,\n            add_module_names=True,\n            python_trailing_comma_in_multi_line_signatures=True,\n            python_use_unqualified_type_names=False,\n            python_display_short_literal_types=False,\n        ),\n    )\n    directive = PyVariable.__new__(PyVariable)\n    directive.objtype = 'data'\n    directive.options = {\n        key: val for key, val in (('type', type_annotation), ('value', value)) if val\n    }\n    directive.state = SimpleNamespace(\n        document=SimpleNamespace(settings=SimpleNamespace(env=env, id_prefix=''))\n    )\n    signode = addnodes.desc_signature('', '')\n    bare = (m.group(1) or '') + m.group(2)\n    PyVariable.handle_signature(directive, bare, signode)\n    return signode.astext()\n\n\ndef classlike_index_texts(sigs, objtype, module=None, current_class=None):\n    directive = PyClasslike.__new__(PyClasslike)\n    directive.objtype = objtype\n    directive.options = {}\n    result = []\n    for sig in sigs:\n        qualified = qualify_signature(sig, module, current_class)\n        if qualified is None:\n            continue\n        fullname, prefix, _shown = qualified\n        # modname is passed separately; 'exception' ignores it entirely\n        text = PyClasslike.get_index_text(directive, module, (fullname, prefix))\n        if not text:\n            continue  # add_target_and_index appends nothing for empty text\n        result.append((fullname, str(text)))\n    return result\n\n\ndef general_index_preview(items, module=None, current_class=None):\n    func = PyFunction.__new__(PyFunction)\n    func.objtype = 'function'\n    func.options = {}\n    result = []\n    for objtype, sig in items:\n        if objtype == 'data':\n            rows = data_index_texts([sig], module, current_class)\n            result.extend(('single', text) for _name, text in rows)\n        elif objtype in ('class', 'exception'):\n            rows = classlike_index_texts([sig], objtype, module, current_class)\n            result.extend(('single', text) for _name, text in rows)\n        elif objtype == 'function':\n            qualified = qualify_signature(sig, module, current_class)\n            if qualified is None:\n                continue\n            name, prefix, _shown = qualified\n            text = PyFunction.get_index_text(func, module, (name, prefix))\n            if text:\n                result.append(('single', str(text)))\n            elif module:\n                # PyFunction.add_target_and_index builds its own entry\n                result.append(('single', str(_('%s() (in module %s)') % (name, module))))\n            else:\n                result.append(('pair', f'built-in function; {name}()'))\n    return result\n"
+    }
+  ]
+}

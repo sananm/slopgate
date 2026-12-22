@@ -72,7 +72,7 @@ def setup_workspace(chain: Chain, setup: str, work: Path) -> None:
     shutil.copytree(base_tree(chain.repo), work, symlinks=True)
     if setup == "C":
         shutil.copytree(DATA / "cache" / chain.repo, work / ".git" / "slopgate", dirs_exist_ok=True)
-        (work / ".claude").mkdir()
+        (work / ".claude").mkdir(exist_ok=True)  # xarray ships .claude/skills/
         (work / ".claude" / "settings.json").write_text(SLOPGATE_SETTINGS, encoding="utf-8")
         _git(work, "add", "--", ".claude/settings.json")
         _git(work, *_COMMIT, "-m", "add hooks")  # harness-written: keep it out of the turns' diffs

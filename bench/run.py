@@ -74,7 +74,7 @@ def setup_workspace(chain: Chain, setup: str, work: Path) -> None:
         shutil.copytree(DATA / "cache" / chain.repo, work / ".git" / "slopgate", dirs_exist_ok=True)
         (work / ".claude").mkdir(exist_ok=True)  # xarray ships .claude/skills/
         (work / ".claude" / "settings.json").write_text(SLOPGATE_SETTINGS, encoding="utf-8")
-        _git(work, "add", "--", ".claude/settings.json")
+        _git(work, "add", "-f", "--", ".claude/settings.json")  # xarray gitignores .claude/
         _git(work, *_COMMIT, "-m", "add hooks")  # harness-written: keep it out of the turns' diffs
 
 

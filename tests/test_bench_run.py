@@ -324,6 +324,7 @@ def test_parse_slopgate_blocks_no_block_and_unknown_text():
 def test_workspace_c_keeps_repo_claude_dir(tree, tmp_path):
     (tree / ".claude" / "skills").mkdir(parents=True)  # xarray ships .claude/skills/
     (tree / ".claude" / "skills" / "s.md").write_text("x")
+    (tree / ".gitignore").write_text("pkg/_version.py\n.claude/\n")  # and ignores .claude/
     run.setup_workspace(_chain(), "C", tmp_path / "C")
     assert (tmp_path / "C" / ".claude" / "skills" / "s.md").exists()
     assert (tmp_path / "C" / ".claude" / "settings.json").exists()

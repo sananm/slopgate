@@ -4,6 +4,32 @@ Builds 5-turn task chains on public repos and runs a Claude Code agent through t
 A (plain), B (interface note of earlier turns), C (slopgate hooks). Then it scores and analyzes the runs.
 The spec is `docs/superpowers/specs/2026-11-26-reuse-benchmark-design.md`; the plan is `docs/superpowers/plans/2026-11-30-reuse-benchmark.md`.
 
+## Results
+
+20 chains were built (5 each on seaborn, xarray, sympy and sphinx; seed 100; author Opus 5.5; $158.43
+cost-equivalent). Sessions were run on the 10 seaborn and xarray chains under setups A and C only (agent
+Sonnet 5.5; 100 sessions; $7.73 cost-equivalent). Setup B was not run, and sympy and sphinx were not run because
+slopgate's index build for sympy (18,491 functions) ran out of memory in the 7.65 GiB Docker VM.
+
+| | A (no slopgate) | C (slopgate) |
+|---|---|---|
+| Chains with a duplicated function by turn 5 | 1/10 | 2/10 |
+| Turns resolved (all hidden tests pass) | 41/50 | 45/50 |
+| Missing or timed-out turns | 0/50 | 0/50 |
+| Mean wall time per turn | 26.7 s | 35.4 s |
+| Mean tokens per turn | 97k | 98k |
+
+- **Duplication:** the baseline agent duplicated logic in only 10% of chains, far below the 50.8% RepoReuse
+  reports for earlier agents. With so little to remove, slopgate showed no reduction (exact McNemar p = 1.0;
+  difference C - A +10 points, 95% CI [-20, +40]). 10 chains is underpowered for a real effect either way.
+- **Correctness:** no cost. Resolve rate C - A +8 points, 95% CI [0, +18], above the -10 point
+  non-inferiority margin.
+- **Hook activity in C:** 7 blocks (1 copy, 6 judge questions); the agent fixed 5. 2 duplications were never
+  flagged; they have not been hand-checked.
+- **Cost:** C turns take about 33% longer (wall time; the cause was not broken down).
+
+Full output: `bench/data/runs/results/results.md` (gitignored, regenerate with `bench.score` and `bench.analyze`).
+
 ## Credentials
 
 - Claude: a long-lived token from `claude setup-token`. Export it only in the command that needs it:

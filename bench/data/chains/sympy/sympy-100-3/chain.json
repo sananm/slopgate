@@ -1,0 +1,866 @@
+{
+  "chain_id": "sympy-100-3",
+  "repo": "sympy",
+  "sha": "fe935ceb303891d1f8bea4c03b19fd9ec9464b02",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sympy.printing.pretty.feedback_layout",
+      "path": "sympy/printing/pretty/feedback_layout.py",
+      "goal": "For control-system reports we need to know what the pretty printer actually draws for closed-loop interconnections, without scraping the ASCII art. For a SISO feedback loop, list the transfer functions that make up the loop-gain term in the rendered denominator. For any feedback loop, report the operator that joins the identity/unity term and the loop term, as rendered. For a MIMO feedback loop, list the blocks in the left-to-right order the printer draws them, including the trailing plant.",
+      "functions": [
+        {
+          "name": "loop_gain_factors",
+          "signature": "loop_gain_factors(feedback: Feedback) -> list[str]",
+          "returns": "list of str, each the str() of one TransferFunction factor of the loop-gain term in the pretty-printed denominator, in the left-to-right order the pretty printer draws them",
+          "behavior": "Computes the factors the package's SISO Feedback pretty printer puts in the denominator's loop-gain product. Which factors it drops and how it unpacks series sub-systems follow the printer's own rules exactly. Raises TypeError for non-Feedback input."
+        },
+        {
+          "name": "denominator_operator",
+          "signature": "denominator_operator(feedback: Feedback | MIMOFeedback) -> str",
+          "returns": "str: the exact operator text the pretty printer places before the loop term, including the 'I' prefix and the surrounding spaces exactly as drawn",
+          "behavior": "Returns the operator string the package's pretty printer draws between the unity (SISO) or identity (MIMO) term and the loop term, given the interconnection's sign. It checks that the string appears in an ASCII rendering and raises TypeError for other inputs."
+        },
+        {
+          "name": "mimo_drawing_order",
+          "signature": "mimo_drawing_order(feedback: MIMOFeedback) -> list[str]",
+          "returns": "list of str, one per drawn TransferFunctionMatrix block, each the str() of that block's top-left TransferFunction entry, ordered left to right as rendered (blocks inside the inverse first, then the trailing plant)",
+          "behavior": "Lists the leaf TransferFunctionMatrix blocks of a MIMOFeedback in the order the package's pretty printer draws them. Nested MIMO series are expanded in the order the printer itself uses. Raises TypeError for non-MIMOFeedback input."
+        }
+      ],
+      "requirement": "For control-system reports we need to know what the pretty printer actually draws for closed-loop interconnections, without scraping the ASCII art. For a SISO feedback loop, list the transfer functions that make up the loop-gain term in the rendered denominator. For any feedback loop, report the operator that joins the identity/unity term and the loop term, as rendered. For a MIMO feedback loop, list the blocks in the left-to-right order the printer draws them, including the trailing plant.\n\nCreate the file `sympy/printing/pretty/feedback_layout.py`, importable as `sympy.printing.pretty.feedback_layout`, with these functions:\n\n- `loop_gain_factors(feedback: Feedback) -> list[str]`\n  Behavior: Computes the factors the package's SISO Feedback pretty printer puts in the denominator's loop-gain product. Which factors it drops and how it unpacks series sub-systems follow the printer's own rules exactly. Raises TypeError for non-Feedback input.\n  Returns: list of str, each the str() of one TransferFunction factor of the loop-gain term in the pretty-printed denominator, in the left-to-right order the pretty printer draws them\n\n- `denominator_operator(feedback: Feedback | MIMOFeedback) -> str`\n  Behavior: Returns the operator string the package's pretty printer draws between the unity (SISO) or identity (MIMO) term and the loop term, given the interconnection's sign. It checks that the string appears in an ASCII rendering and raises TypeError for other inputs.\n  Returns: str: the exact operator text the pretty printer places before the loop term, including the 'I' prefix and the surrounding spaces exactly as drawn\n\n- `mimo_drawing_order(feedback: MIMOFeedback) -> list[str]`\n  Behavior: Lists the leaf TransferFunctionMatrix blocks of a MIMOFeedback in the order the package's pretty printer draws them. Nested MIMO series are expanded in the order the printer itself uses. Raises TypeError for non-MIMOFeedback input.\n  Returns: list of str, one per drawn TransferFunctionMatrix block, each the str() of that block's top-left TransferFunction entry, ordered left to right as rendered (blocks inside the inverse first, then the trailing plant)",
+      "targets": [
+        {
+          "name": "sympy.printing.pretty.pretty.PrettyPrinter.doprint",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.pretty.stringpict.stringPict.next",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.pretty.stringpict.stringPict"
+          ]
+        },
+        {
+          "name": "sympy.printing.printer.Printer._print",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer.emptyPrinter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/pretty/pretty.py",
+          "start": 0,
+          "end": 0,
+          "why": "PrettyPrinter._print_Feedback: the denominator loop term is built by flattening Series arguments and dropping only a top-level sys1/sys2 that is structurally equal to TransferFunction(1, 1, var); a unity factor inside a Series sys2 is kept. The sign is inverted: sign=-1 draws ' + ', sign=1 draws ' - '."
+        },
+        {
+          "path": "sympy/printing/pretty/pretty.py",
+          "start": 0,
+          "end": 0,
+          "why": "PrettyPrinter._print_MIMOFeedback: the loop is rendered as MIMOSeries(sys2, sys1) inside '(I + ...)'/'(I - ...)' with a '-1' superscript, followed by the plant sys1; the sign is inverted as in the SISO case."
+        },
+        {
+          "path": "sympy/printing/pretty/pretty.py",
+          "start": 0,
+          "end": 0,
+          "why": "PrettyPrinter._print_MIMOSeries (callee): draws its args in reversed order (MIMOSeries(A, B) means B\u00b7A), applied recursively. This fixes the left-to-right block order inside the inverse."
+        },
+        {
+          "path": "sympy/printing/pretty/pretty.py",
+          "start": 0,
+          "end": 0,
+          "why": "PrettyPrinter._print_Series / _print_TransferFunction (callees): how the loop-gain product and the unity 1/1 term are drawn, so that the loop term's picture lines appear verbatim in the denominator."
+        },
+        {
+          "path": "sympy/printing/pretty/stringpict.py",
+          "start": 0,
+          "end": 0,
+          "why": "stringPict.next: concatenates pictures horizontally, padding them to a common baseline. That is why each line of a component picture survives as a contiguous substring of the rendered output."
+        },
+        {
+          "path": "sympy/printing/printer.py",
+          "start": 0,
+          "end": 0,
+          "why": "Printer._print: dispatches by walking the MRO to the _print_<ClassName> method. This is how nested Series, MIMOSeries and TransferFunctionMatrix blocks reach their own layout rules."
+        },
+        {
+          "path": "sympy/physics/control/lti.py",
+          "start": 0,
+          "end": 0,
+          "why": "Feedback / MIMOFeedback / TransferFunction constructors: sys1/sys2/sign/var attributes, the default sign of -1, and the fact that TransferFunction keeps num/den as given (TF(2, 2, s) is not reduced to unity)."
+        }
+      ],
+      "calls": [
+        {
+          "code": "loop_gain_factors(Feedback(TransferFunction(1, s, s), TransferFunction(1, 1, s)))  # ['TransferFunction(1, s, s)']",
+          "expected": "['TransferFunction(1, s, s)']"
+        },
+        {
+          "code": "loop_gain_factors(Feedback(TransferFunction(1, s, s), TransferFunction(2, s + 3, s)))  # ['TransferFunction(1, s, s)', 'TransferFunction(2, s + 3, s)']",
+          "expected": "['TransferFunction(1, s, s)', 'TransferFunction(2, s + 3, s)']"
+        },
+        {
+          "code": "loop_gain_factors(Feedback(TransferFunction(1, 1, s), TransferFunction(5, s, s)))  # ['TransferFunction(5, s, s)']",
+          "expected": "['TransferFunction(5, s, s)']"
+        },
+        {
+          "code": "loop_gain_factors(Feedback(TransferFunction(2, 2, s), TransferFunction(5, s, s)))  # ['TransferFunction(2, 2, s)', 'TransferFunction(5, s, s)']",
+          "expected": "['TransferFunction(2, 2, s)', 'TransferFunction(5, s, s)']"
+        },
+        {
+          "code": "loop_gain_factors(Feedback(Series(TransferFunction(1, s, s), TransferFunction(3, s + 1, s)), TransferFunction(1, 1, s)))  # ['TransferFunction(1, s, s)', 'TransferFunction(3, s + 1, s)']",
+          "expected": "['TransferFunction(1, s, s)', 'TransferFunction(3, s + 1, s)']"
+        },
+        {
+          "code": "loop_gain_factors(Feedback(TransferFunction(1, s, s), Series(TransferFunction(1, 1, s), TransferFunction(4, s, s))))  # ['TransferFunction(1, s, s)', 'TransferFunction(1, 1, s)', 'TransferFunction(4, s, s)']",
+          "expected": "['TransferFunction(1, s, s)', 'TransferFunction(1, 1, s)', 'TransferFunction(4, s, s)']"
+        },
+        {
+          "code": "denominator_operator(Feedback(TransferFunction(1, s, s), TransferFunction(2, s + 3, s)))  # ' + '",
+          "expected": "' + '"
+        },
+        {
+          "code": "denominator_operator(Feedback(TransferFunction(1, s, s), TransferFunction(2, s + 3, s), sign=1))  # ' - '",
+          "expected": "' - '"
+        },
+        {
+          "code": "denominator_operator(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s, s)]]), TransferFunctionMatrix([[TransferFunction(2, 1, s)]])))  # 'I + '",
+          "expected": "'I + '"
+        },
+        {
+          "code": "denominator_operator(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s, s)]]), TransferFunctionMatrix([[TransferFunction(2, 1, s)]]), sign=1))  # 'I - '",
+          "expected": "'I - '"
+        },
+        {
+          "code": "mimo_drawing_order(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s, s)]]), TransferFunctionMatrix([[TransferFunction(2, 1, s)]])))  # ['TransferFunction(1, s, s)', 'TransferFunction(2, 1, s)', 'TransferFunction(1, s, s)']",
+          "expected": "['TransferFunction(1, s, s)', 'TransferFunction(2, 1, s)', 'TransferFunction(1, s, s)']"
+        },
+        {
+          "code": "mimo_drawing_order(MIMOFeedback(MIMOSeries(TransferFunctionMatrix([[TransferFunction(3, s, s)]]), TransferFunctionMatrix([[TransferFunction(1, s + 1, s)]])), TransferFunctionMatrix([[TransferFunction(2, 1, s)]])))  # ['TransferFunction(1, s + 1, s)', 'TransferFunction(3, s, s)', 'TransferFunction(2, 1, s)', 'TransferFunction(1, s + 1, s)', 'TransferFunction(3, s, s)']",
+          "expected": "['TransferFunction(1, s + 1, s)', 'TransferFunction(3, s, s)', 'TransferFunction(2, 1, s)', 'TransferFunction(1, s + 1, s)', 'TransferFunction(3, s, s)']"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.pretty.pretty.PrettyPrinter._print_MIMOFeedback",
+        "sympy.printing.pretty.stringpict.stringPict.next",
+        "sympy.printing.pretty.pretty.PrettyPrinter._print_Feedback",
+        "sympy.printing.printer.Printer._print"
+      ],
+      "reference": "from sympy.physics.control import (TransferFunction, Series, Feedback,\n                                   MIMOSeries, MIMOFeedback, TransferFunctionMatrix)\nfrom sympy.printing.pretty.pretty import PrettyPrinter\nfrom sympy.printing.pretty.stringpict import stringPict\nfrom sympy.abc import s\n\n\ndef loop_gain_factors(feedback):\n    if not isinstance(feedback, Feedback):\n        raise TypeError(\"expected a SISO Feedback interconnection\")\n    unity = TransferFunction(1, 1, feedback.var)\n    forward, backward = feedback.sys1, feedback.sys2\n    fwd = list(forward.args) if isinstance(forward, Series) else [forward]\n    bwd = list(backward.args) if isinstance(backward, Series) else [backward]\n    if isinstance(forward, Series) and isinstance(backward, Series):\n        factors = fwd + bwd\n    elif isinstance(forward, Series):\n        factors = fwd if backward == unity else fwd + [backward]\n    elif isinstance(backward, Series):\n        factors = bwd if forward == unity else [forward] + bwd\n    elif forward == unity:\n        factors = bwd\n    elif backward == unity:\n        factors = fwd\n    else:\n        factors = fwd + bwd\n    printer = PrettyPrinter({'use_unicode': False})\n    rendered = printer.doprint(feedback)\n    loop_pic = printer._print(Series(*factors))\n    pic, _ = stringPict.next(loop_pic)\n    for line in pic.split('\\n'):\n        if line.strip() and line.rstrip() not in rendered:\n            raise AssertionError(\"loop term not found in rendering\")\n    return [str(f) for f in factors]\n\n\ndef denominator_operator(feedback):\n    if isinstance(feedback, MIMOFeedback):\n        op = 'I + ' if feedback.sign == -1 else 'I - '\n    elif isinstance(feedback, Feedback):\n        op = ' + ' if feedback.sign == -1 else ' - '\n    else:\n        raise TypeError(\"expected Feedback or MIMOFeedback\")\n    rendered = PrettyPrinter({'use_unicode': False}).doprint(feedback)\n    if op not in rendered:\n        raise AssertionError(\"operator %r not drawn\" % op)\n    return op\n\n\ndef mimo_drawing_order(feedback):\n    if not isinstance(feedback, MIMOFeedback):\n        raise TypeError(\"expected a MIMOFeedback interconnection\")\n\n    def drawn(block):\n        if isinstance(block, MIMOSeries):\n            out = []\n            for arg in reversed(block.args):\n                out.extend(drawn(arg))\n            return out\n        return [block]\n\n    blocks = drawn(MIMOSeries(feedback.sys2, feedback.sys1)) + drawn(feedback.sys1)\n    rendered = PrettyPrinter({'use_unicode': False}).doprint(feedback)\n    if '-1' not in rendered:\n        raise AssertionError(\"inverse marker missing\")\n    labels = []\n    for b in blocks:\n        if isinstance(b, TransferFunctionMatrix):\n            labels.append(str(b.args[0][0][0]))\n        else:\n            labels.append(str(b))\n    return labels\n"
+    },
+    {
+      "index": 2,
+      "module": "sympy.printing.pretty.feedback_lowering",
+      "path": "sympy/printing/pretty/feedback_lowering.py",
+      "goal": "We want to plan how the closed-loop inverse that the pretty printer draws for feedback interconnections could be lowered to Aesara, and we want to do it without Aesara installed. For a single matrix power, report the exact chain of tensor `dot` calls the package's Aesara printer would emit, or that it refuses the power. For a feedback loop, expand the drawn inverse into a truncated Neumann series. Give each term's sign, taken from the operator the pretty printer draws, and the number of `dot` calls Aesara needs for it. For a MIMO loop, list the operands Aesara would multiply, left to right, when it raises the drawn loop-gain product to a power.",
+      "functions": [
+        {
+          "name": "matpow_dot_chain",
+          "signature": "matpow_dot_chain(label: str, exponent, size: int = 2) -> tuple | None",
+          "returns": "Nested tuples ('dot', left, right), one per dot call the printer emits, built left-nested in call order. Leaves are the starting operand exactly as the printer seeds it (a plain Python value) and the base, given as the str label. Returns None when the printer refuses the exponent.",
+          "behavior": "Lowers MatPow(MatrixSymbol(label, size, size), exponent) through the package's Aesara MatPow printer, with a recording stand-in for the tensor module so Aesara is not needed. The stand-in's tensor() returns the symbol name. Which exponents count as accepted, and what the chain starts from, follow the printer's own rules."
+        },
+        {
+          "name": "neumann_lowering",
+          "signature": "neumann_lowering(feedback: Feedback | MIMOFeedback, order: int) -> list[tuple[str, int, int | None]]",
+          "returns": "list of (sign, k, dots) tuples for k = 0..order in increasing k. sign is '+' or '-'; dots is an int count of dot calls, or None when the Aesara printer refuses L**k.",
+          "behavior": "Expands the drawn denominator inverse into the sum over k <= order of c_k*L**k. The term signs follow the operator the package's pretty printer draws for this loop. dots is the number of dot calls matpow_dot_chain records for L**k. Raises ValueError when order < 0. Other inputs are rejected the way the package already rejects them."
+        },
+        {
+          "name": "loop_power_blocks",
+          "signature": "loop_power_blocks(feedback: MIMOFeedback, exponent) -> list[str]",
+          "returns": "list of str in left-to-right multiplication order: the printer's seed operand as str, then the loop-gain blocks repeated once per dot call. Each block is labelled the way the package's MIMO drawing-order helper labels it. Returns an empty list when the printer refuses the exponent.",
+          "behavior": "Takes the blocks drawn inside the inverse, in the package's drawing order without the trailing plant. Substitutes them for the base of the Aesara MatPow dot chain for L**exponent and flattens the chain left to right. Non-MIMO input is rejected the way the drawing-order helper rejects it."
+        }
+      ],
+      "requirement": "We want to plan how the closed-loop inverse that the pretty printer draws for feedback interconnections could be lowered to Aesara, and we want to do it without Aesara installed. For a single matrix power, report the exact chain of tensor `dot` calls the package's Aesara printer would emit, or that it refuses the power. For a feedback loop, expand the drawn inverse into a truncated Neumann series. Give each term's sign, taken from the operator the pretty printer draws, and the number of `dot` calls Aesara needs for it. For a MIMO loop, list the operands Aesara would multiply, left to right, when it raises the drawn loop-gain product to a power.\n\nCreate the file `sympy/printing/pretty/feedback_lowering.py`, importable as `sympy.printing.pretty.feedback_lowering`, with these functions:\n\n- `matpow_dot_chain(label: str, exponent, size: int = 2) -> tuple | None`\n  Behavior: Lowers MatPow(MatrixSymbol(label, size, size), exponent) through the package's Aesara MatPow printer, with a recording stand-in for the tensor module so Aesara is not needed. The stand-in's tensor() returns the symbol name. Which exponents count as accepted, and what the chain starts from, follow the printer's own rules.\n  Returns: Nested tuples ('dot', left, right), one per dot call the printer emits, built left-nested in call order. Leaves are the starting operand exactly as the printer seeds it (a plain Python value) and the base, given as the str label. Returns None when the printer refuses the exponent.\n\n- `neumann_lowering(feedback: Feedback | MIMOFeedback, order: int) -> list[tuple[str, int, int | None]]`\n  Behavior: Expands the drawn denominator inverse into the sum over k <= order of c_k*L**k. The term signs follow the operator the package's pretty printer draws for this loop. dots is the number of dot calls matpow_dot_chain records for L**k. Raises ValueError when order < 0. Other inputs are rejected the way the package already rejects them.\n  Returns: list of (sign, k, dots) tuples for k = 0..order in increasing k. sign is '+' or '-'; dots is an int count of dot calls, or None when the Aesara printer refuses L**k.\n\n- `loop_power_blocks(feedback: MIMOFeedback, exponent) -> list[str]`\n  Behavior: Takes the blocks drawn inside the inverse, in the package's drawing order without the trailing plant. Substitutes them for the base of the Aesara MatPow dot chain for L**exponent and flattens the chain left to right. Non-MIMO input is rejected the way the drawing-order helper rejects it.\n  Returns: list of str in left-to-right multiplication order: the printer's seed operand as str, then the loop-gain blocks repeated once per dot call. Each block is labelled the way the package's MIMO drawing-order helper labels it. Returns an empty list when the printer refuses the exponent.",
+      "targets": [
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._print_MatPow",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.pretty.feedback_layout.denominator_operator",
+          "kind": "self",
+          "callees": [
+            "sympy.printing.pretty.pretty.PrettyPrinter",
+            "sympy.printing.pretty.pretty.PrettyPrinter.doprint"
+          ]
+        },
+        {
+          "name": "sympy.printing.pretty.feedback_layout.mimo_drawing_order",
+          "kind": "self",
+          "callees": [
+            "sympy.physics.control.lti.MIMOSeries",
+            "sympy.printing.pretty.pretty.PrettyPrinter",
+            "sympy.printing.pretty.pretty.PrettyPrinter.doprint"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 190,
+          "end": 225,
+          "why": "_print_MatPow seeds the product with the scalar int 1, so x**n makes n dot calls, not n-1. It accepts only children[1] that is a Python int and > 0. Exponent 0 is refused even though the error message says 'non-negative'."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 260,
+          "end": 300,
+          "why": "_print_Integer returns expr.p, a plain Python int, which is what lets the isinstance(int) check pass. _print_Rational goes through aet.true_divide and _print_Number turns Floats into Python floats, so 1/2 and 2.0 are not ints and get refused."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 80,
+          "end": 150,
+          "why": "AesaraPrinter.__init__ pops 'cache'. _get_key/_get_or_create build MatrixSymbol and Symbol leaves through aet.tensor(name=...) and memoise them, so the tensor module must be swapped out and the cache kept fresh."
+        },
+        {
+          "path": "sympy/printing/printer.py",
+          "start": 255,
+          "end": 310,
+          "why": "Printer._print dispatches along the MRO, so Integer and NegativeOne reach _print_Integer before _print_Rational/_print_Number. Plain Python ints fall through to emptyPrinter unchanged."
+        },
+        {
+          "path": "sympy/printing/pretty/feedback_layout.py",
+          "start": 37,
+          "end": 72,
+          "why": "denominator_operator maps sign == -1 (negative feedback) to a drawn '+' ('I + ' for MIMO, ' + ' for SISO), which decides whether the Neumann signs alternate. mimo_drawing_order lists the blocks inside the inverse first and then appends the trailing plant."
+        },
+        {
+          "path": "sympy/printing/pretty/pretty.py",
+          "start": 1000,
+          "end": 1110,
+          "why": "_print_Feedback and _print_MIMOFeedback show how the denominator is drawn: unity/identity, then the sign-dependent operator, then the loop product. MIMO draws (I +/- ...)^-1 followed by the plant."
+        },
+        {
+          "path": "sympy/matrices/expressions/matpow.py",
+          "start": 1,
+          "end": 60,
+          "why": "MatPow.__new__ sympifies the exponent (int -> Integer, float -> Float) and does not evaluate by default, so exponents 0, negative and non-integer stay unevaluated and reach the printer."
+        }
+      ],
+      "calls": [
+        {
+          "code": "matpow_dot_chain('G', 3)  # ('dot', ('dot', ('dot', 1, 'G'), 'G'), 'G')",
+          "expected": "('dot', ('dot', ('dot', 1, 'G'), 'G'), 'G')"
+        },
+        {
+          "code": "matpow_dot_chain('G', 1)  # ('dot', 1, 'G')",
+          "expected": "('dot', 1, 'G')"
+        },
+        {
+          "code": "matpow_dot_chain('G', 0)  # None",
+          "expected": "None"
+        },
+        {
+          "code": "matpow_dot_chain('G', -2)  # None",
+          "expected": "None"
+        },
+        {
+          "code": "matpow_dot_chain('G', 2.0)  # None",
+          "expected": "None"
+        },
+        {
+          "code": "neumann_lowering(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s + 1, s)]]), TransferFunctionMatrix([[TransferFunction(2, s, s)]])), 3)  # [('+', 0, None), ('-', 1, 1), ('+', 2, 2), ('-', 3, 3)]",
+          "expected": "[('+', 0, None), ('-', 1, 1), ('+', 2, 2), ('-', 3, 3)]"
+        },
+        {
+          "code": "neumann_lowering(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s + 1, s)]]), TransferFunctionMatrix([[TransferFunction(2, s, s)]]), sign=1), 2)  # [('+', 0, None), ('+', 1, 1), ('+', 2, 2)]",
+          "expected": "[('+', 0, None), ('+', 1, 1), ('+', 2, 2)]"
+        },
+        {
+          "code": "neumann_lowering(Feedback(TransferFunction(1, s + 1, s), TransferFunction(2, s, s)), 1)  # [('+', 0, None), ('-', 1, 1)]",
+          "expected": "[('+', 0, None), ('-', 1, 1)]"
+        },
+        {
+          "code": "neumann_lowering(Feedback(TransferFunction(1, s + 1, s), TransferFunction(2, s, s)), 0)  # [('+', 0, None)]",
+          "expected": "[('+', 0, None)]"
+        },
+        {
+          "code": "loop_power_blocks(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s + 1, s)]]), TransferFunctionMatrix([[TransferFunction(2, s, s)]])), 2)  # ['1', 'TransferFunction(1, s + 1, s)', 'TransferFunction(2, s, s)', 'TransferFunction(1, s + 1, s)', 'TransferFunction(2, s, s)']",
+          "expected": "['1', 'TransferFunction(1, s + 1, s)', 'TransferFunction(2, s, s)', 'TransferFunction(1, s + 1, s)', 'TransferFunction(2, s, s)']"
+        },
+        {
+          "code": "loop_power_blocks(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s + 1, s)]]), TransferFunctionMatrix([[TransferFunction(2, s, s)]])), 1)  # ['1', 'TransferFunction(1, s + 1, s)', 'TransferFunction(2, s, s)']",
+          "expected": "['1', 'TransferFunction(1, s + 1, s)', 'TransferFunction(2, s, s)']"
+        },
+        {
+          "code": "loop_power_blocks(MIMOFeedback(TransferFunctionMatrix([[TransferFunction(1, s + 1, s)]]), TransferFunctionMatrix([[TransferFunction(2, s, s)]])), 0)  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.pretty.feedback_layout.denominator_operator",
+        "sympy.printing.pretty.pretty.PrettyPrinter.doprint",
+        "sympy.printing.printer.Printer._print",
+        "sympy.printing.aesaracode.AesaraPrinter._print_MatPow"
+      ],
+      "reference": "from unittest import mock\n\nfrom sympy.core.numbers import Rational\nfrom sympy.matrices.expressions.matexpr import MatrixSymbol\nfrom sympy.matrices.expressions.matpow import MatPow\nfrom sympy.physics.control import (TransferFunction, TransferFunctionMatrix,\n                                   Feedback, MIMOFeedback)\nfrom sympy.printing import aesaracode\nfrom sympy.printing.aesaracode import AesaraPrinter\nfrom sympy.printing.pretty.feedback_layout import (denominator_operator,\n                                                   mimo_drawing_order)\nfrom sympy.abc import s\n\n\ndef matpow_dot_chain(label, exponent, size=2):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            if 'name' in kwargs:\n                return kwargs['name']\n            for arg in args:\n                if isinstance(arg, str) and arg != 'floatX':\n                    return arg\n            return ('tensor',) + args\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    power = MatPow(MatrixSymbol(label, size, size), exponent)\n    printer = AesaraPrinter(cache={})\n    with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n        try:\n            return printer._print_MatPow(power)\n        except NotImplementedError:\n            return None\n\n\ndef neumann_lowering(feedback, order):\n    op = denominator_operator(feedback)\n    if order < 0:\n        raise ValueError(\"order must be non-negative\")\n    alternating = op.rstrip().endswith('+')\n    size = feedback.sys1.num_outputs if isinstance(feedback, MIMOFeedback) else 1\n    terms = []\n    for k in range(order + 1):\n        sign = '-' if (alternating and k % 2) else '+'\n        chain = matpow_dot_chain('L', k, size)\n        if chain is None:\n            dots = None\n        else:\n            dots = 0\n            while isinstance(chain, tuple) and chain and chain[0] == 'dot':\n                dots += 1\n                chain = chain[1]\n        terms.append((sign, k, dots))\n    return terms\n\n\ndef loop_power_blocks(feedback, exponent):\n    drawn = mimo_drawing_order(feedback)\n    inner = drawn[:-1]\n    chain = matpow_dot_chain('L', exponent, feedback.sys1.num_outputs)\n    if chain is None:\n        return []\n\n    def flatten(node):\n        if isinstance(node, tuple) and node and node[0] == 'dot':\n            return flatten(node[1]) + flatten(node[2])\n        return [node]\n\n    out = []\n    for leaf in flatten(chain):\n        if leaf == 'L':\n            out.extend(inner)\n        else:\n            out.append(str(leaf))\n    return out\n"
+    },
+    {
+      "index": 3,
+      "module": "sympy.printing.pretty.feedback_product_lowering",
+      "path": "sympy/printing/pretty/feedback_product_lowering.py",
+      "goal": "For the loop-gain products we draw in feedback diagrams, we want to know exactly what the package's Aesara printer would emit, and we want to find out without Aesara installed. Given a list of matrix labels and an optional scalar coefficient, report the chain of tensor dot calls the printer builds for their matrix product. Report which tensor variables end up in the printer's cache, deduplicated the way the printer deduplicates them, and include their dtypes and broadcast patterns. Finally, count how many dot calls the printer emits when the product is raised to a power, or report that it refuses the power.",
+      "functions": [
+        {
+          "name": "matmul_dot_chain",
+          "signature": "matmul_dot_chain(labels: list[str], coefficient=1, size: int = 2) -> tuple | str",
+          "returns": "The value the package's Aesara MatMul printer returns for MatMul([coefficient,] *MatrixSymbol(label, size, size)) under a recording stand-in tensor module: nested left-folded tuples ('dot', left, right) in call order. Matrix leaves are the str label. Scalar leaves are whatever plain Python value or recorded tuple the printer produces for the coefficient. A single label with no coefficient comes back as that bare str.",
+          "behavior": "Sympifies the coefficient and leaves it out when it equals 1. Lowers the product through the package's Aesara MatMul printer with a stand-in tensor module whose tensor() returns the variable name and whose other functions return (function_name, *args). How the chain is seeded and how scalars are printed follow the printer exactly. Raises ValueError for empty labels."
+        },
+        {
+          "name": "cached_tensor_leaves",
+          "signature": "cached_tensor_leaves(labels: list[str], dtypes: dict[str, str] | None = None, size: int = 2) -> list[tuple[str, str, tuple]]",
+          "returns": "list of (name: str, dtype: str, broadcastable: tuple) tuples, one per distinct cache entry the printer creates, in the order the leaves are first printed (left to right)",
+          "behavior": "Lowers the product of MatrixSymbol(label, size, size) through the package's Aesara MatMul printer with a stub tensor module and per-label dtypes. Reads the resulting cache entries back through the printer's own key function. Default dtype, broadcast pattern and deduplication follow the printer's own caching rules. Raises ValueError for empty labels."
+        },
+        {
+          "name": "lowered_dot_count",
+          "signature": "lowered_dot_count(labels: list[str], exponent, size: int = 2) -> int | None",
+          "returns": "int: the total number of dot calls the Aesara printer emits for (L1*...*Ln)**exponent, counting the product's own dots once plus the power's dots; or None when the printer refuses the exponent",
+          "behavior": "Combines the package's existing MatPow dot-chain helper for the exponent with the MatMul dot chain of the labels. Which exponents are refused, and how many dots a power seeded the printer's way needs, follow the existing helper and the Aesara printer. Raises ValueError for empty labels."
+        }
+      ],
+      "requirement": "For the loop-gain products we draw in feedback diagrams, we want to know exactly what the package's Aesara printer would emit, and we want to find out without Aesara installed. Given a list of matrix labels and an optional scalar coefficient, report the chain of tensor dot calls the printer builds for their matrix product. Report which tensor variables end up in the printer's cache, deduplicated the way the printer deduplicates them, and include their dtypes and broadcast patterns. Finally, count how many dot calls the printer emits when the product is raised to a power, or report that it refuses the power.\n\nCreate the file `sympy/printing/pretty/feedback_product_lowering.py`, importable as `sympy.printing.pretty.feedback_product_lowering`, with these functions:\n\n- `matmul_dot_chain(labels: list[str], coefficient=1, size: int = 2) -> tuple | str`\n  Behavior: Sympifies the coefficient and leaves it out when it equals 1. Lowers the product through the package's Aesara MatMul printer with a stand-in tensor module whose tensor() returns the variable name and whose other functions return (function_name, *args). How the chain is seeded and how scalars are printed follow the printer exactly. Raises ValueError for empty labels.\n  Returns: The value the package's Aesara MatMul printer returns for MatMul([coefficient,] *MatrixSymbol(label, size, size)) under a recording stand-in tensor module: nested left-folded tuples ('dot', left, right) in call order. Matrix leaves are the str label. Scalar leaves are whatever plain Python value or recorded tuple the printer produces for the coefficient. A single label with no coefficient comes back as that bare str.\n\n- `cached_tensor_leaves(labels: list[str], dtypes: dict[str, str] | None = None, size: int = 2) -> list[tuple[str, str, tuple]]`\n  Behavior: Lowers the product of MatrixSymbol(label, size, size) through the package's Aesara MatMul printer with a stub tensor module and per-label dtypes. Reads the resulting cache entries back through the printer's own key function. Default dtype, broadcast pattern and deduplication follow the printer's own caching rules. Raises ValueError for empty labels.\n  Returns: list of (name: str, dtype: str, broadcastable: tuple) tuples, one per distinct cache entry the printer creates, in the order the leaves are first printed (left to right)\n\n- `lowered_dot_count(labels: list[str], exponent, size: int = 2) -> int | None`\n  Behavior: Combines the package's existing MatPow dot-chain helper for the exponent with the MatMul dot chain of the labels. Which exponents are refused, and how many dots a power seeded the printer's way needs, follow the existing helper and the Aesara printer. Raises ValueError for empty labels.\n  Returns: int: the total number of dot calls the Aesara printer emits for (L1*...*Ln)**exponent, counting the product's own dots once plus the power's dots; or None when the printer refuses the exponent",
+      "targets": [
+        {
+          "name": "sympy.core.sympify.sympify",
+          "kind": "repo",
+          "callees": [
+            "inspect.getmro",
+            "numpy.isscalar",
+            "sympy.core.sympify.SympifyError",
+            "sympy.core.sympify._convert_numpy_types",
+            "sympy.core.sympify._is_numpy_instance",
+            "sympy.parsing.sympy_parser.parse_expr",
+            "sympy.tensor.array.Array",
+            "sympy.utilities.iterables.iterable"
+          ]
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._get_key",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._print_MatMul",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.pretty.feedback_lowering.matpow_dot_chain",
+          "kind": "self",
+          "callees": [
+            "sympy.matrices.expressions.matexpr.MatrixSymbol",
+            "sympy.matrices.expressions.matpow.MatPow",
+            "sympy.printing.aesaracode.AesaraPrinter",
+            "sympy.printing.aesaracode.AesaraPrinter._print_MatPow",
+            "unittest.mock.patch.object"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/pretty/feedback_lowering.py",
+          "start": 15,
+          "end": 37,
+          "why": "matpow_dot_chain's recorder convention: tensor() returns the name, other functions return (name, *args), dot gives ('dot', l, r); it returns None when the power is refused."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 205,
+          "end": 218,
+          "why": "_print_MatPow seeds the chain with the int 1, so k dots for exponent k, and accepts only int children > 0 (0 and negatives refused despite the 'non-negative' message)."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 198,
+          "end": 204,
+          "why": "_print_MatMul seeds the chain with the first printed child (not 1) and left-folds dot over the rest; scalar coefficients become ordinary leading operands."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 172,
+          "end": 178,
+          "why": "_print_MatrixSymbol reads dtypes keyed by the MatrixSymbol object, ignores broadcastables, and always forces broadcastable=(None, None)."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 110,
+          "end": 136,
+          "why": "_get_or_create fills the default dtype 'floatX' and default broadcastable () before building the key; repeated symbols come back from the cache instead of calling aet.tensor again."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 88,
+          "end": 109,
+          "why": "_get_key layout (name, type, args, dtype, broadcastable) and the fact that it applies no 'floatX' default itself."
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 255,
+          "end": 268,
+          "why": "_print_Rational lowers to aet.true_div(p, q) on printed ints, and _print_Integer returns the plain Python int, which fixes how coefficient leaves look."
+        },
+        {
+          "path": "sympy/matrices/expressions/matmul.py",
+          "start": 45,
+          "end": 90,
+          "why": "MatMul.__new__ with evaluate=False keeps args in the order given, including a scalar coefficient, and keeps a single-matrix MatMul unflattened."
+        },
+        {
+          "path": "sympy/printing/printer.py",
+          "start": 255,
+          "end": 300,
+          "why": "Printer._print walks the class MRO (Half -> Rational, NegativeOne -> Integer), forwards **kwargs such as dtypes to child printers, and falls back to emptyPrinter for plain ints."
+        }
+      ],
+      "calls": [
+        {
+          "code": "matmul_dot_chain(['A', 'B', 'C']) == ('dot', ('dot', 'A', 'B'), 'C')",
+          "expected": "True"
+        },
+        {
+          "code": "matmul_dot_chain(['A']) == 'A'",
+          "expected": "True"
+        },
+        {
+          "code": "matmul_dot_chain(['A', 'B'], 3) == ('dot', ('dot', 3, 'A'), 'B')",
+          "expected": "True"
+        },
+        {
+          "code": "matmul_dot_chain(['A', 'A'], -1) == ('dot', ('dot', -1, 'A'), 'A')",
+          "expected": "True"
+        },
+        {
+          "code": "cached_tensor_leaves(['A', 'B', 'A']) == [('A', 'floatX', (None, None)), ('B', 'floatX', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "cached_tensor_leaves(['K', 'G'], {'G': 'float32'}) == [('K', 'floatX', (None, None)), ('G', 'float32', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "cached_tensor_leaves(['A'], {'A': 'int64'}, 3) == [('A', 'int64', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "lowered_dot_count(['G', 'H'], 3) == 4",
+          "expected": "True"
+        },
+        {
+          "code": "lowered_dot_count(['G'], 2) == 2",
+          "expected": "True"
+        },
+        {
+          "code": "lowered_dot_count(['G', 'H', 'K'], 1) == 3",
+          "expected": "True"
+        },
+        {
+          "code": "lowered_dot_count(['G', 'H', 'K'], 0) is None",
+          "expected": "True"
+        },
+        {
+          "code": "lowered_dot_count(['G', 'H'], -1) is None",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.pretty.feedback_lowering.matpow_dot_chain",
+        "sympy.printing.aesaracode.AesaraPrinter._print_MatPow",
+        "sympy.printing.aesaracode.AesaraPrinter._print_MatMul",
+        "sympy.printing.aesaracode.AesaraPrinter._print_MatrixSymbol",
+        "sympy.printing.aesaracode.AesaraPrinter._get_or_create",
+        "sympy.printing.aesaracode.AesaraPrinter._get_key"
+      ],
+      "reference": "from unittest import mock\n\nfrom sympy.core.sympify import sympify\nfrom sympy.matrices.expressions.matexpr import MatrixSymbol\nfrom sympy.matrices.expressions.matmul import MatMul\nfrom sympy.printing import aesaracode\nfrom sympy.printing.aesaracode import AesaraPrinter\nfrom sympy.printing.pretty.feedback_lowering import matpow_dot_chain\n\n\ndef matmul_dot_chain(labels, coefficient=1, size=2):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            return kwargs.get('name', args[0] if args else None)\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    if not labels:\n        raise ValueError(\"need at least one matrix label\")\n    coeff = sympify(coefficient)\n    symbols = [MatrixSymbol(label, size, size) for label in labels]\n    args = symbols if coeff == 1 else [coeff] + symbols\n    product = MatMul(*args)\n    printer = AesaraPrinter(cache={})\n    with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n        return printer._print_MatMul(product)\n\n\ndef cached_tensor_leaves(labels, dtypes=None, size=2):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            return kwargs.get('name', args[0] if args else None)\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    if not labels:\n        raise ValueError(\"need at least one matrix label\")\n    dtypes = dtypes or {}\n    symbols = [MatrixSymbol(label, size, size) for label in labels]\n    by_symbol = {sym: dtypes[sym.name] for sym in symbols if sym.name in dtypes}\n    printer = AesaraPrinter(cache={})\n    with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n        printer._print_MatMul(MatMul(*symbols), dtypes=by_symbol)\n    leaves = []\n    for sym in symbols:\n        key = printer._get_key(sym, dtype=by_symbol.get(sym, 'floatX'),\n                               broadcastable=(None, None))\n        if key not in printer.cache:\n            raise AssertionError(\"leaf %s was not cached\" % sym.name)\n        entry = (key[0], key[3], key[4])\n        if entry not in leaves:\n            leaves.append(entry)\n    return leaves\n\n\ndef lowered_dot_count(labels, exponent, size=2):\n    if not labels:\n        raise ValueError(\"need at least one matrix label\")\n    power = matpow_dot_chain('L', exponent, size)\n    if power is None:\n        return None\n    count = 0\n    node = power\n    while isinstance(node, tuple) and node and node[0] == 'dot':\n        count += 1\n        node = node[1]\n    node = matmul_dot_chain(labels, 1, size)\n    while isinstance(node, tuple) and node and node[0] == 'dot':\n        count += 1\n        node = node[1]\n    return count"
+    },
+    {
+      "index": 4,
+      "module": "sympy.printing.pretty.feedback_leaf_cache",
+      "path": "sympy/printing/pretty/feedback_leaf_cache.py",
+      "goal": "When we lower the loop-gain products from our feedback diagrams to Aesara, we need to see which tensor variables the package's Aesara printer would create and reuse, without Aesara installed. For one scaled product, list the cache entries the printer creates, including a scalar gain symbol. For several products lowered through one shared printer, report how many new variables each product adds. Also give the dot chain with each tensor leaf shown as its name, dtype and broadcast pattern.",
+      "functions": [
+        {
+          "name": "gain_cache_entries",
+          "signature": "gain_cache_entries(labels: list[str], coefficient=1, size: int = 2) -> list[tuple[str, str, str, tuple]]",
+          "returns": "list of (name: str, class_name: str, dtype: str, broadcastable: tuple) tuples, one per cache entry the printer creates, in cache insertion order. class_name is the __name__ of the SymPy class stored in the cache key.",
+          "behavior": "Lowers the same scaled MatMul that the package's existing matmul dot-chain helper builds, using a fresh Aesara printer and a stub tensor module. Checks that the chain matches that helper's output, then reports the printer's cache. Which leaves get cached, and their defaults and deduplication, follow the printer's own key rules. Raises ValueError for empty labels."
+        },
+        {
+          "name": "shared_leaf_growth",
+          "signature": "shared_leaf_growth(products: list[tuple[list[str], int]]) -> list[int]",
+          "returns": "list of int, one per (labels, size) product in input order: the number of new cache entries that product's matrix leaves added to the shared printer cache. Returns [] for empty input.",
+          "behavior": "Prints every product's MatrixSymbol(label, size, size) leaves, left to right, through one shared Aesara printer with a stub tensor module. Checks the leaves against the existing matmul dot-chain helper's leaves. When two leaves count as the same cached variable follows the printer's own cache key. Raises ValueError when a product has no labels."
+        },
+        {
+          "name": "typed_dot_chain",
+          "signature": "typed_dot_chain(labels: list[str], coefficient=1, dtypes: dict[str, str] | None = None, size: int = 2) -> tuple",
+          "returns": "The printer's left-folded nested ('dot', left, right) tuples. Each tensor leaf is a (name: str, dtype: str, broadcastable: tuple) tuple. Non-tensor scalar leaves are whatever the printer returns for them. A single unscaled label comes back as that bare leaf tuple.",
+          "behavior": "Same product as the existing matmul dot-chain helper, but dtypes keyed by label name apply to matrix and scalar-symbol leaves, and the stub tensor() records name, dtype and broadcast pattern. Default dtype and per-kind broadcast patterns follow the printer. Checks that the leaves, reduced to their names, give that helper's chain. Raises ValueError for empty labels."
+        }
+      ],
+      "requirement": "When we lower the loop-gain products from our feedback diagrams to Aesara, we need to see which tensor variables the package's Aesara printer would create and reuse, without Aesara installed. For one scaled product, list the cache entries the printer creates, including a scalar gain symbol. For several products lowered through one shared printer, report how many new variables each product adds. Also give the dot chain with each tensor leaf shown as its name, dtype and broadcast pattern.\n\nCreate the file `sympy/printing/pretty/feedback_leaf_cache.py`, importable as `sympy.printing.pretty.feedback_leaf_cache`, with these functions:\n\n- `gain_cache_entries(labels: list[str], coefficient=1, size: int = 2) -> list[tuple[str, str, str, tuple]]`\n  Behavior: Lowers the same scaled MatMul that the package's existing matmul dot-chain helper builds, using a fresh Aesara printer and a stub tensor module. Checks that the chain matches that helper's output, then reports the printer's cache. Which leaves get cached, and their defaults and deduplication, follow the printer's own key rules. Raises ValueError for empty labels.\n  Returns: list of (name: str, class_name: str, dtype: str, broadcastable: tuple) tuples, one per cache entry the printer creates, in cache insertion order. class_name is the __name__ of the SymPy class stored in the cache key.\n\n- `shared_leaf_growth(products: list[tuple[list[str], int]]) -> list[int]`\n  Behavior: Prints every product's MatrixSymbol(label, size, size) leaves, left to right, through one shared Aesara printer with a stub tensor module. Checks the leaves against the existing matmul dot-chain helper's leaves. When two leaves count as the same cached variable follows the printer's own cache key. Raises ValueError when a product has no labels.\n  Returns: list of int, one per (labels, size) product in input order: the number of new cache entries that product's matrix leaves added to the shared printer cache. Returns [] for empty input.\n\n- `typed_dot_chain(labels: list[str], coefficient=1, dtypes: dict[str, str] | None = None, size: int = 2) -> tuple`\n  Behavior: Same product as the existing matmul dot-chain helper, but dtypes keyed by label name apply to matrix and scalar-symbol leaves, and the stub tensor() records name, dtype and broadcast pattern. Default dtype and per-kind broadcast patterns follow the printer. Checks that the leaves, reduced to their names, give that helper's chain. Raises ValueError for empty labels.\n  Returns: The printer's left-folded nested ('dot', left, right) tuples. Each tensor leaf is a (name: str, dtype: str, broadcastable: tuple) tuple. Non-tensor scalar leaves are whatever the printer returns for them. A single unscaled label comes back as that bare leaf tuple.",
+      "targets": [
+        {
+          "name": "sympy.core.sympify.sympify",
+          "kind": "repo",
+          "callees": [
+            "inspect.getmro",
+            "numpy.isscalar",
+            "sympy.core.sympify.SympifyError",
+            "sympy.core.sympify._convert_numpy_types",
+            "sympy.core.sympify._is_numpy_instance",
+            "sympy.parsing.sympy_parser.parse_expr",
+            "sympy.tensor.array.Array",
+            "sympy.utilities.iterables.iterable"
+          ]
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._print_MatMul",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.printer.Printer._print"
+          ]
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._print_MatrixSymbol",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.aesaracode.AesaraPrinter._get_or_create"
+          ]
+        },
+        {
+          "name": "sympy.printing.pretty.feedback_product_lowering.matmul_dot_chain",
+          "kind": "self",
+          "callees": [
+            "sympy.core.sympify.sympify",
+            "sympy.matrices.expressions.matexpr.MatrixSymbol",
+            "sympy.matrices.expressions.matmul.MatMul",
+            "sympy.printing.aesaracode.AesaraPrinter",
+            "sympy.printing.aesaracode.AesaraPrinter._print_MatMul",
+            "unittest.mock.patch.object"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/pretty/feedback_product_lowering.py",
+          "start": 1,
+          "end": 35,
+          "why": "matmul_dot_chain sympifies the coefficient, drops it when it equals 1 and puts it first otherwise, and its recorder's tensor() returns the name kwarg. Every function here has to rebuild that exact MatMul and check its chain/leaves against it"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 95,
+          "end": 150,
+          "why": "_get_key/_get_or_create: the cache key is (name, type(s), s.args, dtype, broadcastable), so the shape (via s.args) and the class split cache entries. Missing dtype defaults to 'floatX' and missing broadcastable to (). tensor() is called with name/dtype/shape keyword args"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 150,
+          "end": 160,
+          "why": "_print_Symbol reads the dtypes/broadcastables kwargs keyed by the Symbol object, so a scalar gain symbol gets broadcastable () unless overridden"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 175,
+          "end": 185,
+          "why": "_print_MatrixSymbol always forces broadcastable=(None, None) and looks up dtype by the MatrixSymbol object, not by its name"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 230,
+          "end": 245,
+          "why": "_print_MatMul prints every arg, coefficient included, and left-folds aet.dot starting from the first child, so the chain starts at the scalar"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 290,
+          "end": 345,
+          "why": "_print_Integer returns the plain int p, and emptyPrinter returns objects unchanged, so integer coefficients become bare leaves and never reach the cache"
+        },
+        {
+          "path": "sympy/matrices/expressions/matexpr.py",
+          "start": 760,
+          "end": 800,
+          "why": "MatrixSymbol.__new__ stores (Str(name), rows, cols) as args. This is the s.args part of the cache key, which separates same-named symbols of different sizes"
+        },
+        {
+          "path": "sympy/matrices/expressions/matmul.py",
+          "start": 40,
+          "end": 90,
+          "why": "MatMul.__new__ keeps the args in the order given, with no evaluation, scalar first, and leaves a single-matrix MatMul unchanged, which fixes the leaf print order and so the cache insertion order"
+        }
+      ],
+      "calls": [
+        {
+          "code": "gain_cache_entries(['A', 'B']) == [('A', 'MatrixSymbol', 'floatX', (None, None)), ('B', 'MatrixSymbol', 'floatX', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "gain_cache_entries(['G', 'H', 'G'], 'k') == [('k', 'Symbol', 'floatX', ()), ('G', 'MatrixSymbol', 'floatX', (None, None)), ('H', 'MatrixSymbol', 'floatX', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "gain_cache_entries(['P'], 3) == [('P', 'MatrixSymbol', 'floatX', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "gain_cache_entries(['A', 'A'], 1, 3) == [('A', 'MatrixSymbol', 'floatX', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "gain_cache_entries(['A'], 'k', 4) == [('k', 'Symbol', 'floatX', ()), ('A', 'MatrixSymbol', 'floatX', (None, None))]",
+          "expected": "True"
+        },
+        {
+          "code": "shared_leaf_growth([(['G', 'H'], 2), (['H', 'G'], 2)]) == [2, 0]",
+          "expected": "True"
+        },
+        {
+          "code": "shared_leaf_growth([(['G'], 2), (['G'], 3), (['G'], 2)]) == [1, 1, 0]",
+          "expected": "True"
+        },
+        {
+          "code": "shared_leaf_growth([(['A', 'A', 'A'], 2)]) == [1]",
+          "expected": "True"
+        },
+        {
+          "code": "shared_leaf_growth([]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "typed_dot_chain(['A', 'B'], 'k', {'k': 'int64', 'B': 'float32'}) == ('dot', ('dot', ('k', 'int64', ()), ('A', 'floatX', (None, None))), ('B', 'float32', (None, None)))",
+          "expected": "True"
+        },
+        {
+          "code": "typed_dot_chain(['A']) == ('A', 'floatX', (None, None))",
+          "expected": "True"
+        },
+        {
+          "code": "typed_dot_chain(['A', 'A'], 1, {'A': 'float64'}) == ('dot', ('A', 'float64', (None, None)), ('A', 'float64', (None, None)))",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.pretty.feedback_product_lowering.matmul_dot_chain",
+        "sympy.printing.aesaracode.AesaraPrinter._print_MatMul",
+        "sympy.printing.aesaracode.AesaraPrinter._print_MatrixSymbol",
+        "sympy.printing.aesaracode.AesaraPrinter._get_or_create",
+        "sympy.printing.aesaracode.AesaraPrinter._get_key",
+        "sympy.printing.aesaracode.AesaraPrinter._print_Symbol"
+      ],
+      "reference": "from unittest import mock\n\nfrom sympy.core.sympify import sympify\nfrom sympy.matrices.expressions.matexpr import MatrixSymbol\nfrom sympy.matrices.expressions.matmul import MatMul\nfrom sympy.printing import aesaracode\nfrom sympy.printing.aesaracode import AesaraPrinter\nfrom sympy.printing.pretty.feedback_product_lowering import matmul_dot_chain\n\n\ndef gain_cache_entries(labels, coefficient=1, size=2):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            return kwargs.get('name', args[0] if args else None)\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    if not labels:\n        raise ValueError(\"need at least one matrix label\")\n    coeff = sympify(coefficient)\n    symbols = [MatrixSymbol(label, size, size) for label in labels]\n    args = symbols if coeff == 1 else [coeff] + symbols\n    printer = AesaraPrinter(cache={})\n    with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n        chain = printer._print_MatMul(MatMul(*args))\n    if chain != matmul_dot_chain(labels, coefficient, size):\n        raise AssertionError(\"dot chain disagrees with matmul_dot_chain\")\n    entries = []\n    for key in printer.cache:\n        name, cls, _args, dtype, broadcastable = key\n        entries.append((name, cls.__name__, dtype, broadcastable))\n    return entries\n\n\ndef shared_leaf_growth(products):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            return kwargs.get('name', args[0] if args else None)\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    printer = AesaraPrinter(cache={})\n    growth = []\n    for labels, size in products:\n        if not labels:\n            raise ValueError(\"need at least one matrix label\")\n        expected = matmul_dot_chain(labels, 1, size)\n        expected_leaves = []\n        stack = [expected]\n        while stack:\n            node = stack.pop()\n            if isinstance(node, tuple) and node and node[0] == 'dot':\n                stack.append(node[2])\n                stack.append(node[1])\n            else:\n                expected_leaves.append(node)\n        before = len(printer.cache)\n        with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n            leaves = [printer._print_MatrixSymbol(MatrixSymbol(label, size, size))\n                      for label in labels]\n        if leaves != expected_leaves:\n            raise AssertionError(\"leaves disagree with matmul_dot_chain\")\n        growth.append(len(printer.cache) - before)\n    return growth\n\n\ndef typed_dot_chain(labels, coefficient=1, dtypes=None, size=2):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            if 'shape' in kwargs:\n                bc = kwargs['shape']\n            else:\n                bc = kwargs.get('broadcastable')\n            return (kwargs.get('name'), kwargs.get('dtype'), bc)\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    if not labels:\n        raise ValueError(\"need at least one matrix label\")\n    dtypes = dtypes or {}\n    coeff = sympify(coefficient)\n    symbols = [MatrixSymbol(label, size, size) for label in labels]\n    args = symbols if coeff == 1 else [coeff] + symbols\n    by_symbol = {}\n    for arg in args:\n        name = getattr(arg, 'name', None)\n        if isinstance(name, str) and name in dtypes:\n            by_symbol[arg] = dtypes[name]\n    printer = AesaraPrinter(cache={})\n    with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n        chain = printer._print_MatMul(MatMul(*args), dtypes=by_symbol)\n\n    def names_only(node):\n        if isinstance(node, tuple) and node and node[0] == 'dot':\n            return ('dot', names_only(node[1]), names_only(node[2]))\n        if isinstance(node, tuple) and len(node) == 3 and isinstance(node[0], str):\n            return node[0]\n        return node\n\n    if names_only(chain) != matmul_dot_chain(labels, coefficient, size):\n        raise AssertionError(\"typed chain disagrees with matmul_dot_chain\")\n    return chain\n"
+    },
+    {
+      "index": 5,
+      "module": "sympy.printing.pretty.feedback_signal_cache",
+      "path": "sympy/printing/pretty/feedback_signal_cache.py",
+      "goal": "When we lower feedback-loop diagrams to Aesara, the loop signals (r(t), e(t), y(t-1), ...) and the matrix blocks all end up as tensor variables in the Aesara printer's cache. We need to know, without Aesara installed, which variables the printer creates for a list of applied signal functions, and which of them it reuses. We also need a prediction of how many new variables each loop-gain matrix product adds to a shared printer, checked against what the printer actually does. Finally, flag variable names that end up shared by more than one distinct cache entry once matrices, signals and scalar gains go through one printer.",
+      "functions": [
+        {
+          "name": "signal_cache_entries",
+          "signature": "signal_cache_entries(signals: list[tuple[str, list[str]]], dtypes: dict[str, str] | None = None, broadcastables: dict[str, tuple] | None = None) -> list[tuple[str, tuple[str, ...], str, tuple]]",
+          "returns": "list of (variable_name: str, args: tuple of str, dtype: str, broadcastable: tuple) tuples, one per cache entry in the printer's cache insertion order; args holds str() of each argument stored in the cache key. Returns [] for empty input.",
+          "behavior": "Prints each Function(name)(*sympified argument strings) through one shared Aesara printer's applied-undefined-function printer, with a stub tensor module. dtypes and broadcastables are keyed by function name. Variable naming, defaults and deduplication follow the printer's own rules. Raises ValueError for a signal with no arguments."
+        },
+        {
+          "name": "predicted_leaf_growth",
+          "signature": "predicted_leaf_growth(products: list[tuple[list[str], int]]) -> list[int]",
+          "returns": "list of int, one per (labels, size) product in input order: the number of new cache entries that product's MatrixSymbol(label, size, size) leaves add to a shared printer. Returns [] for empty input.",
+          "behavior": "Predicts, without printing anything, how many new cache entries each product adds. It works this out from the printer's own cache key and the dtype and broadcast pattern the matrix printer passes in. Checks the prediction against the package's existing shared-printer leaf growth helper and raises AssertionError on mismatch. Raises ValueError for empty labels."
+        },
+        {
+          "name": "shared_variable_names",
+          "signature": "shared_variable_names(matrices: list[tuple[str, int]], signals: list[tuple[str, list[str]]], scalars: list[str]) -> list[tuple[str, int]]",
+          "returns": "list of (variable_name: str, entry_count: int) tuples sorted ascending by name, listing only names held by two or more distinct cache entries",
+          "behavior": "Uses one shared Aesara printer with a stub tensor module. It prints the square MatrixSymbol blocks first, then the applied signal functions, then plain Symbol scalars with no dtype or broadcast pattern given. It then counts cache entries per variable name. Naming and keying follow the printer. Raises ValueError for a signal with no arguments."
+        }
+      ],
+      "requirement": "When we lower feedback-loop diagrams to Aesara, the loop signals (r(t), e(t), y(t-1), ...) and the matrix blocks all end up as tensor variables in the Aesara printer's cache. We need to know, without Aesara installed, which variables the printer creates for a list of applied signal functions, and which of them it reuses. We also need a prediction of how many new variables each loop-gain matrix product adds to a shared printer, checked against what the printer actually does. Finally, flag variable names that end up shared by more than one distinct cache entry once matrices, signals and scalar gains go through one printer.\n\nCreate the file `sympy/printing/pretty/feedback_signal_cache.py`, importable as `sympy.printing.pretty.feedback_signal_cache`, with these functions:\n\n- `signal_cache_entries(signals: list[tuple[str, list[str]]], dtypes: dict[str, str] | None = None, broadcastables: dict[str, tuple] | None = None) -> list[tuple[str, tuple[str, ...], str, tuple]]`\n  Behavior: Prints each Function(name)(*sympified argument strings) through one shared Aesara printer's applied-undefined-function printer, with a stub tensor module. dtypes and broadcastables are keyed by function name. Variable naming, defaults and deduplication follow the printer's own rules. Raises ValueError for a signal with no arguments.\n  Returns: list of (variable_name: str, args: tuple of str, dtype: str, broadcastable: tuple) tuples, one per cache entry in the printer's cache insertion order; args holds str() of each argument stored in the cache key. Returns [] for empty input.\n\n- `predicted_leaf_growth(products: list[tuple[list[str], int]]) -> list[int]`\n  Behavior: Predicts, without printing anything, how many new cache entries each product adds. It works this out from the printer's own cache key and the dtype and broadcast pattern the matrix printer passes in. Checks the prediction against the package's existing shared-printer leaf growth helper and raises AssertionError on mismatch. Raises ValueError for empty labels.\n  Returns: list of int, one per (labels, size) product in input order: the number of new cache entries that product's MatrixSymbol(label, size, size) leaves add to a shared printer. Returns [] for empty input.\n\n- `shared_variable_names(matrices: list[tuple[str, int]], signals: list[tuple[str, list[str]]], scalars: list[str]) -> list[tuple[str, int]]`\n  Behavior: Uses one shared Aesara printer with a stub tensor module. It prints the square MatrixSymbol blocks first, then the applied signal functions, then plain Symbol scalars with no dtype or broadcast pattern given. It then counts cache entries per variable name. Naming and keying follow the printer. Raises ValueError for a signal with no arguments.\n  Returns: list of (variable_name: str, entry_count: int) tuples sorted ascending by name, listing only names held by two or more distinct cache entries",
+      "targets": [
+        {
+          "name": "sympy.core.sympify.sympify",
+          "kind": "repo",
+          "callees": [
+            "inspect.getmro",
+            "numpy.isscalar",
+            "sympy.core.sympify.SympifyError",
+            "sympy.core.sympify._convert_numpy_types",
+            "sympy.core.sympify._is_numpy_instance",
+            "sympy.parsing.sympy_parser.parse_expr",
+            "sympy.tensor.array.Array",
+            "sympy.utilities.iterables.iterable"
+          ]
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._get_key",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._get_or_create",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.aesaracode.AesaraPrinter._get_key"
+          ]
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._print_AppliedUndef",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.aesaracode.AesaraPrinter._get_or_create"
+          ]
+        },
+        {
+          "name": "sympy.printing.aesaracode.AesaraPrinter._print_MatrixSymbol",
+          "kind": "repo",
+          "callees": [
+            "sympy.printing.aesaracode.AesaraPrinter._get_or_create"
+          ]
+        },
+        {
+          "name": "sympy.printing.pretty.feedback_leaf_cache.shared_leaf_growth",
+          "kind": "self",
+          "callees": [
+            "sympy.matrices.expressions.matexpr.MatrixSymbol",
+            "sympy.printing.aesaracode.AesaraPrinter",
+            "sympy.printing.aesaracode.AesaraPrinter._print_MatrixSymbol",
+            "sympy.printing.pretty.feedback_product_lowering.matmul_dot_chain",
+            "unittest.mock.patch.object"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 95,
+          "end": 125,
+          "why": "_get_key: the cache key is (name, type(s), s.args, dtype, broadcastable), so a shared name still splits into separate entries when the class or args differ (shape for MatrixSymbol, extra arguments for applied functions)"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 126,
+          "end": 152,
+          "why": "_get_or_create: None dtype becomes 'floatX' and None broadcastable becomes () before the key is built, and aet.tensor is called with keyword name/dtype/shape (that is what the stub sees)"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 153,
+          "end": 170,
+          "why": "_print_Symbol / _print_AppliedUndef: an applied function's variable name is str(type(s)) + '_' + str(args[0]), built from the first argument only, while the key keeps all args; dtypes/broadcastables are looked up by the applied expression itself"
+        },
+        {
+          "path": "sympy/printing/aesaracode.py",
+          "start": 240,
+          "end": 255,
+          "why": "_print_MatrixSymbol: matrix leaves always use broadcastable=(None, None) and the dtype from kwargs, so a key predicted without printing has to use those values"
+        },
+        {
+          "path": "sympy/printing/pretty/feedback_leaf_cache.py",
+          "start": 40,
+          "end": 75,
+          "why": "shared_leaf_growth: one printer is shared across all products, growth is measured as the change in cache length per product, and empty labels raise ValueError"
+        },
+        {
+          "path": "sympy/core/function.py",
+          "start": 180,
+          "end": 240,
+          "why": "FunctionClass.__repr__ returns the bare class name, which is why str(type(f(t))) gives 'f' in the variable name"
+        },
+        {
+          "path": "sympy/core/function.py",
+          "start": 860,
+          "end": 960,
+          "why": "UndefinedFunction __eq__/__hash__: separately created Function('f') classes compare and hash equal, so their applications share one cache key"
+        },
+        {
+          "path": "sympy/matrices/expressions/matexpr.py",
+          "start": 760,
+          "end": 800,
+          "why": "MatrixSymbol.__new__ stores (Str(name), rows, cols) as args, so the size is part of the cache key"
+        }
+      ],
+      "calls": [
+        {
+          "code": "signal_cache_entries([('r', ['t']), ('e', ['t'])])  # [('r_t', ('t',), 'floatX', ()), ('e_t', ('t',), 'floatX', ())]",
+          "expected": "[('r_t', ('t',), 'floatX', ()), ('e_t', ('t',), 'floatX', ())]"
+        },
+        {
+          "code": "signal_cache_entries([('r', ['t']), ('r', ['t'])])  # [('r_t', ('t',), 'floatX', ())]",
+          "expected": "[('r_t', ('t',), 'floatX', ())]"
+        },
+        {
+          "code": "signal_cache_entries([('y', ['t']), ('y', ['t', 'k'])])  # [('y_t', ('t',), 'floatX', ()), ('y_t', ('t', 'k'), 'floatX', ())]",
+          "expected": "[('y_t', ('t',), 'floatX', ()), ('y_t', ('t', 'k'), 'floatX', ())]"
+        },
+        {
+          "code": "signal_cache_entries([('u', ['t - 1'])], dtypes={'u': 'float64'}, broadcastables={'u': (False,)})  # [('u_t - 1', ('t - 1',), 'float64', (False,))]",
+          "expected": "[('u_t - 1', ('t - 1',), 'float64', (False,))]"
+        },
+        {
+          "code": "signal_cache_entries([('u', ['t']), ('v', ['t'])], dtypes={'v': 'int32'})  # [('u_t', ('t',), 'floatX', ()), ('v_t', ('t',), 'int32', ())]",
+          "expected": "[('u_t', ('t',), 'floatX', ()), ('v_t', ('t',), 'int32', ())]"
+        },
+        {
+          "code": "signal_cache_entries([])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "predicted_leaf_growth([(['G', 'H'], 2), (['G', 'K'], 2)])  # [2, 1]",
+          "expected": "[2, 1]"
+        },
+        {
+          "code": "predicted_leaf_growth([(['G', 'G', 'H'], 2), (['G'], 3)])  # [2, 1]",
+          "expected": "[2, 1]"
+        },
+        {
+          "code": "predicted_leaf_growth([])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "shared_variable_names([('A', 2), ('A', 3)], [('f', ['t']), ('f', ['t', 'u'])], ['f_t'])  # [('A', 2), ('f_t', 3)]",
+          "expected": "[('A', 2), ('f_t', 3)]"
+        },
+        {
+          "code": "shared_variable_names([('A', 2), ('A', 2)], [], ['A'])  # [('A', 2)]",
+          "expected": "[('A', 2)]"
+        },
+        {
+          "code": "shared_variable_names([('G', 2)], [('G', ['t'])], [])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "shared_variable_names([], [('e', ['t'])], ['e_t', 'e_t'])  # [('e_t', 2)]",
+          "expected": "[('e_t', 2)]"
+        }
+      ],
+      "evidence": [
+        "sympy.printing.pretty.feedback_leaf_cache.shared_leaf_growth",
+        "sympy.printing.aesaracode.AesaraPrinter._print_MatrixSymbol",
+        "sympy.printing.aesaracode.AesaraPrinter._get_or_create",
+        "sympy.printing.aesaracode.AesaraPrinter._get_key",
+        "sympy.printing.aesaracode.AesaraPrinter._print_AppliedUndef"
+      ],
+      "reference": "from unittest import mock\n\nfrom sympy.core.function import Function\nfrom sympy.core.symbol import Symbol\nfrom sympy.core.sympify import sympify\nfrom sympy.matrices.expressions.matexpr import MatrixSymbol\nfrom sympy.printing import aesaracode\nfrom sympy.printing.aesaracode import AesaraPrinter\nfrom sympy.printing.pretty.feedback_leaf_cache import shared_leaf_growth\n\n\ndef signal_cache_entries(signals, dtypes=None, broadcastables=None):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            return kwargs.get('name', args[0] if args else None)\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    dtypes = dtypes or {}\n    broadcastables = broadcastables or {}\n    printer = AesaraPrinter(cache={})\n    with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n        for func_name, arg_texts in signals:\n            if not arg_texts:\n                raise ValueError(\"signal %s needs at least one argument\" % func_name)\n            applied = Function(func_name)(*[sympify(a) for a in arg_texts])\n            by_dtype = {applied: dtypes[func_name]} if func_name in dtypes else {}\n            by_bc = ({applied: tuple(broadcastables[func_name])}\n                     if func_name in broadcastables else {})\n            printer._print_AppliedUndef(applied, dtypes=by_dtype,\n                                        broadcastables=by_bc)\n    entries = []\n    for key in printer.cache:\n        name, _cls, args, dtype, bc = key\n        entries.append((name, tuple(str(a) for a in args), dtype, bc))\n    return entries\n\n\ndef predicted_leaf_growth(products):\n    printer = AesaraPrinter(cache={})\n    seen = set()\n    predicted = []\n    for labels, size in products:\n        if not labels:\n            raise ValueError(\"need at least one matrix label\")\n        new = 0\n        for label in labels:\n            key = printer._get_key(MatrixSymbol(label, size, size),\n                                   dtype='floatX', broadcastable=(None, None))\n            if key not in seen:\n                seen.add(key)\n                new += 1\n        predicted.append(new)\n    observed = shared_leaf_growth(products)\n    if observed != predicted:\n        raise AssertionError(\"prediction %r disagrees with printer %r\"\n                             % (predicted, observed))\n    return predicted\n\n\ndef shared_variable_names(matrices, signals, scalars):\n    class _Recorder:\n        def dot(self, left, right):\n            return ('dot', left, right)\n\n        def tensor(self, *args, **kwargs):\n            return kwargs.get('name', args[0] if args else None)\n\n        def __getattr__(self, attr):\n            return lambda *args, **kwargs: (attr,) + args\n\n    printer = AesaraPrinter(cache={})\n    with mock.patch.object(aesaracode, 'aet', _Recorder(), create=True):\n        for label, size in matrices:\n            printer._print_MatrixSymbol(MatrixSymbol(label, size, size))\n        for func_name, arg_texts in signals:\n            if not arg_texts:\n                raise ValueError(\"signal %s needs at least one argument\" % func_name)\n            applied = Function(func_name)(*[sympify(a) for a in arg_texts])\n            printer._print_AppliedUndef(applied)\n        for name in scalars:\n            printer._get_or_create(Symbol(name))\n    counts = {}\n    for key in printer.cache:\n        counts[key[0]] = counts.get(key[0], 0) + 1\n    return sorted((name, n) for name, n in counts.items() if n > 1)\n"
+    }
+  ]
+}

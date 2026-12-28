@@ -1,0 +1,909 @@
+{
+  "chain_id": "xarray-100-0",
+  "repo": "xarray",
+  "sha": "2f3339b20e6ea0e856a0b89a2c75b00ad275f080",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "xarray.core.coord_arithmetic_preview",
+      "path": "xarray/core/coord_arithmetic_preview.py",
+      "goal": "Before we run a binary operation between two already-aligned xarray objects, we want to preview what will happen to their coordinates without doing any arithmetic. Add helpers that report which coordinates the result will keep, which shared coordinates the operation will silently drop because they conflict, and what dimensions and `units` attribute each surviving coordinate will have. The answers must match what xarray's own arithmetic coordinate merge does, including how the operand order changes when the operation is reflexive.",
+      "functions": [
+        {
+          "name": "surviving_coord_names",
+          "signature": "surviving_coord_names(a, b, reflexive: bool = False) -> list[str]",
+          "returns": "list of str coordinate names, in the order xarray's arithmetic coordinate merge yields them (b may be None, meaning a unary operation)",
+          "behavior": "Names of the coordinates the result of a binary operation between a and b would carry, merged exactly as xarray merges coordinates for arithmetic (same compatibility level, same equality and missing-value rules, same operand order for reflexive operations). Names are converted with str()."
+        },
+        {
+          "name": "conflicting_coord_names",
+          "signature": "conflicting_coord_names(a, b) -> list[str]",
+          "returns": "list of str, sorted alphabetically ascending; empty list when b is None or nothing is dropped",
+          "behavior": "Coordinate names present on both a and b that xarray's arithmetic coordinate merge silently discards instead of raising, under the same compatibility and equality rules it applies. Coordinates that merge successfully, including after broadcasting, are not reported. Names are str()-converted and sorted."
+        },
+        {
+          "name": "merged_coord_layout",
+          "signature": "merged_coord_layout(a, b, reflexive: bool = False) -> dict[str, tuple[tuple[str, ...], str | None]]",
+          "returns": "dict mapping str coordinate name -> (tuple of str dimension names, units attribute as str or None); keys in the same order as surviving_coord_names",
+          "behavior": "For each coordinate surviving the arithmetic merge, the dimensions and the 'units' attribute of the variable xarray would put on the result, following its own rules for which operand's variable is kept, how it is reshaped and whose attrs win. Missing units give None."
+        }
+      ],
+      "requirement": "Before we run a binary operation between two already-aligned xarray objects, we want to preview what will happen to their coordinates without doing any arithmetic. Add helpers that report which coordinates the result will keep, which shared coordinates the operation will silently drop because they conflict, and what dimensions and `units` attribute each surviving coordinate will have. The answers must match what xarray's own arithmetic coordinate merge does, including how the operand order changes when the operation is reflexive.\n\nCreate the file `xarray/core/coord_arithmetic_preview.py`, importable as `xarray.core.coord_arithmetic_preview`, with these functions:\n\n- `surviving_coord_names(a, b, reflexive: bool = False) -> list[str]`\n  Behavior: Names of the coordinates the result of a binary operation between a and b would carry, merged exactly as xarray merges coordinates for arithmetic (same compatibility level, same equality and missing-value rules, same operand order for reflexive operations). Names are converted with str().\n  Returns: list of str coordinate names, in the order xarray's arithmetic coordinate merge yields them (b may be None, meaning a unary operation)\n\n- `conflicting_coord_names(a, b) -> list[str]`\n  Behavior: Coordinate names present on both a and b that xarray's arithmetic coordinate merge silently discards instead of raising, under the same compatibility and equality rules it applies. Coordinates that merge successfully, including after broadcasting, are not reported. Names are str()-converted and sorted.\n  Returns: list of str, sorted alphabetically ascending; empty list when b is None or nothing is dropped\n\n- `merged_coord_layout(a, b, reflexive: bool = False) -> dict[str, tuple[tuple[str, ...], str | None]]`\n  Behavior: For each coordinate surviving the arithmetic merge, the dimensions and the 'units' attribute of the variable xarray would put on the result, following its own rules for which operand's variable is kept, how it is reshaped and whose attrs win. Missing units give None.\n  Returns: dict mapping str coordinate name -> (tuple of str dimension names, units attribute as str or None); keys in the same order as surviving_coord_names",
+      "targets": [
+        {
+          "name": "xarray.structure.merge.merge_coordinates_without_align",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.indexes.filter_indexes_from_coords",
+            "xarray.structure.merge.collect_from_coordinates",
+            "xarray.structure.merge.merge_collected"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 500,
+          "end": 545,
+          "why": "Coordinates._merge_raw: other=None copies self unchanged; reflexive=True puts `other` first in the coord list, which flips name order and which operand's variable/attrs win."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 380,
+          "end": 450,
+          "why": "collect_from_coordinates + merge_coordinates_without_align: grouping is built by iterating objects in list order and each object's variables in insertion order (the result order); default compat='minimal' and combine_attrs='override'; indexes are filtered to surviving coords."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 200,
+          "end": 340,
+          "why": "merge_collected: indexed entries skip value comparison and keep the first indexed variable; for non-indexed entries a MergeError is swallowed under 'minimal', so the name is dropped silently; attrs are replaced by merge_attrs output on a shallow copy."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 85,
+          "end": 175,
+          "why": "unique_variable: 'minimal' is turned into 'broadcast_equals' and the kept variable is first broadcast with set_dims to the union of dims, so a scalar coordinate comes back with the other operand's dims; lazy check first, then compute-and-compare."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 65,
+          "end": 85,
+          "why": "broadcast_dimension_size: builds the dim->size mapping used to reshape the kept variable; raises ValueError (not MergeError) on size mismatch, which is not swallowed."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 630,
+          "end": 720,
+          "why": "merge_attrs: 'override' returns a copy of the first attrs dict, so the first operand's units win even if empty."
+        },
+        {
+          "path": "xarray/core/variable.py",
+          "start": 1850,
+          "end": 1920,
+          "why": "Variable.equals / broadcast_equals: broadcast before comparing; a None from the lazy equivalence is treated as 'undecided', not unequal."
+        },
+        {
+          "path": "xarray/core/duck_array_ops.py",
+          "start": 260,
+          "end": 330,
+          "why": "lazy_array_equiv / array_equiv: NaN positions that are NaN in both arrays count as equal, so NaN-bearing coordinates are not dropped."
+        }
+      ],
+      "calls": [
+        {
+          "code": "surviving_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'lbl': ('x', ['a', 'b'])}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'lbl': ('x', ['a', 'c'])})) == ['x']",
+          "expected": "True"
+        },
+        {
+          "code": "surviving_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'p': ('x', [5, 6])}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'q': ('x', [7, 8])})) == ['x', 'p', 'q']",
+          "expected": "True"
+        },
+        {
+          "code": "surviving_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'p': ('x', [5, 6])}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'q': ('x', [7, 8])}), reflexive=True) == ['x', 'q', 'p']",
+          "expected": "True"
+        },
+        {
+          "code": "surviving_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'p': ('x', [5, 6])}), None) == ['x', 'p']",
+          "expected": "True"
+        },
+        {
+          "code": "surviving_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'w': ('x', [float('nan'), 1.0])}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'w': ('x', [float('nan'), 1.0])})) == ['x', 'w']",
+          "expected": "True"
+        },
+        {
+          "code": "conflicting_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'lbl': ('x', ['a', 'b']), 'k': 1}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'lbl': ('x', ['a', 'c']), 'k': 2})) == ['k', 'lbl']",
+          "expected": "True"
+        },
+        {
+          "code": "conflicting_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 't': 0}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 't': ('x', [0, 0])})) == []",
+          "expected": "True"
+        },
+        {
+          "code": "conflicting_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 't': 0}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 't': ('x', [0, 1])})) == ['t']",
+          "expected": "True"
+        },
+        {
+          "code": "conflicting_coord_names(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 't': 0}), None) == []",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_layout(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 't': ((), 0, {'units': 's'})}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 't': ('x', [0, 0], {'units': 'ms'})})) == {'x': (('x',), None), 't': (('x',), 's')}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_layout(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 't': ((), 0, {'units': 's'})}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 't': ('x', [0, 0], {'units': 'ms'})}), reflexive=True) == {'x': (('x',), None), 't': (('x',), 'ms')}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_layout(xr.DataArray([1, 2], dims='x', coords={'x': ('x', [0, 1], {'units': 'm'})}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1]})) == {'x': (('x',), 'm')}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_layout(xr.DataArray([1, 2], dims='x', coords={'x': ('x', [0, 1], {'units': 'm'})}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1]}), reflexive=True) == {'x': (('x',), None)}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_layout(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'lbl': ('x', ['a', 'b'], {'units': 'u'})}), None) == {'x': (('x',), None), 'lbl': (('x',), 'u')}",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.core.coordinates.Coordinates._merge_raw",
+        "xarray.structure.merge.merge_coordinates_without_align",
+        "xarray.structure.merge.merge_collected",
+        "xarray.structure.merge.unique_variable",
+        "xarray.structure.merge.broadcast_dimension_size"
+      ],
+      "reference": "import xarray as xr\nfrom xarray.core.coordinates import Coordinates\nfrom xarray.structure.merge import merge_coordinates_without_align\n\n\ndef surviving_coord_names(a, b, reflexive=False):\n    if not isinstance(a.coords, Coordinates):\n        raise TypeError(\"a must expose xarray coordinates\")\n    other = None if b is None else b.coords\n    variables, _indexes = a.coords._merge_raw(other, reflexive, compat=\"minimal\")\n    names = []\n    for name in variables:\n        names.append(str(name))\n    return names\n\n\ndef conflicting_coord_names(a, b):\n    if b is None:\n        return []\n    variables, _indexes = a.coords._merge_raw(b.coords, False, compat=\"minimal\")\n    shared = [name for name in a.coords if name in b.coords]\n    dropped = []\n    for name in shared:\n        if name not in variables:\n            dropped.append(str(name))\n    return sorted(dropped)\n\n\ndef merged_coord_layout(a, b, reflexive=False):\n    if b is None:\n        variables = dict(a.coords.variables)\n    else:\n        coord_list = [b.coords, a.coords] if reflexive else [a.coords, b.coords]\n        variables, _indexes = merge_coordinates_without_align(\n            coord_list, compat=\"minimal\"\n        )\n    layout = {}\n    for name, var in variables.items():\n        dims = tuple(str(d) for d in var.dims)\n        units = var.attrs.get(\"units\")\n        layout[str(name)] = (dims, None if units is None else str(units))\n    return layout\n"
+    },
+    {
+      "index": 2,
+      "module": "xarray.core.coord_index_preview",
+      "path": "xarray/core/coord_index_preview.py",
+      "goal": "Before assigning a plain coordinate mapping to an object and then combining it arithmetically with another object, we want to see in advance which coordinates will be backed by an index and which will be plain variables. Add helpers that report, for an arithmetic coordinate merge, whether each surviving coordinate carries an index; which index class xarray would build by default for each entry of a raw coordinate mapping; and the full planned layout (dims, units, indexed flag) when an object is combined with coordinates built from such a mapping. All answers must match what xarray itself does when it builds coordinates from a mapping and when it merges coordinates for binary arithmetic, including reflexive operand order.",
+      "functions": [
+        {
+          "name": "coord_index_flags",
+          "signature": "coord_index_flags(a, b, reflexive: bool = False) -> list[tuple[str, bool]]",
+          "returns": "list of (str coordinate name, bool indexed) tuples, in the order xarray's arithmetic coordinate merge yields the surviving coordinates; b may be None (unary operation)",
+          "behavior": "For every coordinate that survives xarray's arithmetic coordinate merge of a and b (same compatibility level, conflict-dropping and operand order as the library uses), report whether the merged result keeps an index for it. Names are str()-converted; the flag is a plain bool."
+        },
+        {
+          "name": "default_index_map",
+          "signature": "default_index_map(coords: Mapping) -> dict[str, str | None]",
+          "returns": "dict mapping str coordinate name -> class name (str) of the default index xarray creates for it, or None when the coordinate gets no index; keys in the order of the coordinates xarray builds from the mapping, including coordinates pulled in from DataArray values",
+          "behavior": "Build coordinates from a raw mapping exactly as xarray does when given a coords= mapping (same rules for which entries become indexed, how values are interpreted and which extra coordinates DataArray values contribute) and report the index class name per resulting coordinate, None for unindexed ones."
+        },
+        {
+          "name": "planned_coord_layout",
+          "signature": "planned_coord_layout(obj, coords: Mapping, reflexive: bool = False) -> dict[str, tuple[tuple[str, ...], str | None, bool]]",
+          "returns": "dict mapping str coordinate name -> (tuple of str dimension names, 'units' attribute as str or None, bool indexed); keys in the order xarray's arithmetic coordinate merge yields them",
+          "behavior": "Treat coords as a raw mapping that xarray turns into coordinates of a second operand, then preview the arithmetic coordinate merge of obj with that operand: per surviving coordinate give the dims and units xarray would put on the result (its own rules on whose variable and attrs win and how it is reshaped) plus whether it stays indexed."
+        }
+      ],
+      "requirement": "Before assigning a plain coordinate mapping to an object and then combining it arithmetically with another object, we want to see in advance which coordinates will be backed by an index and which will be plain variables. Add helpers that report, for an arithmetic coordinate merge, whether each surviving coordinate carries an index; which index class xarray would build by default for each entry of a raw coordinate mapping; and the full planned layout (dims, units, indexed flag) when an object is combined with coordinates built from such a mapping. All answers must match what xarray itself does when it builds coordinates from a mapping and when it merges coordinates for binary arithmetic, including reflexive operand order.\n\nCreate the file `xarray/core/coord_index_preview.py`, importable as `xarray.core.coord_index_preview`, with these functions:\n\n- `coord_index_flags(a, b, reflexive: bool = False) -> list[tuple[str, bool]]`\n  Behavior: For every coordinate that survives xarray's arithmetic coordinate merge of a and b (same compatibility level, conflict-dropping and operand order as the library uses), report whether the merged result keeps an index for it. Names are str()-converted; the flag is a plain bool.\n  Returns: list of (str coordinate name, bool indexed) tuples, in the order xarray's arithmetic coordinate merge yields the surviving coordinates; b may be None (unary operation)\n\n- `default_index_map(coords: Mapping) -> dict[str, str | None]`\n  Behavior: Build coordinates from a raw mapping exactly as xarray does when given a coords= mapping (same rules for which entries become indexed, how values are interpreted and which extra coordinates DataArray values contribute) and report the index class name per resulting coordinate, None for unindexed ones.\n  Returns: dict mapping str coordinate name -> class name (str) of the default index xarray creates for it, or None when the coordinate gets no index; keys in the order of the coordinates xarray builds from the mapping, including coordinates pulled in from DataArray values\n\n- `planned_coord_layout(obj, coords: Mapping, reflexive: bool = False) -> dict[str, tuple[tuple[str, ...], str | None, bool]]`\n  Behavior: Treat coords as a raw mapping that xarray turns into coordinates of a second operand, then preview the arithmetic coordinate merge of obj with that operand: per surviving coordinate give the dims and units xarray would put on the result (its own rules on whose variable and attrs win and how it is reshaped) plus whether it stays indexed.\n  Returns: dict mapping str coordinate name -> (tuple of str dimension names, 'units' attribute as str or None, bool indexed); keys in the order xarray's arithmetic coordinate merge yields them",
+      "targets": [
+        {
+          "name": "xarray.core.coord_arithmetic_preview.merged_coord_layout",
+          "kind": "self",
+          "callees": [
+            "xarray.structure.merge.merge_coordinates_without_align"
+          ]
+        },
+        {
+          "name": "xarray.core.coordinates.create_coords_with_default_indexes",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.coordinates.Coordinates._construct_direct",
+            "xarray.core.indexes.create_default_index_implicit",
+            "xarray.core.utils.emit_user_level_warning",
+            "xarray.core.variable.as_variable",
+            "xarray.structure.merge.merge_coordinates_without_align"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/coord_arithmetic_preview.py",
+          "start": 1,
+          "end": 45,
+          "why": "merged_coord_layout: swaps operand order for reflexive ops, uses compat='minimal', str()-converts dims and maps missing 'units' to None"
+        },
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 1100,
+          "end": 1220,
+          "why": "create_coords_with_default_indexes: only entries whose variable dims == (name,) get a default index; scalars/other-dim tuples stay plain; DataArray values contribute their own coords, merged with the new ones prioritized and ordered first"
+        },
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 480,
+          "end": 520,
+          "why": "Coordinates._merge_raw: b=None returns self.variables/xindexes unchanged; otherwise [self, other] or [other, self] when reflexive"
+        },
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 60,
+          "end": 110,
+          "why": "AbstractCoordinates.xindexes/variables: xindexes delegates to the underlying data's index mapping, which only holds indexed coordinates"
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 380,
+          "end": 440,
+          "why": "collect_from_coordinates/merge_coordinates_without_align: grouping by first appearance fixes output order; indexes filtered to surviving coords"
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 200,
+          "end": 310,
+          "why": "merge_collected: prioritized entries win; indexed elements must be equal and keep the first index; unindexed conflicts silently dropped under compat='minimal'; attrs combined with combine_attrs='override' (first operand wins)"
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 90,
+          "end": 170,
+          "why": "unique_variable: 'minimal' becomes broadcast_equals, so the first variable is set_dims-broadcast to the joint dims (a scalar coord becomes ('x',)) before comparison"
+        },
+        {
+          "path": "xarray/core/variable.py",
+          "start": 90,
+          "end": 180,
+          "why": "as_variable: tuple (dims, data, attrs) unpacking, scalars become 0-d variables, bare 1-D data named after the key gets dims (name,)"
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 1400,
+          "end": 1480,
+          "why": "create_default_index_implicit: builds PandasIndex (or PandasMultiIndex) for a dimension coordinate, defining the index class names reported"
+        }
+      ],
+      "calls": [
+        {
+          "code": "coord_index_flags(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": [10, 20], \"lbl\": (\"x\", [\"a\", \"b\"])}), None)  # -> [('x', True), ('lbl', False)]",
+          "expected": "[('x', True), ('lbl', False)]"
+        },
+        {
+          "code": "coord_index_flags(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": [0, 1], \"t\": 0}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": [0, 1], \"t\": 1}))  # -> [('x', True)]",
+          "expected": "[('x', True)]"
+        },
+        {
+          "code": "coord_index_flags(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": [0, 1], \"p\": (\"x\", [1, 2])}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": [0, 1], \"q\": 5}))  # -> [('x', True), ('p', False), ('q', False)]",
+          "expected": "[('x', True), ('p', False), ('q', False)]"
+        },
+        {
+          "code": "coord_index_flags(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": [0, 1], \"p\": (\"x\", [1, 2])}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": [0, 1], \"q\": 5}), reflexive=True)  # -> [('x', True), ('q', False), ('p', False)]",
+          "expected": "[('x', True), ('q', False), ('p', False)]"
+        },
+        {
+          "code": "coord_index_flags(xr.DataArray([1, 2], dims=\"x\", coords={\"h\": 2}), xr.DataArray([1, 2], dims=\"x\", coords={\"h\": (\"x\", [2, 2])}))  # -> [('h', False)]",
+          "expected": "[('h', False)]"
+        },
+        {
+          "code": "default_index_map({\"x\": [1, 2], \"y\": (\"x\", [3, 4]), \"t\": 0})  # -> {'x': 'PandasIndex', 'y': None, 't': None}",
+          "expected": "{'x': 'PandasIndex', 'y': None, 't': None}"
+        },
+        {
+          "code": "default_index_map({\"x\": (\"y\", [1, 2])})  # -> {'x': None}",
+          "expected": "{'x': None}"
+        },
+        {
+          "code": "default_index_map({\"z\": xr.DataArray([1, 2], dims=\"z\", coords={\"z\": [5, 6], \"w\": (\"z\", [0, 1])})})  # -> {'z': 'PandasIndex', 'w': None}",
+          "expected": "{'z': 'PandasIndex', 'w': None}"
+        },
+        {
+          "code": "default_index_map({})  # -> {}",
+          "expected": "{}"
+        },
+        {
+          "code": "planned_coord_layout(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": [0, 1]}), {\"x\": [0, 1], \"lat\": (\"x\", [5.0, 6.0], {\"units\": \"deg\"})})  # -> {'x': (('x',), None, True), 'lat': (('x',), 'deg', False)}",
+          "expected": "{'x': (('x',), None, True), 'lat': (('x',), 'deg', False)}"
+        },
+        {
+          "code": "planned_coord_layout(xr.DataArray([1, 2], dims=\"x\", coords={\"h\": ((), 2, {\"units\": \"m\"})}), {\"h\": (\"x\", [2, 2])})  # -> {'h': (('x',), 'm', False)}",
+          "expected": "{'h': (('x',), 'm', False)}"
+        },
+        {
+          "code": "planned_coord_layout(xr.DataArray([1, 2], dims=\"x\", coords={\"h\": ((), 2, {\"units\": \"m\"})}), {\"h\": (\"x\", [2, 2])}, reflexive=True)  # -> {'h': (('x',), None, False)}",
+          "expected": "{'h': (('x',), None, False)}"
+        },
+        {
+          "code": "planned_coord_layout(xr.DataArray([1], dims=\"x\", coords={\"x\": [3]}), {})  # -> {'x': (('x',), None, True)}",
+          "expected": "{'x': (('x',), None, True)}"
+        }
+      ],
+      "evidence": [
+        "xarray.core.coord_arithmetic_preview.merged_coord_layout",
+        "xarray.structure.merge.merge_coordinates_without_align",
+        "xarray.core.coordinates.Coordinates._merge_raw",
+        "xarray.core.coordinates.AbstractCoordinates.xindexes",
+        "xarray.core.coordinates.AbstractCoordinates.variables",
+        "xarray.core.coordinates.create_coords_with_default_indexes"
+      ],
+      "reference": "import xarray as xr\nfrom xarray.core.coord_arithmetic_preview import merged_coord_layout\nfrom xarray.core.coordinates import create_coords_with_default_indexes\n\n\ndef coord_index_flags(a, b, reflexive=False):\n    other = None if b is None else b.coords\n    variables, indexes = a.coords._merge_raw(other, reflexive, compat=\"minimal\")\n    flags = []\n    for name in variables:\n        indexed = name in indexes\n        flags.append((str(name), bool(indexed)))\n    return flags\n\n\ndef default_index_map(coords):\n    built = create_coords_with_default_indexes(coords)\n    indexes = built.xindexes\n    result = {}\n    for name in built.variables:\n        index = indexes.get(name)\n        result[str(name)] = None if index is None else type(index).__name__\n    return result\n\n\ndef planned_coord_layout(obj, coords, reflexive=False):\n    built = create_coords_with_default_indexes(coords)\n    other = xr.Dataset(coords=built)\n    layout = merged_coord_layout(obj, other, reflexive=reflexive)\n    _variables, indexes = obj.coords._merge_raw(\n        other.coords, reflexive, compat=\"minimal\"\n    )\n    indexed_names = {str(k) for k in indexes}\n    planned = {}\n    for name, (dims, units) in layout.items():\n        planned[name] = (dims, units, name in indexed_names)\n    return planned\n"
+    },
+    {
+      "index": 3,
+      "module": "xarray.core.coord_index_variables",
+      "path": "xarray/core/coord_index_variables.py",
+      "goal": "Before we hand a raw coords mapping to a Dataset or DataArray constructor, we want to see the coordinate variables xarray's default indexes will actually create, not just the index class. Add helpers that list, for one mapping entry, every variable its default index creates (multi-index levels too) with dims and dtype, and that combine the default index class with the dims and dtype of every coordinate built from a whole mapping. They should also flag dimension-coordinate entries where the pandas index xarray builds stores a different dtype from the dtype the coordinate reports. Every answer must match what xarray itself does when it builds coordinates from a mapping.",
+      "functions": [
+        {
+          "name": "implicit_index_variables",
+          "signature": "implicit_index_variables(name: Hashable, value: Any) -> list[tuple[str, tuple[str, ...], str]]",
+          "returns": "list of (str variable name, tuple of str dimension names, str(numpy dtype)) tuples, in the order the default index creates its variables; empty list when the entry does not become an indexed dimension coordinate",
+          "behavior": "Interpret one coords entry exactly as xarray does when building coordinates from a mapping. If it becomes a dimension coordinate, build the default index xarray would build for it and describe each coordinate variable that index creates, using xarray's own naming for unnamed multi-index levels and its own dtypes. Names and dims are str()-converted."
+        },
+        {
+          "name": "coord_index_layout",
+          "signature": "coord_index_layout(coords: Mapping) -> dict[str, tuple[str | None, tuple[str, ...], str]]",
+          "returns": "dict mapping str coordinate name -> (index class name as str or None, tuple of str dimension names, str(numpy dtype)); keys in the order of the coordinates xarray builds from the mapping, including coordinates pulled in from DataArray values",
+          "behavior": "For every coordinate xarray builds from the raw mapping, pair the index class name that the package's existing default-index preview reports for it with the dims and dtype of the coordinate variable xarray puts there."
+        },
+        {
+          "name": "pandas_dtype_mismatches",
+          "signature": "pandas_dtype_mismatches(coords: Mapping) -> list[str]",
+          "returns": "list of str entry names in mapping order; empty list when nothing mismatches",
+          "behavior": "For each mapping entry that xarray would turn into a single-level (non-multi-index) dimension coordinate, build the PandasIndex xarray creates from that variable and report the entry if str() of the wrapped pandas index's dtype differs from str() of the coordinate dtype the index keeps. Skip non-dimension and multi-index entries."
+        }
+      ],
+      "requirement": "Before we hand a raw coords mapping to a Dataset or DataArray constructor, we want to see the coordinate variables xarray's default indexes will actually create, not just the index class. Add helpers that list, for one mapping entry, every variable its default index creates (multi-index levels too) with dims and dtype, and that combine the default index class with the dims and dtype of every coordinate built from a whole mapping. They should also flag dimension-coordinate entries where the pandas index xarray builds stores a different dtype from the dtype the coordinate reports. Every answer must match what xarray itself does when it builds coordinates from a mapping.\n\nCreate the file `xarray/core/coord_index_variables.py`, importable as `xarray.core.coord_index_variables`, with these functions:\n\n- `implicit_index_variables(name: Hashable, value: Any) -> list[tuple[str, tuple[str, ...], str]]`\n  Behavior: Interpret one coords entry exactly as xarray does when building coordinates from a mapping. If it becomes a dimension coordinate, build the default index xarray would build for it and describe each coordinate variable that index creates, using xarray's own naming for unnamed multi-index levels and its own dtypes. Names and dims are str()-converted.\n  Returns: list of (str variable name, tuple of str dimension names, str(numpy dtype)) tuples, in the order the default index creates its variables; empty list when the entry does not become an indexed dimension coordinate\n\n- `coord_index_layout(coords: Mapping) -> dict[str, tuple[str | None, tuple[str, ...], str]]`\n  Behavior: For every coordinate xarray builds from the raw mapping, pair the index class name that the package's existing default-index preview reports for it with the dims and dtype of the coordinate variable xarray puts there.\n  Returns: dict mapping str coordinate name -> (index class name as str or None, tuple of str dimension names, str(numpy dtype)); keys in the order of the coordinates xarray builds from the mapping, including coordinates pulled in from DataArray values\n\n- `pandas_dtype_mismatches(coords: Mapping) -> list[str]`\n  Behavior: For each mapping entry that xarray would turn into a single-level (non-multi-index) dimension coordinate, build the PandasIndex xarray creates from that variable and report the entry if str() of the wrapped pandas index's dtype differs from str() of the coordinate dtype the index keeps. Skip non-dimension and multi-index entries.\n  Returns: list of str entry names in mapping order; empty list when nothing mismatches",
+      "targets": [
+        {
+          "name": "xarray.core.coord_index_preview.default_index_map",
+          "kind": "self",
+          "callees": [
+            "xarray.core.coordinates.create_coords_with_default_indexes"
+          ]
+        },
+        {
+          "name": "xarray.core.coordinates.create_coords_with_default_indexes",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.coordinates.Coordinates._construct_direct",
+            "xarray.core.indexes.create_default_index_implicit",
+            "xarray.core.utils.emit_user_level_warning",
+            "xarray.core.variable.as_variable",
+            "xarray.structure.merge.merge_coordinates_without_align"
+          ]
+        },
+        {
+          "name": "xarray.core.indexes.PandasIndex.from_variables",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "xarray.core.indexes.create_default_index_implicit",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.indexes.PandasIndex.from_variables",
+            "xarray.core.indexes.PandasMultiIndex"
+          ]
+        },
+        {
+          "name": "xarray.core.variable.as_variable",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.utils.emit_user_level_warning",
+            "xarray.core.utils.is_scalar",
+            "xarray.core.variable.MissingDimensionsError",
+            "xarray.core.variable.Variable",
+            "xarray.core.variable.as_compatible_data"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/coord_index_preview.py",
+          "start": 1,
+          "end": 45,
+          "why": "default_index_map keys results by str(name) over built.variables order and uses None for unindexed coords; you must look these up with the same str keys"
+        },
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 1150,
+          "end": 1280,
+          "why": "create_coords_with_default_indexes calls as_variable with auto_convert=False, indexes only entries whose dims == (name,), calls to_index_variable first, and merges DataArray coords first so their coords come before the entry in the result order"
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 1400,
+          "end": 1500,
+          "why": "create_default_index_implicit checks for a wrapped pd.MultiIndex through _data.array and otherwise goes through PandasIndex.from_variables + create_variables; the dimension variable comes first in the returned IndexVars"
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 620,
+          "end": 800,
+          "why": "PandasIndex.__init__/from_variables keep the variable's dtype as coord_dtype separate from the pandas index dtype and rename a copy of the index; create_variables rebuilds variables with coord_dtype, not the pandas dtype"
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 440,
+          "end": 540,
+          "why": "safe_cast_to_index turns numpy fixed-width strings into object/str pandas indexes, which is where the coord_dtype vs index dtype mismatch comes from"
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 980,
+          "end": 1060,
+          "why": "PandasMultiIndex.__init__ names unnamed levels f'{dim}_level_{i}' and gets level_coords_dtype from get_valid_numpy_dtype"
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 1240,
+          "end": 1300,
+          "why": "PandasMultiIndex.create_variables yields the dim coordinate (dtype None -> object) first, then one variable per level with its level dtype"
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 130,
+          "end": 180,
+          "why": "Index.create_variables base contract: passes given variables through, otherwise returns an empty dict"
+        },
+        {
+          "path": "xarray/core/variable.py",
+          "start": 90,
+          "end": 210,
+          "why": "as_variable: tuples become (dims, data), scalars become 0-d, named pd.Index uses its own name as dim, and bare 1-D data gets dim = name; auto_convert=False skips the IndexVariable conversion"
+        },
+        {
+          "path": "xarray/core/variable.py",
+          "start": 260,
+          "end": 350,
+          "why": "as_compatible_data wraps pd.Index/MultiIndex in PandasIndexingAdapter (so _data.array exists) and turns lists into numpy arrays (int64, <U strings)"
+        },
+        {
+          "path": "xarray/core/indexing.py",
+          "start": 1740,
+          "end": 1800,
+          "why": "PandasIndexingAdapter keeps the original numpy dtype (e.g. <U1) via get_valid_numpy_dtype on the input array instead of the pandas index dtype"
+        },
+        {
+          "path": "xarray/core/utils.py",
+          "start": 110,
+          "end": 150,
+          "why": "get_valid_numpy_dtype maps a non-numpy pandas dtype (MultiIndex, string levels) to object"
+        }
+      ],
+      "calls": [
+        {
+          "code": "implicit_index_variables('x', [1, 2, 3])  # -> [('x', ('x',), 'int64')]",
+          "expected": "[('x', ('x',), 'int64')]"
+        },
+        {
+          "code": "implicit_index_variables('x', ['a', 'b'])  # -> [('x', ('x',), '<U1')]",
+          "expected": "[('x', ('x',), '<U1')]"
+        },
+        {
+          "code": "implicit_index_variables('x', ('y', [1.0, 2.0]))  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "implicit_index_variables('t', 5)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "implicit_index_variables('x', __import__('pandas').MultiIndex.from_arrays([[1, 2], [3, 4]]))  # -> [('x', ('x',), 'object'), ('x_level_0', ('x',), 'int64'), ('x_level_1', ('x',), 'int64')]",
+          "expected": "[('x', ('x',), 'object'), ('x_level_0', ('x',), 'int64'), ('x_level_1', ('x',), 'int64')]"
+        },
+        {
+          "code": "coord_index_layout({'x': [10, 20], 't': 5, 'lat': ('x', [1.5, 2.5])})  # -> {'x': ('PandasIndex', ('x',), 'int64'), 't': (None, (), 'int64'), 'lat': (None, ('x',), 'float64')}",
+          "expected": "{'x': ('PandasIndex', ('x',), 'int64'), 't': (None, (), 'int64'), 'lat': (None, ('x',), 'float64')}"
+        },
+        {
+          "code": "coord_index_layout({})  # -> {}",
+          "expected": "{}"
+        },
+        {
+          "code": "coord_index_layout({'x': __import__('pandas').MultiIndex.from_arrays([[1, 2], ['a', 'b']], names=['n', 's'])})  # -> {'x': ('PandasMultiIndex', ('x',), 'object'), 'n': ('PandasMultiIndex', ('x',), 'int64'), 's': ('PandasMultiIndex', ('x',), 'object')}",
+          "expected": "{'x': ('PandasMultiIndex', ('x',), 'object'), 'n': ('PandasMultiIndex', ('x',), 'int64'), 's': ('PandasMultiIndex', ('x',), 'object')}"
+        },
+        {
+          "code": "coord_index_layout({'x': __import__('xarray').DataArray([1, 2], dims='x', coords={'lbl': ('x', [5, 6])})})  # -> {'lbl': (None, ('x',), 'int64'), 'x': ('PandasIndex', ('x',), 'int64')}",
+          "expected": "{'lbl': (None, ('x',), 'int64'), 'x': ('PandasIndex', ('x',), 'int64')}"
+        },
+        {
+          "code": "pandas_dtype_mismatches({'x': ['a', 'b'], 'y': [1, 2], 't': 0, 'lat': ('x', ['p', 'q'])})  # -> ['x']",
+          "expected": "['x']"
+        },
+        {
+          "code": "pandas_dtype_mismatches({'y': [1.0, 2.0]})  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "pandas_dtype_mismatches({'x': __import__('pandas').MultiIndex.from_arrays([[1, 2], [3, 4]])})  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "pandas_dtype_mismatches({'s': ('s', ['ab', 'c']), 'z': ('z', [7, 8])})  # -> ['s']",
+          "expected": "['s']"
+        }
+      ],
+      "evidence": [
+        "xarray.core.coord_index_preview.default_index_map",
+        "xarray.core.coordinates.create_coords_with_default_indexes",
+        "xarray.core.indexes.create_default_index_implicit",
+        "xarray.core.indexes.PandasIndex.from_variables",
+        "xarray.core.indexes.Index.create_variables",
+        "xarray.core.variable.as_variable"
+      ],
+      "reference": "import pandas as pd\n\nfrom xarray.core.coord_index_preview import default_index_map\nfrom xarray.core.coordinates import create_coords_with_default_indexes\nfrom xarray.core.indexes import PandasIndex, create_default_index_implicit\nfrom xarray.core.variable import as_variable\n\n\ndef implicit_index_variables(name, value):\n    variable = as_variable(value, name=name, auto_convert=False)\n    if variable.dims != (name,):\n        return []\n    variable = variable.to_index_variable()\n    _index, index_vars = create_default_index_implicit(variable, None)\n    specs = []\n    for key, var in index_vars.items():\n        dims = tuple(str(d) for d in var.dims)\n        specs.append((str(key), dims, str(var.dtype)))\n    return specs\n\n\ndef coord_index_layout(coords):\n    classes = default_index_map(coords)\n    built = create_coords_with_default_indexes(coords)\n    layout = {}\n    for name, var in built.variables.items():\n        key = str(name)\n        dims = tuple(str(d) for d in var.dims)\n        layout[key] = (classes.get(key), dims, str(var.dtype))\n    return layout\n\n\ndef pandas_dtype_mismatches(coords):\n    mismatched = []\n    for name, value in coords.items():\n        variable = as_variable(value, name=name, auto_convert=False)\n        if variable.dims != (name,):\n            continue\n        if isinstance(getattr(variable._data, \"array\", None), pd.MultiIndex):\n            continue\n        index = PandasIndex.from_variables({name: variable}, options={})\n        if str(index.index.dtype) != str(index.coord_dtype):\n            mismatched.append(str(name))\n    return mismatched\n"
+    },
+    {
+      "index": 4,
+      "module": "xarray.core.coord_attrs_preview",
+      "path": "xarray/core/coord_attrs_preview.py",
+      "goal": "Before combining two aligned xarray objects with a binary operation, we want to see what the coordinate attrs on the result would be under each combine_attrs policy, not only the default one arithmetic uses. Add helpers that report the attrs every surviving coordinate would carry for a chosen policy, show the outcome of every built-in string policy for one coordinate (including policies that would raise), and list the attr keys a conflict-dropping merge would discard. Every answer must match what xarray itself does when it merges coordinates for arithmetic: the same compatibility level, the same rules for dropping conflicts, the same handling of indexed versus unindexed variables, and the same operand order for reflexive operations.",
+      "functions": [
+        {
+          "name": "merged_coord_attrs",
+          "signature": "merged_coord_attrs(a, b, combine_attrs: str = \"override\", reflexive: bool = False) -> dict[str, dict]",
+          "returns": "dict mapping str coordinate name -> plain dict of the attrs that coordinate would carry; keys in the order xarray's arithmetic coordinate merge yields the surviving coordinates; MergeError propagates when the policy rejects the attrs",
+          "behavior": "Merge the coordinates of a and b the way xarray's arithmetic does (its compatibility level, its conflict dropping and its reflexive operand order), but with combine_attrs as the attrs policy. Return a copy of each surviving coordinate's attrs as a plain dict."
+        },
+        {
+          "name": "combine_attrs_outcomes",
+          "signature": "combine_attrs_outcomes(a, b, name: Hashable, reflexive: bool = False) -> dict[str, dict | None]",
+          "returns": "dict mapping each built-in string combine_attrs option (str) -> plain dict of resulting attrs, or None; keys in the order the package's attrs-merging routine tests the string options",
+          "behavior": "For the single coordinate `name`, run xarray's own arithmetic merge of its variables from a and b once for each built-in string policy. Record the attrs as a plain dict, or None if that policy raises MergeError or the coordinate does not survive. Raises KeyError if neither operand has `name`."
+        },
+        {
+          "name": "dropped_attr_keys",
+          "signature": "dropped_attr_keys(a, b, reflexive: bool = False) -> list[tuple[str, bool, list[str]]]",
+          "returns": "list of (str coordinate name, bool indexed, list of str attr keys sorted ascending) tuples, one per surviving coordinate, in the order xarray's arithmetic coordinate merge yields them",
+          "behavior": "For each coordinate that survives the arithmetic merge, report whether the package's existing arithmetic index preview says it keeps an index. Also list every attr key that appears on the variables whose attrs xarray actually combines for that coordinate but that the conflict-dropping policy would remove."
+        }
+      ],
+      "requirement": "Before combining two aligned xarray objects with a binary operation, we want to see what the coordinate attrs on the result would be under each combine_attrs policy, not only the default one arithmetic uses. Add helpers that report the attrs every surviving coordinate would carry for a chosen policy, show the outcome of every built-in string policy for one coordinate (including policies that would raise), and list the attr keys a conflict-dropping merge would discard. Every answer must match what xarray itself does when it merges coordinates for arithmetic: the same compatibility level, the same rules for dropping conflicts, the same handling of indexed versus unindexed variables, and the same operand order for reflexive operations.\n\nCreate the file `xarray/core/coord_attrs_preview.py`, importable as `xarray.core.coord_attrs_preview`, with these functions:\n\n- `merged_coord_attrs(a, b, combine_attrs: str = \"override\", reflexive: bool = False) -> dict[str, dict]`\n  Behavior: Merge the coordinates of a and b the way xarray's arithmetic does (its compatibility level, its conflict dropping and its reflexive operand order), but with combine_attrs as the attrs policy. Return a copy of each surviving coordinate's attrs as a plain dict.\n  Returns: dict mapping str coordinate name -> plain dict of the attrs that coordinate would carry; keys in the order xarray's arithmetic coordinate merge yields the surviving coordinates; MergeError propagates when the policy rejects the attrs\n\n- `combine_attrs_outcomes(a, b, name: Hashable, reflexive: bool = False) -> dict[str, dict | None]`\n  Behavior: For the single coordinate `name`, run xarray's own arithmetic merge of its variables from a and b once for each built-in string policy. Record the attrs as a plain dict, or None if that policy raises MergeError or the coordinate does not survive. Raises KeyError if neither operand has `name`.\n  Returns: dict mapping each built-in string combine_attrs option (str) -> plain dict of resulting attrs, or None; keys in the order the package's attrs-merging routine tests the string options\n\n- `dropped_attr_keys(a, b, reflexive: bool = False) -> list[tuple[str, bool, list[str]]]`\n  Behavior: For each coordinate that survives the arithmetic merge, report whether the package's existing arithmetic index preview says it keeps an index. Also list every attr key that appears on the variables whose attrs xarray actually combines for that coordinate but that the conflict-dropping policy would remove.\n  Returns: list of (str coordinate name, bool indexed, list of str attr keys sorted ascending) tuples, one per surviving coordinate, in the order xarray's arithmetic coordinate merge yields them",
+      "targets": [
+        {
+          "name": "xarray.core.coord_index_preview.coord_index_flags",
+          "kind": "self",
+          "callees": []
+        },
+        {
+          "name": "xarray.structure.merge.collect_from_coordinates",
+          "kind": "repo",
+          "callees": [
+            "collections.defaultdict"
+          ]
+        },
+        {
+          "name": "xarray.structure.merge.merge_attrs",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.utils.compat_dict_union",
+            "xarray.core.utils.dict_equiv",
+            "xarray.structure.merge.MergeError",
+            "xarray.structure.merge.equivalent_attrs"
+          ]
+        },
+        {
+          "name": "xarray.structure.merge.merge_collected",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.indexes.indexes_equal",
+            "xarray.core.utils.dict_equiv",
+            "xarray.core.utils.emit_user_level_warning",
+            "xarray.structure.merge.MergeError",
+            "xarray.structure.merge._assert_compat_valid",
+            "xarray.structure.merge._assert_prioritized_valid",
+            "xarray.structure.merge.merge_attrs",
+            "xarray.structure.merge.unique_variable"
+          ]
+        },
+        {
+          "name": "xarray.structure.merge.merge_coordinates_without_align",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.indexes.filter_indexes_from_coords",
+            "xarray.structure.merge.collect_from_coordinates",
+            "xarray.structure.merge.merge_collected"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 200,
+          "end": 340,
+          "why": "merge_collected combines attrs only across index-backed elements whenever any element is indexed. Unindexed elements go through unique_variable, and under compat='minimal' a value conflict quietly drops the name before merge_attrs is ever called."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 600,
+          "end": 690,
+          "why": "merge_attrs checks the string options in this order: drop, override, no_conflicts, drop_conflicts, identical. 'override' copies the first operand's attrs, 'drop_conflicts' keeps first-seen key order and permanently blocks dropped keys, and 'no_conflicts'/'identical' raise MergeError."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 80,
+          "end": 170,
+          "why": "unique_variable maps compat='minimal' to broadcast_equals and raises MergeError on unequal values. That error is what merge_collected catches to drop conflicting coordinates."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 370,
+          "end": 440,
+          "why": "collect_from_coordinates groups (variable, index) pairs in operand order, and merge_coordinates_without_align passes combine_attrs through to merge_collected. The first-listed operand therefore wins under 'override'."
+        },
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 480,
+          "end": 560,
+          "why": "Coordinates._merge_raw is the arithmetic coordinate merge: it uses compat='minimal' and swaps the operand list to [other, self] when the operation is reflexive."
+        },
+        {
+          "path": "xarray/core/utils.py",
+          "start": 440,
+          "end": 500,
+          "why": "compat_dict_union and update_safety_check raise ValueError when a shared key has non-equivalent values, which merge_attrs turns into MergeError. On success the union keeps the first dict's key order and appends new keys."
+        },
+        {
+          "path": "xarray/core/coord_index_preview.py",
+          "start": 1,
+          "end": 45,
+          "why": "coord_index_flags gives the arithmetic-merge order and the indexed flag for each surviving coordinate. It must be reused so that indexed coordinates combine attrs from indexed elements only."
+        },
+        {
+          "path": "xarray/core/coord_index_variables.py",
+          "start": 1,
+          "end": 60,
+          "why": "coord_index_layout shows the existing convention that index class information comes from default_index_map rather than being recomputed."
+        }
+      ],
+      "calls": [
+        {
+          "code": "merged_coord_attrs(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\", \"a\": 1})}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"km\", \"b\": 2})})) == {'x': {'units': 'm', 'a': 1}}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_attrs(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\", \"a\": 1})}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"km\", \"b\": 2})}), reflexive=True) == {'x': {'units': 'km', 'b': 2}}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_attrs(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\", \"a\": 1})}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"km\", \"b\": 2})}), combine_attrs=\"drop_conflicts\") == {'x': {'a': 1, 'b': 2}}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_attrs(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\", \"a\": 1})}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"km\", \"b\": 2})}), combine_attrs=\"drop\") == {'x': {}}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_attrs(xr.DataArray([1], dims=\"x\", coords={\"t\": ((), 0, {\"units\": \"s\"})}), xr.DataArray([2], dims=\"x\", coords={\"t\": ((), 0, {\"long_name\": \"time\"})}), combine_attrs=\"no_conflicts\") == {'t': {'units': 's', 'long_name': 'time'}}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_attrs(xr.DataArray([1], dims=\"x\", coords={\"t\": ((), 0, {\"units\": \"s\"})}), xr.DataArray([2], dims=\"x\", coords={\"t\": ((), 1, {\"units\": \"s\"})}), combine_attrs=\"identical\") == {}",
+          "expected": "True"
+        },
+        {
+          "code": "merged_coord_attrs(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\", \"a\": 1})}), xr.Dataset(coords=xr.Coordinates({\"x\": (\"x\", [0, 1], {\"b\": 2})}, indexes={})), reflexive=True) == {'x': {'units': 'm', 'a': 1}}",
+          "expected": "True"
+        },
+        {
+          "code": "combine_attrs_outcomes(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\", \"a\": 1})}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"km\", \"b\": 2})}), \"x\") == {'drop': {}, 'override': {'units': 'm', 'a': 1}, 'no_conflicts': None, 'drop_conflicts': {'a': 1, 'b': 2}, 'identical': None}",
+          "expected": "True"
+        },
+        {
+          "code": "combine_attrs_outcomes(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\"})}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\"})}), \"x\") == {'drop': {}, 'override': {'units': 'm'}, 'no_conflicts': {'units': 'm'}, 'drop_conflicts': {'units': 'm'}, 'identical': {'units': 'm'}}",
+          "expected": "True"
+        },
+        {
+          "code": "combine_attrs_outcomes(xr.DataArray([1], dims=\"x\", coords={\"t\": ((), 0, {\"units\": \"s\"})}), xr.DataArray([2], dims=\"x\", coords={\"t\": ((), 1, {\"units\": \"s\"})}), \"t\") == {'drop': None, 'override': None, 'no_conflicts': None, 'drop_conflicts': None, 'identical': None}",
+          "expected": "True"
+        },
+        {
+          "code": "dropped_attr_keys(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\", \"a\": 1}), \"t\": ((), 0, {\"units\": \"s\"})}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"km\", \"a\": 1}), \"t\": ((), 0, {\"units\": \"h\"})})) == [('x', True, ['units']), ('t', False, ['units'])]",
+          "expected": "True"
+        },
+        {
+          "code": "dropped_attr_keys(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": [0, 1], \"t\": 0}), xr.DataArray([3, 4], dims=\"x\", coords={\"x\": [0, 1], \"t\": 1})) == [('x', True, [])]",
+          "expected": "True"
+        },
+        {
+          "code": "dropped_attr_keys(xr.DataArray([1, 2], dims=\"x\", coords={\"x\": (\"x\", [0, 1], {\"units\": \"m\"})}), xr.Dataset(coords=xr.Coordinates({\"x\": (\"x\", [0, 1], {\"units\": \"km\"})}, indexes={}))) == [('x', True, [])]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.core.coord_index_variables.coord_index_layout",
+        "xarray.core.coordinates.create_coords_with_default_indexes",
+        "xarray.structure.merge.merge_coordinates_without_align",
+        "xarray.structure.merge.merge_collected",
+        "xarray.structure.merge.merge_attrs",
+        "xarray.core.utils.compat_dict_union"
+      ],
+      "reference": "import xarray as xr\nfrom xarray.core.coord_index_preview import coord_index_flags\nfrom xarray.structure.merge import (\n    MergeError,\n    collect_from_coordinates,\n    merge_attrs,\n    merge_collected,\n    merge_coordinates_without_align,\n)\n\n\ndef merged_coord_attrs(a, b, combine_attrs=\"override\", reflexive=False):\n    coord_list = [b.coords, a.coords] if reflexive else [a.coords, b.coords]\n    variables, _indexes = merge_coordinates_without_align(\n        coord_list, compat=\"minimal\", combine_attrs=combine_attrs\n    )\n    result = {}\n    for name, var in variables.items():\n        result[str(name)] = dict(var.attrs)\n    return result\n\n\ndef combine_attrs_outcomes(a, b, name, reflexive=False):\n    coord_list = [b.coords, a.coords] if reflexive else [a.coords, b.coords]\n    grouped = collect_from_coordinates(coord_list)\n    if name not in grouped:\n        raise KeyError(name)\n    subset = {name: grouped[name]}\n    outcomes = {}\n    for option in (\"drop\", \"override\", \"no_conflicts\", \"drop_conflicts\", \"identical\"):\n        try:\n            variables, _indexes = merge_collected(\n                subset, None, compat=\"minimal\", combine_attrs=option\n            )\n        except MergeError:\n            outcomes[option] = None\n            continue\n        var = variables.get(name)\n        outcomes[option] = None if var is None else dict(var.attrs)\n    return outcomes\n\n\ndef dropped_attr_keys(a, b, reflexive=False):\n    coord_list = [b.coords, a.coords] if reflexive else [a.coords, b.coords]\n    grouped = {str(k): v for k, v in collect_from_coordinates(coord_list).items()}\n    report = []\n    for name, indexed in coord_index_flags(a, b, reflexive=reflexive):\n        elements = grouped[name]\n        if indexed:\n            elements = [(var, idx) for var, idx in elements if idx is not None]\n        attrs_list = [var.attrs for var, _idx in elements]\n        kept = merge_attrs(attrs_list, combine_attrs=\"drop_conflicts\") or {}\n        seen = {key for attrs in attrs_list for key in attrs}\n        report.append((name, indexed, sorted(str(k) for k in seen - set(kept))))\n    return report\n"
+    },
+    {
+      "index": 5,
+      "module": "xarray.core.coord_merge_report",
+      "path": "xarray/core/coord_merge_report.py",
+      "goal": "Before we combine two aligned xarray objects with a binary operation, we want a per-coordinate preview of the arithmetic coordinate merge. For each coordinate it should say whether the merge would actually compare indexes and whether they match, whether the coordinate survives, and which attr keys the conflict-dropping policy would discard. We also want to see which variables xarray would force onto the result when one of several merge inputs takes priority, with their dims, dtype and whether they are indexed. Every answer must match what xarray's own merge machinery does, including reflexive operand order.",
+      "functions": [
+        {
+          "name": "shared_index_equality",
+          "signature": "shared_index_equality(a, b, reflexive: bool = False) -> list[tuple[str, bool | None]]",
+          "returns": "list of (str coordinate name, bool or None) tuples, one per coordinate name present on both operands, in the order the arithmetic coordinate merge collects them",
+          "behavior": "For each coordinate on both a and b, report whether xarray's arithmetic merge would consider their indexes equal, using the package's own index-equality check and its fallback. Give None when the merge would not compare indexes for that coordinate. The flag is a plain bool."
+        },
+        {
+          "name": "priority_variable_layout",
+          "signature": "priority_variable_layout(objects: Sequence, priority_arg: int | None = None) -> dict[str, tuple[tuple[str, ...], bool, str]]",
+          "returns": "dict mapping str variable name -> (tuple of str dimension names, bool indexed, str(numpy dtype)); keys in the order xarray builds its priority mapping; empty dict when priority_arg is None",
+          "behavior": "Describe the variables xarray would treat as prioritized when merging objects with priority_arg, extracted and merged exactly as the merge machinery does it (including which variables the input contributes and which get default indexes). Report each variable's dims, whether it carries an index, and its dtype."
+        },
+        {
+          "name": "coord_merge_report",
+          "signature": "coord_merge_report(a, b, reflexive: bool = False) -> list[tuple[str, bool | None, bool, list[str]]]",
+          "returns": "list of (str coordinate name, bool or None index equality, bool survives, list of str dropped attr keys sorted ascending) tuples, one per coordinate on either operand, in the order the arithmetic coordinate merge collects them; MergeError propagates",
+          "behavior": "For each coordinate on either operand, combine the index-equality verdict (None if not on both or not compared), whether it survives xarray's arithmetic coordinate merge, and the attr keys the package's existing conflict-dropping preview reports for it. Use an empty list for coordinates that do not survive."
+        }
+      ],
+      "requirement": "Before we combine two aligned xarray objects with a binary operation, we want a per-coordinate preview of the arithmetic coordinate merge. For each coordinate it should say whether the merge would actually compare indexes and whether they match, whether the coordinate survives, and which attr keys the conflict-dropping policy would discard. We also want to see which variables xarray would force onto the result when one of several merge inputs takes priority, with their dims, dtype and whether they are indexed. Every answer must match what xarray's own merge machinery does, including reflexive operand order.\n\nCreate the file `xarray/core/coord_merge_report.py`, importable as `xarray.core.coord_merge_report`, with these functions:\n\n- `shared_index_equality(a, b, reflexive: bool = False) -> list[tuple[str, bool | None]]`\n  Behavior: For each coordinate on both a and b, report whether xarray's arithmetic merge would consider their indexes equal, using the package's own index-equality check and its fallback. Give None when the merge would not compare indexes for that coordinate. The flag is a plain bool.\n  Returns: list of (str coordinate name, bool or None) tuples, one per coordinate name present on both operands, in the order the arithmetic coordinate merge collects them\n\n- `priority_variable_layout(objects: Sequence, priority_arg: int | None = None) -> dict[str, tuple[tuple[str, ...], bool, str]]`\n  Behavior: Describe the variables xarray would treat as prioritized when merging objects with priority_arg, extracted and merged exactly as the merge machinery does it (including which variables the input contributes and which get default indexes). Report each variable's dims, whether it carries an index, and its dtype.\n  Returns: dict mapping str variable name -> (tuple of str dimension names, bool indexed, str(numpy dtype)); keys in the order xarray builds its priority mapping; empty dict when priority_arg is None\n\n- `coord_merge_report(a, b, reflexive: bool = False) -> list[tuple[str, bool | None, bool, list[str]]]`\n  Behavior: For each coordinate on either operand, combine the index-equality verdict (None if not on both or not compared), whether it survives xarray's arithmetic coordinate merge, and the attr keys the package's existing conflict-dropping preview reports for it. Use an empty list for coordinates that do not survive.\n  Returns: list of (str coordinate name, bool or None index equality, bool survives, list of str dropped attr keys sorted ascending) tuples, one per coordinate on either operand, in the order the arithmetic coordinate merge collects them; MergeError propagates",
+      "targets": [
+        {
+          "name": "xarray.core.coord_attrs_preview.dropped_attr_keys",
+          "kind": "self",
+          "callees": [
+            "xarray.core.coord_index_preview.coord_index_flags",
+            "xarray.structure.merge.collect_from_coordinates",
+            "xarray.structure.merge.merge_attrs"
+          ]
+        },
+        {
+          "name": "xarray.core.indexes.indexes_equal",
+          "kind": "repo",
+          "callees": [
+            "typing.cast"
+          ]
+        },
+        {
+          "name": "xarray.structure.merge._get_priority_vars_and_indexes",
+          "kind": "repo",
+          "callees": [
+            "xarray.structure.merge.collect_variables_and_indexes",
+            "xarray.structure.merge.merge_collected"
+          ]
+        },
+        {
+          "name": "xarray.structure.merge.collect_from_coordinates",
+          "kind": "repo",
+          "callees": [
+            "collections.defaultdict"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/core/coord_attrs_preview.py",
+          "start": 1,
+          "end": 60,
+          "why": "dropped_attr_keys returns one tuple per surviving coordinate. For indexed coordinates it combines attrs only from the indexed elements, so a non-surviving coordinate has no entry at all."
+        },
+        {
+          "path": "xarray/core/coord_index_preview.py",
+          "start": 1,
+          "end": 20,
+          "why": "coord_index_flags uses Coordinates._merge_raw with compat='minimal'. When indexes conflict this raises MergeError, which propagates through dropped_attr_keys."
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 1960,
+          "end": 2010,
+          "why": "indexes_equal calls Index.equals only when both indexes have the same type, caches results by id pair, and otherwise falls back to Variable.equals, which ignores attrs."
+        },
+        {
+          "path": "xarray/core/indexes.py",
+          "start": 620,
+          "end": 900,
+          "why": "PandasIndex.equals compares the wrapped pandas index and the dim but not attrs. create_default_index_implicit decides which variables get a default PandasIndex."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 200,
+          "end": 330,
+          "why": "merge_collected compares only the indexed elements. If just one element has an index it keeps that one without comparing, and it drops unindexed conflicts under compat='minimal'."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 330,
+          "end": 420,
+          "why": "collect_variables_and_indexes adds a DataArray's own coords (minus its name) first. An entry whose dims equal (name,) gets a default index, and a Dataset contributes all its variables."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 420,
+          "end": 520,
+          "why": "collect_from_coordinates groups (variable, index) pairs in operand order, which sets the name order. merge_coordinates_without_align filters indexes down to the merged coords."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 520,
+          "end": 580,
+          "why": "_get_priority_vars_and_indexes returns {} for None. Otherwise it collects only objects[priority_arg] and merges it with compat='equals' and override attrs."
+        },
+        {
+          "path": "xarray/structure/merge.py",
+          "start": 600,
+          "end": 680,
+          "why": "In merge_attrs, drop_conflicts drops a key permanently after its first non-equivalent value (checked with equivalent_attrs)."
+        },
+        {
+          "path": "xarray/core/coordinates.py",
+          "start": 480,
+          "end": 540,
+          "why": "Coordinates._merge_raw puts the other operand first for reflexive operations, which sets the collection and output order."
+        }
+      ],
+      "calls": [
+        {
+          "code": "shared_index_equality(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1]}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1]})) == [('x', True)]",
+          "expected": "True"
+        },
+        {
+          "code": "shared_index_equality(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1]}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 2]})) == [('x', False)]",
+          "expected": "True"
+        },
+        {
+          "code": "shared_index_equality(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1]}), xr.DataArray([3, 4], dims='x', coords=xr.Coordinates({'x': [5, 6]}, indexes={}))) == [('x', None)]",
+          "expected": "True"
+        },
+        {
+          "code": "shared_index_equality(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'lab': 1}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'lab': 2})) == [('x', True), ('lab', None)]",
+          "expected": "True"
+        },
+        {
+          "code": "priority_variable_layout([{'t': xr.DataArray([1, 2], dims='t', coords={'t': [0, 1]})}, {}], 0) == {'t': (('t',), True, 'int64')}",
+          "expected": "True"
+        },
+        {
+          "code": "priority_variable_layout([{}, {'v': xr.DataArray([1, 2], dims='t', coords={'t': [0, 1], 's': 5})}], 1) == {'t': (('t',), True, 'int64'), 's': ((), False, 'int64'), 'v': (('t',), False, 'int64')}",
+          "expected": "True"
+        },
+        {
+          "code": "priority_variable_layout([{'x': ('x', [1.5, 2.5]), 'y': ('x', [1, 2])}], 0) == {'x': (('x',), True, 'float64'), 'y': (('x',), False, 'int64')}",
+          "expected": "True"
+        },
+        {
+          "code": "priority_variable_layout([{'x': ('x', [1, 2])}], None) == {}",
+          "expected": "True"
+        },
+        {
+          "code": "coord_merge_report(xr.DataArray([1, 2], dims='x', coords={'x': ('x', [0, 1], {'units': 'm', 'long_name': 'X'})}), xr.DataArray([3, 4], dims='x', coords={'x': ('x', [0, 1], {'units': 'km'})})) == [('x', True, True, ['units'])]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_merge_report(xr.DataArray([1, 2], dims='x', coords={'x': ('x', [0, 1], {'units': 'm'})}), xr.DataArray([3, 4], dims='x', coords=xr.Coordinates({'x': ('x', [5, 6], {'units': 'km'})}, indexes={}))) == [('x', None, True, [])]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_merge_report(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'lab': 1}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'lab': 2})) == [('x', True, True, []), ('lab', None, False, [])]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_merge_report(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'p': 1}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'q': 2}), reflexive=True) == [('x', True, True, []), ('q', None, True, []), ('p', None, True, [])]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_merge_report(xr.DataArray([1, 2], dims='x', coords={'x': [0, 1], 'lab': ((), 1, {'note': 'a'})}), xr.DataArray([3, 4], dims='x', coords={'x': [0, 1], 'lab': ((), 1, {'note': 'b'})})) == [('x', True, True, []), ('lab', None, True, ['note'])]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.core.coord_attrs_preview.dropped_attr_keys",
+        "xarray.structure.merge.merge_attrs",
+        "xarray.structure.merge.merge_collected",
+        "xarray.core.indexes.indexes_equal",
+        "xarray.structure.merge._get_priority_vars_and_indexes"
+      ],
+      "reference": "import xarray as xr\nfrom xarray.core.coord_attrs_preview import dropped_attr_keys\nfrom xarray.core.indexes import indexes_equal\nfrom xarray.structure.merge import (\n    _get_priority_vars_and_indexes,\n    collect_from_coordinates,\n)\n\n\ndef shared_index_equality(a, b, reflexive=False):\n    coord_list = [b.coords, a.coords] if reflexive else [a.coords, b.coords]\n    grouped = collect_from_coordinates(coord_list)\n    cache = {}\n    result = []\n    for name, elements in grouped.items():\n        if len(elements) < 2:\n            continue\n        indexed = [(var, idx) for var, idx in elements if idx is not None]\n        if len(indexed) < 2:\n            result.append((str(name), None))\n            continue\n        (var0, idx0), (var1, idx1) = indexed[0], indexed[1]\n        equal = indexes_equal(idx0, idx1, var0, var1, cache)\n        result.append((str(name), bool(equal)))\n    return result\n\n\ndef priority_variable_layout(objects, priority_arg=None):\n    prioritized = _get_priority_vars_and_indexes(list(objects), priority_arg)\n    layout = {}\n    for name, (var, index) in prioritized.items():\n        dims = tuple(str(d) for d in var.dims)\n        indexed = index is not None\n        layout[str(name)] = (dims, indexed, str(var.dtype))\n    return layout\n\n\ndef coord_merge_report(a, b, reflexive=False):\n    coord_list = [b.coords, a.coords] if reflexive else [a.coords, b.coords]\n    grouped = collect_from_coordinates(coord_list)\n    equality = dict(shared_index_equality(a, b, reflexive=reflexive))\n    dropped = {\n        name: keys\n        for name, _indexed, keys in dropped_attr_keys(a, b, reflexive=reflexive)\n    }\n    report = []\n    for name in grouped:\n        key = str(name)\n        survives = key in dropped\n        report.append((key, equality.get(key), survives, list(dropped.get(key, []))))\n    return report\n"
+    }
+  ]
+}

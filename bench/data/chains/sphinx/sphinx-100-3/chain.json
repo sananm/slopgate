@@ -1,0 +1,840 @@
+{
+  "chain_id": "sphinx-100-3",
+  "repo": "sphinx",
+  "sha": "479428338eb86b6fe2984ef22eee1f73269f9cb4",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sphinx.ext.sectionlabels",
+      "path": "sphinx/ext/sectionlabels.py",
+      "goal": "Authors keep asking which `:ref:` targets the autosectionlabel extension will create for a reST file before they run a full build. Add a small utility module that parses reST source the same way Sphinx's environment does. It should report the section outline that autosectionlabel would consider, the label names it would register, and which label names would collide across a set of documents. The results must match the extension exactly, including its depth cut-off, name normalisation and document-prefix rules.",
+      "functions": [
+        {
+          "name": "label_outline",
+          "signature": "def label_outline(source: str, maxdepth: int = 0) -> list[tuple[int, str]]",
+          "returns": "list of (int depth, str title) tuples, one per kept section, in document order",
+          "behavior": "Parses the reST source into a doctree (title promotion and reporting set the way Sphinx's environment parses documents) and lists each section autosectionlabel would label under `maxdepth`. Gives each section's depth as the extension measures it and its display title as the extension stores it as the section name."
+        },
+        {
+          "name": "section_label_names",
+          "signature": "def section_label_names(source: str, docname: str, prefix_document: bool = False, maxdepth: int = 0) -> list[str]",
+          "returns": "list of str label names, one per kept section, in document order (duplicates retained)",
+          "behavior": "Parses the source as label_outline does. Returns exactly the label name autosectionlabel would register for each section it keeps, with `prefix_document` and `maxdepth` acting like the autosectionlabel_prefix_document and autosectionlabel_maxdepth settings, and `docname` as the current document name."
+        },
+        {
+          "name": "colliding_labels",
+          "signature": "def colliding_labels(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, list[str]]",
+          "returns": "dict mapping str label name -> list of str docnames (one entry per occurrence, repeats kept, in the iteration order of `sources`); keys in order of first occurrence; only labels produced more than once appear",
+          "behavior": "Treats `sources` as docname -> reST source. Finds every label name that autosectionlabel would register more than once (the situation in which it warns about a duplicate label), whether the repeats come from different documents or from the same one."
+        }
+      ],
+      "requirement": "Authors keep asking which `:ref:` targets the autosectionlabel extension will create for a reST file before they run a full build. Add a small utility module that parses reST source the same way Sphinx's environment does. It should report the section outline that autosectionlabel would consider, the label names it would register, and which label names would collide across a set of documents. The results must match the extension exactly, including its depth cut-off, name normalisation and document-prefix rules.\n\nCreate the file `sphinx/ext/sectionlabels.py`, importable as `sphinx.ext.sectionlabels`, with these functions:\n\n- `def label_outline(source: str, maxdepth: int = 0) -> list[tuple[int, str]]`\n  Behavior: Parses the reST source into a doctree (title promotion and reporting set the way Sphinx's environment parses documents) and lists each section autosectionlabel would label under `maxdepth`. Gives each section's depth as the extension measures it and its display title as the extension stores it as the section name.\n  Returns: list of (int depth, str title) tuples, one per kept section, in document order\n\n- `def section_label_names(source: str, docname: str, prefix_document: bool = False, maxdepth: int = 0) -> list[str]`\n  Behavior: Parses the source as label_outline does. Returns exactly the label name autosectionlabel would register for each section it keeps, with `prefix_document` and `maxdepth` acting like the autosectionlabel_prefix_document and autosectionlabel_maxdepth settings, and `docname` as the current document name.\n  Returns: list of str label names, one per kept section, in document order (duplicates retained)\n\n- `def colliding_labels(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, list[str]]`\n  Behavior: Treats `sources` as docname -> reST source. Finds every label name that autosectionlabel would register more than once (the situation in which it warns about a duplicate label), whether the repeats come from different documents or from the same one.\n  Returns: dict mapping str label name -> list of str docnames (one entry per occurrence, repeats kept, in the iteration order of `sources`); keys in order of first occurrence; only labels produced more than once appear",
+      "targets": [
+        {
+          "name": "sphinx.ext.autosectionlabel.get_node_depth",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.util.nodes.NodeMatcher.findall",
+          "kind": "repo",
+          "callees": [
+            "typing.cast"
+          ]
+        },
+        {
+          "name": "sphinx.util.nodes.clean_astext",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/ext/autosectionlabel.py",
+          "start": 1,
+          "end": 80,
+          "why": "get_node_depth counts parent hops up to the document, so top-level sections are depth 0. maxdepth=0 means no limit and the cut-off is `>=`. Label names come from title.rawsource, which keeps the reST markup, not from astext(), and are normalised with fully_normalize_name, with an optional 'docname:' prefix. Duplicates are found by checking membership in domain.labels."
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 1,
+          "end": 120,
+          "why": "NodeMatcher.findall yields matches in document (pre-order) order."
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 380,
+          "end": 420,
+          "why": "clean_astext deep-copies the node, blanks image alt text and removes raw nodes, so the display name drops markup characters while the label name keeps them."
+        },
+        {
+          "path": "sphinx/environment/__init__.py",
+          "start": 40,
+          "end": 80,
+          "why": "Sphinx's default_settings turn off doctitle_xform, so a lone top-level section stays a section instead of becoming the document title. Without this, single-section documents produce no labels."
+        }
+      ],
+      "calls": [
+        {
+          "code": "label_outline(\"Intro\\n=====\\n\\nUsage\\n-----\\n\\nDeep\\n~~~~\\n\\nAPI\\n===\\n\")  # -> [(0, 'Intro'), (1, 'Usage'), (2, 'Deep'), (0, 'API')]",
+          "expected": "[(0, 'Intro'), (1, 'Usage'), (2, 'Deep'), (0, 'API')]"
+        },
+        {
+          "code": "label_outline(\"Intro\\n=====\\n\\nUsage\\n-----\\n\\nDeep\\n~~~~\\n\\nAPI\\n===\\n\", maxdepth=2)  # -> [(0, 'Intro'), (1, 'Usage'), (0, 'API')]",
+          "expected": "[(0, 'Intro'), (1, 'Usage'), (0, 'API')]"
+        },
+        {
+          "code": "label_outline(\"*Fancy* Title\\n=============\\n\")  # -> [(0, 'Fancy Title')]",
+          "expected": "[(0, 'Fancy Title')]"
+        },
+        {
+          "code": "label_outline(\"No sections here.\\n\")  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "section_label_names(\"Intro\\n=====\\n\\nUsage\\n-----\\n\", \"guide\")  # -> ['intro', 'usage']",
+          "expected": "['intro', 'usage']"
+        },
+        {
+          "code": "section_label_names(\"Intro\\n=====\\n\\nUsage\\n-----\\n\", \"guide\", prefix_document=True)  # -> ['guide:intro', 'guide:usage']",
+          "expected": "['guide:intro', 'guide:usage']"
+        },
+        {
+          "code": "section_label_names(\"``foo()``  Usage\\n================\\n\", \"api/ref\", prefix_document=True)  # -> ['api/ref:``foo()`` usage']",
+          "expected": "['api/ref:``foo()`` usage']"
+        },
+        {
+          "code": "section_label_names(\"Intro\\n=====\\n\\nUsage\\n-----\\n\\nDeep\\n~~~~\\n\\nAPI\\n===\\n\", \"x\", maxdepth=1)  # -> ['intro', 'api']",
+          "expected": "['intro', 'api']"
+        },
+        {
+          "code": "section_label_names(\"*Fancy* Title\\n=============\\n\", \"d\")  # -> ['*fancy* title']",
+          "expected": "['*fancy* title']"
+        },
+        {
+          "code": "colliding_labels({'a': \"Intro\\n=====\\n\", 'b': \"Intro\\n=====\\n\\nSetup\\n-----\\n\"})  # -> {'intro': ['a', 'b']}",
+          "expected": "{'intro': ['a', 'b']}"
+        },
+        {
+          "code": "colliding_labels({'a': \"Intro\\n=====\\n\", 'b': \"Intro\\n=====\\n\\nSetup\\n-----\\n\"}, prefix_document=True)  # -> {}",
+          "expected": "{}"
+        },
+        {
+          "code": "colliding_labels({'a': \"Setup\\n=====\\n\\nSetup\\n-----\\n\"})  # -> {'setup': ['a', 'a']}",
+          "expected": "{'setup': ['a', 'a']}"
+        },
+        {
+          "code": "colliding_labels({'a': \"Intro\\n=====\\n\", 'b': \"INTRO\\n=====\\n\"})  # -> {'intro': ['a', 'b']}",
+          "expected": "{'intro': ['a', 'b']}"
+        },
+        {
+          "code": "colliding_labels({'a': \"Top\\n===\\n\\nSetup\\n-----\\n\", 'b': \"Other\\n=====\\n\\nSetup\\n-----\\n\"}, maxdepth=1)  # -> {}",
+          "expected": "{}"
+        }
+      ],
+      "evidence": [
+        "sphinx.ext.autosectionlabel.get_node_depth",
+        "sphinx.ext.autosectionlabel.register_sections_as_label",
+        "sphinx.util.nodes.clean_astext",
+        "sphinx.util.nodes.NodeMatcher.findall"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom docutils import nodes\nfrom docutils.core import publish_doctree\n\nfrom sphinx.ext.autosectionlabel import get_node_depth\nfrom sphinx.util.nodes import NodeMatcher, clean_astext\n\n\ndef label_outline(source: str, maxdepth: int = 0) -> list[tuple[int, str]]:\n    doctree = publish_doctree(\n        source,\n        settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n    )\n    outline: list[tuple[int, str]] = []\n    for section in NodeMatcher(nodes.section).findall(doctree):\n        depth = get_node_depth(section)\n        if maxdepth and depth >= maxdepth:\n            continue\n        title = section[0]\n        outline.append((depth, clean_astext(title)))\n    return outline\n\n\ndef section_label_names(\n    source: str, docname: str, prefix_document: bool = False, maxdepth: int = 0\n) -> list[str]:\n    doctree = publish_doctree(\n        source,\n        settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n    )\n    names: list[str] = []\n    for section in NodeMatcher(nodes.section).findall(doctree):\n        if maxdepth and get_node_depth(section) >= maxdepth:\n            continue\n        title = section[0]\n        ref_name = getattr(title, 'rawsource', title.astext())\n        if prefix_document:\n            names.append(nodes.fully_normalize_name(docname + ':' + ref_name))\n        else:\n            names.append(nodes.fully_normalize_name(ref_name))\n    return names\n\n\ndef colliding_labels(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> dict[str, list[str]]:\n    seen: dict[str, list[str]] = {}\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        for section in NodeMatcher(nodes.section).findall(doctree):\n            if maxdepth and get_node_depth(section) >= maxdepth:\n                continue\n            title = section[0]\n            ref_name = getattr(title, 'rawsource', title.astext())\n            if prefix_document:\n                name = nodes.fully_normalize_name(docname + ':' + ref_name)\n            else:\n                name = nodes.fully_normalize_name(ref_name)\n            seen.setdefault(name, []).append(docname)\n    return {name: docs for name, docs in seen.items() if len(docs) > 1}\n"
+    },
+    {
+      "index": 2,
+      "module": "sphinx.ext.sectionrefs",
+      "path": "sphinx/ext/sectionrefs.py",
+      "goal": "Writers want to check `:ref:` targets against autosectionlabel before running a full build. Add `sphinx/ext/sectionrefs.py` with three things: the label table the extension would leave in the standard domain for a set of documents, the `:ref:` targets that would not resolve to any section label, and every time one document's label silently replaces an earlier one. All results must match what autosectionlabel itself would register, including its depth cut-off, document-prefix rule and duplicate handling.",
+      "functions": [
+        {
+          "name": "registered_labels",
+          "signature": "def registered_labels(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, tuple[str, str, str]]",
+          "returns": "dict mapping str label name -> tuple (str docname, str label id, str section name); keys in the order the extension first registers them",
+          "behavior": "Treats `sources` as docname -> reST source, processed in iteration order and parsed the same way sphinx.ext.sectionlabels parses them. Returns exactly the standard-domain `labels` table that autosectionlabel would leave behind with the given prefix and maxdepth settings. Values are what the extension finally stores for each label."
+        },
+        {
+          "name": "missing_ref_targets",
+          "signature": "def missing_ref_targets(sources: dict[str, str], targets: list[str], prefix_document: bool = False, maxdepth: int = 0) -> list[str]",
+          "returns": "list of str, the original target strings that would not resolve, each listed once, in input order",
+          "behavior": "Each target is the content of a `:ref:` role and may use explicit-title syntax. Reports the targets that would not match any section label autosectionlabel registers for `sources`. Targets are matched the way the standard domain's ref role normalises them."
+        },
+        {
+          "name": "overridden_labels",
+          "signature": "def overridden_labels(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str]]",
+          "returns": "list of tuples (str label name, str previous docname, str new docname), one per replacement, in the order the replacements happen",
+          "behavior": "Simulates autosectionlabel registering `sources` in iteration order. Records every point where it replaces a label that is already registered (the case it warns about as a duplicate). This includes repeats inside a single document, where both docnames are that document's name."
+        }
+      ],
+      "requirement": "Writers want to check `:ref:` targets against autosectionlabel before running a full build. Add `sphinx/ext/sectionrefs.py` with three things: the label table the extension would leave in the standard domain for a set of documents, the `:ref:` targets that would not resolve to any section label, and every time one document's label silently replaces an earlier one. All results must match what autosectionlabel itself would register, including its depth cut-off, document-prefix rule and duplicate handling.\n\nCreate the file `sphinx/ext/sectionrefs.py`, importable as `sphinx.ext.sectionrefs`, with these functions:\n\n- `def registered_labels(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, tuple[str, str, str]]`\n  Behavior: Treats `sources` as docname -> reST source, processed in iteration order and parsed the same way sphinx.ext.sectionlabels parses them. Returns exactly the standard-domain `labels` table that autosectionlabel would leave behind with the given prefix and maxdepth settings. Values are what the extension finally stores for each label.\n  Returns: dict mapping str label name -> tuple (str docname, str label id, str section name); keys in the order the extension first registers them\n\n- `def missing_ref_targets(sources: dict[str, str], targets: list[str], prefix_document: bool = False, maxdepth: int = 0) -> list[str]`\n  Behavior: Each target is the content of a `:ref:` role and may use explicit-title syntax. Reports the targets that would not match any section label autosectionlabel registers for `sources`. Targets are matched the way the standard domain's ref role normalises them.\n  Returns: list of str, the original target strings that would not resolve, each listed once, in input order\n\n- `def overridden_labels(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str]]`\n  Behavior: Simulates autosectionlabel registering `sources` in iteration order. Records every point where it replaces a label that is already registered (the case it warns about as a duplicate). This includes repeats inside a single document, where both docnames are that document's name.\n  Returns: list of tuples (str label name, str previous docname, str new docname), one per replacement, in the order the replacements happen",
+      "targets": [
+        {
+          "name": "sphinx.ext.autosectionlabel.register_sections_as_label",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.fully_normalize_name",
+            "sphinx.ext.autosectionlabel.get_node_depth",
+            "sphinx.locale.__",
+            "sphinx.util.nodes.clean_astext",
+            "typing.cast"
+          ]
+        },
+        {
+          "name": "sphinx.ext.sectionlabels.section_label_names",
+          "kind": "self",
+          "callees": [
+            "docutils.core.publish_doctree",
+            "docutils.nodes.fully_normalize_name",
+            "sphinx.ext.autosectionlabel.get_node_depth",
+            "sphinx.util.nodes.NodeMatcher",
+            "sphinx.util.nodes.NodeMatcher.findall"
+          ]
+        },
+        {
+          "name": "sphinx.util.nodes.split_explicit_title",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/ext/autosectionlabel.py",
+          "start": 1,
+          "end": 90,
+          "why": "register_sections_as_label: reads app.config.autosectionlabel_*, env.current_document.docname and env.domains.standard_domain, stores (docname, node['ids'][0], clean_astext(title)) under a normalised rawsource name, calls doc2path only on duplicates, and the last writer wins; get_node_depth counts depth from the document, so top-level sections are depth 0"
+        },
+        {
+          "path": "sphinx/ext/sectionlabels.py",
+          "start": 1,
+          "end": 75,
+          "why": "section_label_names parses with doctitle_xform off and messages suppressed, then names sections from title.rawsource, so markup such as '*World*' stays in the label; doc prefix is 'docname:' before normalisation"
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 1,
+          "end": 120,
+          "why": "split_explicit_title returns (has_title, title, target) for the 'Title <target>' syntax that :ref: contents use"
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 280,
+          "end": 340,
+          "why": "clean_astext produces the stored section name: the plain-text title with images blanked and raw nodes removed, unlike the rawsource-based label key"
+        },
+        {
+          "path": "sphinx/domains/std/__init__.py",
+          "start": 600,
+          "end": 1000,
+          "why": "the ref role is XRefRole(lowercase=True), and _resolve_ref_xref looks up labels/anonlabels by the lowercased target, which is the normalisation unresolved targets must be checked against"
+        },
+        {
+          "path": "sphinx/roles.py",
+          "start": 1,
+          "end": 160,
+          "why": "XRefRole lowercases and splits explicit titles from targets before building pending_xref, which fixes how a :ref: target string becomes a label key"
+        }
+      ],
+      "calls": [
+        {
+          "code": "registered_labels({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n'}) == {'intro': ('a', 'intro', 'Intro'), 'usage': ('a', 'usage', 'Usage')}",
+          "expected": "True"
+        },
+        {
+          "code": "registered_labels({'b': 'Hello *World*\\n=============\\n\\nBody.\\n'}) == {'hello *world*': ('b', 'hello-world', 'Hello World')}",
+          "expected": "True"
+        },
+        {
+          "code": "registered_labels({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n'}, prefix_document=True, maxdepth=1) == {'a:intro': ('a', 'intro', 'Intro')}",
+          "expected": "True"
+        },
+        {
+          "code": "registered_labels({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n', 'c': 'Usage\\n=====\\n\\nOther.\\n'}) == {'intro': ('a', 'intro', 'Intro'), 'usage': ('c', 'usage', 'Usage')}",
+          "expected": "True"
+        },
+        {
+          "code": "registered_labels({}) == {}",
+          "expected": "True"
+        },
+        {
+          "code": "missing_ref_targets({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n'}, ['Intro', 'Read <Usage>', 'nope', 'nope']) == ['nope']",
+          "expected": "True"
+        },
+        {
+          "code": "missing_ref_targets({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n'}, ['intro', 'a:Intro', 'See <a:usage>'], prefix_document=True) == ['intro']",
+          "expected": "True"
+        },
+        {
+          "code": "missing_ref_targets({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n'}, ['usage', 'intro'], maxdepth=1) == ['usage']",
+          "expected": "True"
+        },
+        {
+          "code": "missing_ref_targets({'b': 'Hello *World*\\n=============\\n\\nBody.\\n'}, ['hello world', 'Hello *World*']) == ['hello world']",
+          "expected": "True"
+        },
+        {
+          "code": "overridden_labels({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n', 'c': 'Usage\\n=====\\n\\nOther.\\n'}) == [('usage', 'a', 'c')]",
+          "expected": "True"
+        },
+        {
+          "code": "overridden_labels({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n', 'c': 'Usage\\n=====\\n\\nOther.\\n'}, prefix_document=True) == []",
+          "expected": "True"
+        },
+        {
+          "code": "overridden_labels({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n', 'c': 'Usage\\n=====\\n\\nOther.\\n'}, maxdepth=1) == []",
+          "expected": "True"
+        },
+        {
+          "code": "overridden_labels({'d': 'Alpha\\n=====\\n\\nNotes\\n-----\\n\\nBeta\\n====\\n\\nNotes\\n-----\\n'}) == [('notes', 'd', 'd')]",
+          "expected": "True"
+        },
+        {
+          "code": "overridden_labels({'a': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n', 'c': 'Usage\\n=====\\n\\nOther.\\n', 'e': 'Intro\\n=====\\n\\nText.\\n\\nUsage\\n-----\\n\\nMore.\\n'}) == [('usage', 'a', 'c'), ('intro', 'a', 'e'), ('usage', 'c', 'e')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.ext.sectionlabels.section_label_names",
+        "sphinx.ext.autosectionlabel.get_node_depth",
+        "sphinx.ext.autosectionlabel.register_sections_as_label",
+        "sphinx.util.nodes.clean_astext",
+        "sphinx.util.nodes.NodeMatcher.findall",
+        "sphinx.transforms.i18n.PreserveTranslatableMessages.apply"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom types import SimpleNamespace\n\nfrom docutils import nodes\nfrom docutils.core import publish_doctree\n\nfrom sphinx.ext.autosectionlabel import register_sections_as_label\nfrom sphinx.ext.sectionlabels import section_label_names\nfrom sphinx.util.nodes import split_explicit_title\n\n\ndef registered_labels(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> dict[str, tuple[str, str, str]]:\n    domain = SimpleNamespace(labels={}, anonlabels={})\n    current = SimpleNamespace(docname='')\n    env = SimpleNamespace(\n        domains=SimpleNamespace(standard_domain=domain),\n        current_document=current,\n        doc2path=lambda docname: docname,\n    )\n    config = SimpleNamespace(\n        autosectionlabel_maxdepth=maxdepth,\n        autosectionlabel_prefix_document=prefix_document,\n    )\n    app = SimpleNamespace(env=env, config=config)\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        current.docname = docname\n        register_sections_as_label(app, doctree)\n    return {name: tuple(value) for name, value in domain.labels.items()}\n\n\ndef missing_ref_targets(\n    sources: dict[str, str],\n    targets: list[str],\n    prefix_document: bool = False,\n    maxdepth: int = 0,\n) -> list[str]:\n    known: set[str] = set()\n    for docname, text in sources.items():\n        known.update(section_label_names(text, docname, prefix_document, maxdepth))\n    missing: list[str] = []\n    for raw in targets:\n        _has_title, _title, target = split_explicit_title(raw)\n        key = nodes.fully_normalize_name(target)\n        if key in known or raw in missing:\n            continue\n        missing.append(raw)\n    return missing\n\n\ndef overridden_labels(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> list[tuple[str, str, str]]:\n    domain = SimpleNamespace(labels={}, anonlabels={})\n    current = SimpleNamespace(docname='')\n    env = SimpleNamespace(\n        domains=SimpleNamespace(standard_domain=domain),\n        current_document=current,\n        doc2path=lambda docname: docname,\n    )\n    config = SimpleNamespace(\n        autosectionlabel_maxdepth=maxdepth,\n        autosectionlabel_prefix_document=prefix_document,\n    )\n    app = SimpleNamespace(env=env, config=config)\n    events: list[tuple[str, str, str]] = []\n    for docname, text in sources.items():\n        before = {name: value[0] for name, value in domain.labels.items()}\n        seen_here: set[str] = set()\n        for name in section_label_names(text, docname, prefix_document, maxdepth):\n            if name in seen_here:\n                events.append((name, docname, docname))\n            elif name in before:\n                events.append((name, before[name], docname))\n            seen_here.add(name)\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        current.docname = docname\n        register_sections_as_label(app, doctree)\n    return events"
+    },
+    {
+      "index": 3,
+      "module": "sphinx.ext.footnote_sections",
+      "path": "sphinx/ext/footnote_sections.py",
+      "goal": "Writers converting long manuals to LaTeX need to know which autosectionlabel target each footnote belongs to, because the LaTeX builder tags footnotes with their document and authors cross-reference footnotes by section. Add `sphinx/ext/footnote_sections.py` that, for a set of reST documents, shows each footnote's home section label, counts how many footnote references each registered section label covers, and lists the labels each document still owns once autosectionlabel has finished registering. All results must match what autosectionlabel actually leaves in the standard domain, including its depth cut-off, prefix rule and the way a later duplicate replaces an earlier one.",
+      "functions": [
+        {
+          "name": "footnote_sections",
+          "signature": "def footnote_sections(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str | None]]",
+          "returns": "list of tuples (str docname as stamped on the footnote by the LaTeX builder's docname transform, str footnote label text, str label name or None); one per footnote definition, documents in `sources` order, footnotes in document order",
+          "behavior": "Parses each source as sphinx.ext.sectionrefs does, stamps footnotes with their docname the way the LaTeX builder does, and finds the nearest enclosing section autosectionlabel keeps. Gives the label that still points at that exact section in the final label table; None if no kept section encloses the footnote or its label now points somewhere else."
+        },
+        {
+          "name": "reference_tally",
+          "signature": "def reference_tally(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, int]",
+          "returns": "dict mapping str label name -> int count; keys exactly those of the final autosectionlabel label table, in that table's order, zero counts included",
+          "behavior": "For every label in the final autosectionlabel table, counts the footnote reference nodes (stamped with their docname the way the LaTeX builder does) that sit anywhere inside the section the label finally points to, including nested subsections. References outside any section count towards no label."
+        },
+        {
+          "name": "document_label_index",
+          "signature": "def document_label_index(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, list[tuple[str, str]]]",
+          "returns": "dict mapping str docname -> list of tuples (str label name, str section name as autosectionlabel stores it); keys in `sources` order, every docname present (possibly with []); pairs in document order of the sections",
+          "behavior": "For each document, lists the labels in the final autosectionlabel table that still point at one of its sections, together with the section name the extension stored. Pairs follow the order the sections appear in the document, not the table's key order. Sections whose label was replaced later are left out."
+        }
+      ],
+      "requirement": "Writers converting long manuals to LaTeX need to know which autosectionlabel target each footnote belongs to, because the LaTeX builder tags footnotes with their document and authors cross-reference footnotes by section. Add `sphinx/ext/footnote_sections.py` that, for a set of reST documents, shows each footnote's home section label, counts how many footnote references each registered section label covers, and lists the labels each document still owns once autosectionlabel has finished registering. All results must match what autosectionlabel actually leaves in the standard domain, including its depth cut-off, prefix rule and the way a later duplicate replaces an earlier one.\n\nCreate the file `sphinx/ext/footnote_sections.py`, importable as `sphinx.ext.footnote_sections`, with these functions:\n\n- `def footnote_sections(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str | None]]`\n  Behavior: Parses each source as sphinx.ext.sectionrefs does, stamps footnotes with their docname the way the LaTeX builder does, and finds the nearest enclosing section autosectionlabel keeps. Gives the label that still points at that exact section in the final label table; None if no kept section encloses the footnote or its label now points somewhere else.\n  Returns: list of tuples (str docname as stamped on the footnote by the LaTeX builder's docname transform, str footnote label text, str label name or None); one per footnote definition, documents in `sources` order, footnotes in document order\n\n- `def reference_tally(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, int]`\n  Behavior: For every label in the final autosectionlabel table, counts the footnote reference nodes (stamped with their docname the way the LaTeX builder does) that sit anywhere inside the section the label finally points to, including nested subsections. References outside any section count towards no label.\n  Returns: dict mapping str label name -> int count; keys exactly those of the final autosectionlabel label table, in that table's order, zero counts included\n\n- `def document_label_index(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> dict[str, list[tuple[str, str]]]`\n  Behavior: For each document, lists the labels in the final autosectionlabel table that still point at one of its sections, together with the section name the extension stored. Pairs follow the order the sections appear in the document, not the table's key order. Sections whose label was replaced later are left out.\n  Returns: dict mapping str docname -> list of tuples (str label name, str section name as autosectionlabel stores it); keys in `sources` order, every docname present (possibly with []); pairs in document order of the sections",
+      "targets": [
+        {
+          "name": "sphinx.builders.latex.transforms.FootnoteDocnameUpdater.apply",
+          "kind": "repo",
+          "callees": [
+            "sphinx.util.nodes.NodeMatcher",
+            "sphinx.util.nodes.NodeMatcher.findall"
+          ]
+        },
+        {
+          "name": "sphinx.ext.autosectionlabel.get_node_depth",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.ext.sectionrefs.registered_labels",
+          "kind": "self",
+          "callees": [
+            "docutils.core.publish_doctree",
+            "sphinx.ext.autosectionlabel.register_sections_as_label",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.util.nodes.NodeMatcher.findall",
+          "kind": "repo",
+          "callees": [
+            "typing.cast"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/ext/sectionrefs.py",
+          "start": 1,
+          "end": 40,
+          "why": "registered_labels: parse settings (doctitle_xform off, so top-level titles stay sections), stub env/config shape, and the last-write-wins label table whose key order is first insertion while values point at the latest (docname, labelid, sectname)"
+        },
+        {
+          "path": "sphinx/ext/autosectionlabel.py",
+          "start": 25,
+          "end": 80,
+          "why": "get_node_depth counts depth from 0 below the document; maxdepth 0 means unlimited and depth >= maxdepth is skipped; labelid is node['ids'][0]; name is fully_normalize_name of title.rawsource (with optional 'docname:' prefix) while the stored sectname is clean_astext(title)"
+        },
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 30,
+          "end": 60,
+          "why": "FootnoteDocnameUpdater: TARGET_NODES (footnote and footnote_reference) are stamped with node['docname'] taken from self.env.current_document.docname"
+        },
+        {
+          "path": "sphinx/transforms/__init__.py",
+          "start": 40,
+          "end": 90,
+          "why": "SphinxTransform.env is read from document.settings.env, so a stand-alone doctree needs settings.env with a current_document.docname before apply() works"
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 40,
+          "end": 110,
+          "why": "NodeMatcher matches on node classes and findall yields matches in docutils preorder (document order)"
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 600,
+          "end": 660,
+          "why": "clean_astext blanks image alt text and drops raw nodes, so stored section names lose inline markup characters whereas label names keep rawsource markup"
+        }
+      ],
+      "calls": [
+        {
+          "code": "footnote_sections({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] One.\\n\\nDetails\\n-------\\n\\nMore [2]_ and [1]_.\\n\\n.. [2] Two.\\n'})  # -> [('a', '1', 'intro'), ('a', '2', 'details')]",
+          "expected": "[('a', '1', 'intro'), ('a', '2', 'details')]"
+        },
+        {
+          "code": "footnote_sections({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] One.\\n\\nDetails\\n-------\\n\\nMore [2]_ and [1]_.\\n\\n.. [2] Two.\\n'}, maxdepth=1)  # -> [('a', '1', 'intro'), ('a', '2', 'intro')]",
+          "expected": "[('a', '1', 'intro'), ('a', '2', 'intro')]"
+        },
+        {
+          "code": "footnote_sections({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] One.\\n\\nDetails\\n-------\\n\\nMore [2]_ and [1]_.\\n\\n.. [2] Two.\\n'}, prefix_document=True)  # -> [('a', '1', 'a:intro'), ('a', '2', 'a:details')]",
+          "expected": "[('a', '1', 'a:intro'), ('a', '2', 'a:details')]"
+        },
+        {
+          "code": "footnote_sections({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] One.\\n\\nDetails\\n-------\\n\\nMore [2]_ and [1]_.\\n\\n.. [2] Two.\\n', 'b': 'Details\\n=======\\n\\nNote [3]_.\\n\\n.. [3] Three.\\n'})  # -> [('a', '1', 'intro'), ('a', '2', None), ('b', '3', 'details')]",
+          "expected": "[('a', '1', 'intro'), ('a', '2', None), ('b', '3', 'details')]"
+        },
+        {
+          "code": "footnote_sections({'c': 'Lead [9]_.\\n\\n.. [9] Nine.\\n\\nBody\\n====\\n\\nText.\\n'})  # -> [('c', '9', None)]",
+          "expected": "[('c', '9', None)]"
+        },
+        {
+          "code": "footnote_sections({'f': 'Same\\n====\\n\\nA [1]_.\\n\\n.. [1] a\\n\\nSame\\n====\\n\\nB [2]_.\\n\\n.. [2] b\\n'})  # -> [('f', '1', None), ('f', '2', 'same')]",
+          "expected": "[('f', '1', None), ('f', '2', 'same')]"
+        },
+        {
+          "code": "reference_tally({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] One.\\n\\nDetails\\n-------\\n\\nMore [2]_ and [1]_.\\n\\n.. [2] Two.\\n'})  # -> {'intro': 3, 'details': 2}",
+          "expected": "{'intro': 3, 'details': 2}"
+        },
+        {
+          "code": "reference_tally({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] One.\\n\\nDetails\\n-------\\n\\nMore [2]_ and [1]_.\\n\\n.. [2] Two.\\n', 'b': 'Details\\n=======\\n\\nNote [3]_.\\n\\n.. [3] Three.\\n'})  # -> {'intro': 3, 'details': 1}",
+          "expected": "{'intro': 3, 'details': 1}"
+        },
+        {
+          "code": "reference_tally({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] One.\\n\\nDetails\\n-------\\n\\nMore [2]_ and [1]_.\\n\\n.. [2] Two.\\n'}, maxdepth=1)  # -> {'intro': 3}",
+          "expected": "{'intro': 3}"
+        },
+        {
+          "code": "reference_tally({'c': 'Lead [9]_.\\n\\n.. [9] Nine.\\n\\nBody\\n====\\n\\nText.\\n'})  # -> {'body': 0}",
+          "expected": "{'body': 0}"
+        },
+        {
+          "code": "document_label_index({'d': 'Intro *fancy*\\n=============\\n\\nText.\\n'})  # -> {'d': [('intro *fancy*', 'Intro fancy')]}",
+          "expected": "{'d': [('intro *fancy*', 'Intro fancy')]}"
+        },
+        {
+          "code": "document_label_index({'b': 'Details\\n=======\\n\\nNote [3]_.\\n\\n.. [3] Three.\\n', 'e': 'Alpha\\n=====\\n\\nx\\n\\nDetails\\n=======\\n\\ny\\n'})  # -> {'b': [], 'e': [('alpha', 'Alpha'), ('details', 'Details')]}",
+          "expected": "{'b': [], 'e': [('alpha', 'Alpha'), ('details', 'Details')]}"
+        },
+        {
+          "code": "document_label_index({'f': 'Same\\n====\\n\\nA [1]_.\\n\\n.. [1] a\\n\\nSame\\n====\\n\\nB [2]_.\\n\\n.. [2] b\\n'}, prefix_document=True)  # -> {'f': [('f:same', 'Same')]}",
+          "expected": "{'f': [('f:same', 'Same')]}"
+        }
+      ],
+      "evidence": [
+        "sphinx.ext.sectionrefs.registered_labels",
+        "sphinx.ext.autosectionlabel.register_sections_as_label",
+        "sphinx.util.nodes.clean_astext",
+        "sphinx.util.nodes.NodeMatcher.findall",
+        "sphinx.builders.latex.transforms.FootnoteDocnameUpdater.apply"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom types import SimpleNamespace\n\nfrom docutils import nodes\nfrom docutils.core import publish_doctree\n\nfrom sphinx.builders.latex.transforms import FootnoteDocnameUpdater\nfrom sphinx.ext.autosectionlabel import get_node_depth\nfrom sphinx.ext.sectionrefs import registered_labels\nfrom sphinx.util.nodes import NodeMatcher\n\n\ndef footnote_sections(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> list[tuple[str, str, str | None]]:\n    labels = registered_labels(sources, prefix_document, maxdepth)\n    owner = {(doc, lid): name for name, (doc, lid, _sect) in labels.items()}\n    result: list[tuple[str, str, str | None]] = []\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        doctree.settings.env = SimpleNamespace(\n            current_document=SimpleNamespace(docname=docname)\n        )\n        FootnoteDocnameUpdater(doctree).apply()\n        for footnote in NodeMatcher(nodes.footnote).findall(doctree):\n            home = footnote.parent\n            while home is not None:\n                if isinstance(home, nodes.section) and not (\n                    maxdepth and get_node_depth(home) >= maxdepth\n                ):\n                    break\n                home = home.parent\n            label = None\n            if home is not None:\n                label = owner.get((footnote['docname'], home['ids'][0]))\n            result.append((footnote['docname'], footnote[0].astext(), label))\n    return result\n\n\ndef reference_tally(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> dict[str, int]:\n    labels = registered_labels(sources, prefix_document, maxdepth)\n    counts: dict[tuple[str, str], int] = {}\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        doctree.settings.env = SimpleNamespace(\n            current_document=SimpleNamespace(docname=docname)\n        )\n        FootnoteDocnameUpdater(doctree).apply()\n        for ref in NodeMatcher(nodes.footnote_reference).findall(doctree):\n            ancestor = ref.parent\n            while ancestor is not None:\n                if isinstance(ancestor, nodes.section):\n                    key = (ref['docname'], ancestor['ids'][0])\n                    counts[key] = counts.get(key, 0) + 1\n                ancestor = ancestor.parent\n    return {\n        name: counts.get((doc, lid), 0) for name, (doc, lid, _sect) in labels.items()\n    }\n\n\ndef document_label_index(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> dict[str, list[tuple[str, str]]]:\n    labels = registered_labels(sources, prefix_document, maxdepth)\n    owner = {(doc, lid): (name, sect) for name, (doc, lid, sect) in labels.items()}\n    index: dict[str, list[tuple[str, str]]] = {}\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        owned: list[tuple[str, str]] = []\n        for section in NodeMatcher(nodes.section).findall(doctree):\n            entry = owner.get((docname, section['ids'][0]))\n            if entry is not None:\n                owned.append(entry)\n        index[docname] = owned\n    return index\n"
+    },
+    {
+      "index": 4,
+      "module": "sphinx.ext.latex_footnotes",
+      "path": "sphinx/ext/latex_footnotes.py",
+      "goal": "Authors moving manuals to PDF keep getting surprised by where their footnotes end up in LaTeX output. Some become inline footnotes, some become marks, some become separate footnote texts, and some disappear without warning. Add `sphinx/ext/latex_footnotes.py`. For each reST document it should show what the LaTeX builder turns every footnote into and which autosectionlabel label owns that spot. It should list the footnotes the LaTeX output silently drops. For an assembled multi-document build, it should give the document each emitted footnote belongs to. Results must match the LaTeX builder's own footnote transforms and autosectionlabel's final label table exactly.",
+      "functions": [
+        {
+          "name": "footnote_layout",
+          "signature": "def footnote_layout(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str, str | None]]",
+          "returns": "list of tuples (str docname, str node class name: 'footnote' | 'footnotemark' | 'footnotetext', str footnote number text, str label name or None); documents in `sources` order, nodes in final doctree order",
+          "behavior": "Parses each document as sphinx.ext.sectionrefs does, then runs the LaTeX builder's footnote transform the way that builder prepares a doctree. Reports every footnote-like node in the result. The label is the one in autosectionlabel's final table that points at the innermost enclosing section, or None if there is none."
+        },
+        {
+          "name": "dropped_footnotes",
+          "signature": "def dropped_footnotes(sources: dict[str, str]) -> dict[str, list[str]]",
+          "returns": "dict mapping str docname -> list of str footnote number texts; keys in `sources` order, every docname present (possibly []), numbers in definition order",
+          "behavior": "For each document, prepared and transformed as in footnote_layout, lists the footnote definitions whose content does not appear in the LaTeX builder's transformed doctree, either as an inline footnote or as a footnote text."
+        },
+        {
+          "name": "assembled_footnote_owners",
+          "signature": "def assembled_footnote_owners(sources: dict[str, str], master: str) -> list[tuple[str, str, str]]",
+          "returns": "list of tuples (str owning docname, str node class name, str footnote number text) in combined doctree order",
+          "behavior": "Builds one combined doctree: the master's content first, then every other document in `sources` order, wrapped the way the LaTeX builder marks included files. Each document is parsed and stamped as a separate read, then the footnote transform runs on the combined tree. Owners are resolved the way the LaTeX URL transform finds a node's document."
+        }
+      ],
+      "requirement": "Authors moving manuals to PDF keep getting surprised by where their footnotes end up in LaTeX output. Some become inline footnotes, some become marks, some become separate footnote texts, and some disappear without warning. Add `sphinx/ext/latex_footnotes.py`. For each reST document it should show what the LaTeX builder turns every footnote into and which autosectionlabel label owns that spot. It should list the footnotes the LaTeX output silently drops. For an assembled multi-document build, it should give the document each emitted footnote belongs to. Results must match the LaTeX builder's own footnote transforms and autosectionlabel's final label table exactly.\n\nCreate the file `sphinx/ext/latex_footnotes.py`, importable as `sphinx.ext.latex_footnotes`, with these functions:\n\n- `def footnote_layout(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str, str | None]]`\n  Behavior: Parses each document as sphinx.ext.sectionrefs does, then runs the LaTeX builder's footnote transform the way that builder prepares a doctree. Reports every footnote-like node in the result. The label is the one in autosectionlabel's final table that points at the innermost enclosing section, or None if there is none.\n  Returns: list of tuples (str docname, str node class name: 'footnote' | 'footnotemark' | 'footnotetext', str footnote number text, str label name or None); documents in `sources` order, nodes in final doctree order\n\n- `def dropped_footnotes(sources: dict[str, str]) -> dict[str, list[str]]`\n  Behavior: For each document, prepared and transformed as in footnote_layout, lists the footnote definitions whose content does not appear in the LaTeX builder's transformed doctree, either as an inline footnote or as a footnote text.\n  Returns: dict mapping str docname -> list of str footnote number texts; keys in `sources` order, every docname present (possibly []), numbers in definition order\n\n- `def assembled_footnote_owners(sources: dict[str, str], master: str) -> list[tuple[str, str, str]]`\n  Behavior: Builds one combined doctree: the master's content first, then every other document in `sources` order, wrapped the way the LaTeX builder marks included files. Each document is parsed and stamped as a separate read, then the footnote transform runs on the combined tree. Owners are resolved the way the LaTeX URL transform finds a node's document.\n  Returns: list of tuples (str owning docname, str node class name, str footnote number text) in combined doctree order",
+      "targets": [
+        {
+          "name": "sphinx.builders.latex.transforms.FootnoteDocnameUpdater.apply",
+          "kind": "repo",
+          "callees": [
+            "sphinx.util.nodes.NodeMatcher",
+            "sphinx.util.nodes.NodeMatcher.findall"
+          ]
+        },
+        {
+          "name": "sphinx.builders.latex.transforms.LaTeXFootnoteTransform.run",
+          "kind": "repo",
+          "callees": [
+            "sphinx.builders.latex.transforms.LaTeXFootnoteVisitor"
+          ]
+        },
+        {
+          "name": "sphinx.builders.latex.transforms.ShowUrlsTransform.get_docname_for_node",
+          "kind": "repo",
+          "callees": [
+            "sphinx.locale.__"
+          ]
+        },
+        {
+          "name": "sphinx.ext.sectionrefs.registered_labels",
+          "kind": "self",
+          "callees": [
+            "docutils.core.publish_doctree",
+            "sphinx.ext.autosectionlabel.register_sections_as_label",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.util.nodes.NodeMatcher.findall",
+          "kind": "repo",
+          "callees": [
+            "typing.cast"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 30,
+          "end": 50,
+          "why": "FootnoteDocnameUpdater stamps a 'docname' attribute on footnote and footnote_reference nodes from env.current_document. The footnote transform needs that key, so stamping has to happen once per document, before any assembly."
+        },
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 120,
+          "end": 160,
+          "why": "ShowUrlsTransform.get_docname_for_node: a start_of_file ancestor's 'docname' wins over the document node. Nodes outside every start_of_file fall back to env.path2doc(document['source']), or '' if that returns nothing."
+        },
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 340,
+          "end": 530,
+          "why": "LaTeXFootnoteTransform.run first detaches every footnote. LaTeXFootnoteVisitor then inlines a footnote at its first unrestricted reference and turns later references into footnotemark, keyed on (docname, reference text), not refid. References in a section or table title, a caption, a term or another footnote become marks, and footnotetext copies of the content go after the restricting node. Footnotes the walk never reaches, including those cited only from other dropped footnotes, are discarded."
+        },
+        {
+          "path": "sphinx/builders/latex/nodes.py",
+          "start": 1,
+          "end": 60,
+          "why": "footnotemark and footnotetext are separate node classes, not subclasses of nodes.footnote. footnotetext copies the footnote's ids, and its first child is the number label."
+        },
+        {
+          "path": "sphinx/addnodes.py",
+          "start": 1,
+          "end": 120,
+          "why": "start_of_file is the wrapper the LaTeX builder puts around each included document. Its 'docname' attribute is what owner resolution reads."
+        },
+        {
+          "path": "sphinx/ext/sectionrefs.py",
+          "start": 1,
+          "end": 45,
+          "why": "registered_labels builds the final autosectionlabel table: label to (docname, section id, section name). Later duplicates replace earlier ones, and it fixes the parse settings (no title promotion)."
+        },
+        {
+          "path": "sphinx/ext/autosectionlabel.py",
+          "start": 30,
+          "end": 75,
+          "why": "Label names come from the title's rawsource, so footnote reference markup such as '[1]_' stays in the label. The depth cut-off is get_node_depth >= maxdepth, and prefix_document joins the docname with ':'."
+        },
+        {
+          "path": "sphinx/ext/footnote_sections.py",
+          "start": 1,
+          "end": 100,
+          "why": "Sets the house pattern for parsing sources with docnames stamped by the LaTeX builder, and matches sections to labels by (docname, section['ids'][0])."
+        },
+        {
+          "path": "sphinx/util/nodes.py",
+          "start": 30,
+          "end": 90,
+          "why": "NodeMatcher matches by isinstance against several classes, and its findall walks the tree in pre-order (document order)."
+        }
+      ],
+      "calls": [
+        {
+          "code": "footnote_layout({'a': 'Intro\\n=====\\n\\nSee [1]_ and [2]_ then [1]_.\\n\\n.. [1] first\\n.. [2] second\\n.. [3] unused\\n'})  # -> [('a', 'footnote', '1', 'intro'), ('a', 'footnote', '2', 'intro'), ('a', 'footnotemark', '1', 'intro')]",
+          "expected": "[('a', 'footnote', '1', 'intro'), ('a', 'footnote', '2', 'intro'), ('a', 'footnotemark', '1', 'intro')]"
+        },
+        {
+          "code": "footnote_layout({'b': 'Guide\\n=====\\n\\nSetup [1]_\\n----------\\n\\nRun it [1]_.\\n\\n.. [1] note\\n'})  # -> [('b', 'footnotemark', '1', 'setup [1]_'), ('b', 'footnotetext', '1', 'setup [1]_'), ('b', 'footnotemark', '1', 'setup [1]_')]",
+          "expected": "[('b', 'footnotemark', '1', 'setup [1]_'), ('b', 'footnotetext', '1', 'setup [1]_'), ('b', 'footnotemark', '1', 'setup [1]_')]"
+        },
+        {
+          "code": "footnote_layout({'b': 'Guide\\n=====\\n\\nSetup [1]_\\n----------\\n\\nRun it [1]_.\\n\\n.. [1] note\\n'}, True)  # -> [('b', 'footnotemark', '1', 'b:setup [1]_'), ('b', 'footnotetext', '1', 'b:setup [1]_'), ('b', 'footnotemark', '1', 'b:setup [1]_')]",
+          "expected": "[('b', 'footnotemark', '1', 'b:setup [1]_'), ('b', 'footnotetext', '1', 'b:setup [1]_'), ('b', 'footnotemark', '1', 'b:setup [1]_')]"
+        },
+        {
+          "code": "footnote_layout({'b': 'Guide\\n=====\\n\\nSetup [1]_\\n----------\\n\\nRun it [1]_.\\n\\n.. [1] note\\n'}, False, 1)  # -> [('b', 'footnotemark', '1', None), ('b', 'footnotetext', '1', None), ('b', 'footnotemark', '1', None)]",
+          "expected": "[('b', 'footnotemark', '1', None), ('b', 'footnotetext', '1', None), ('b', 'footnotemark', '1', None)]"
+        },
+        {
+          "code": "footnote_layout({'d': 'Text [1]_.\\n\\n.. [1] one cites [2]_\\n.. [2] two\\n'})  # -> [('d', 'footnote', '1', None), ('d', 'footnotemark', '2', None), ('d', 'footnotetext', '2', None)]",
+          "expected": "[('d', 'footnote', '1', None), ('d', 'footnotemark', '2', None), ('d', 'footnotetext', '2', None)]"
+        },
+        {
+          "code": "footnote_layout({'a': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] first\\n', 'x': 'Intro\\n=====\\n\\nSee [1]_.\\n\\n.. [1] first\\n'})  # -> [('a', 'footnote', '1', None), ('x', 'footnote', '1', 'intro')]",
+          "expected": "[('a', 'footnote', '1', None), ('x', 'footnote', '1', 'intro')]"
+        },
+        {
+          "code": "footnote_layout({})  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "dropped_footnotes({'a': 'Intro\\n=====\\n\\nSee [1]_ and [2]_ then [1]_.\\n\\n.. [1] first\\n.. [2] second\\n.. [3] unused\\n', 'd': 'Text [1]_.\\n\\n.. [1] one cites [2]_\\n.. [2] two\\n'})  # -> {'a': ['3'], 'd': []}",
+          "expected": "{'a': ['3'], 'd': []}"
+        },
+        {
+          "code": "dropped_footnotes({'c': 'Text [1]_.\\n\\n.. [1] one\\n.. [2] two cites [3]_\\n.. [3] three\\n'})  # -> {'c': ['2', '3']}",
+          "expected": "{'c': ['2', '3']}"
+        },
+        {
+          "code": "dropped_footnotes({'b': 'Guide\\n=====\\n\\nSetup [1]_\\n----------\\n\\nRun it [1]_.\\n\\n.. [1] note\\n', 'e': 'Empty.\\n'})  # -> {'b': [], 'e': []}",
+          "expected": "{'b': [], 'e': []}"
+        },
+        {
+          "code": "assembled_footnote_owners({'index': 'Home [1]_.\\n\\n.. [1] home note\\n', 'ch1': 'Ch [1]_ and [1]_.\\n\\n.. [1] chapter note\\n'}, 'index')  # -> [('index', 'footnote', '1'), ('ch1', 'footnote', '1'), ('ch1', 'footnotemark', '1')]",
+          "expected": "[('index', 'footnote', '1'), ('ch1', 'footnote', '1'), ('ch1', 'footnotemark', '1')]"
+        },
+        {
+          "code": "assembled_footnote_owners({'ch1': 'Ch [1]_ and [1]_.\\n\\n.. [1] chapter note\\n', 'index': 'Home [1]_.\\n\\n.. [1] home note\\n'}, 'index')  # -> [('index', 'footnote', '1'), ('ch1', 'footnote', '1'), ('ch1', 'footnotemark', '1')]",
+          "expected": "[('index', 'footnote', '1'), ('ch1', 'footnote', '1'), ('ch1', 'footnotemark', '1')]"
+        },
+        {
+          "code": "assembled_footnote_owners({'index': 'Home.\\n', 'b': 'Guide\\n=====\\n\\nSetup [1]_\\n----------\\n\\nRun it [1]_.\\n\\n.. [1] note\\n'}, 'index')  # -> [('b', 'footnotemark', '1'), ('b', 'footnotetext', '1'), ('b', 'footnotemark', '1')]",
+          "expected": "[('b', 'footnotemark', '1'), ('b', 'footnotetext', '1'), ('b', 'footnotemark', '1')]"
+        }
+      ],
+      "evidence": [
+        "sphinx.ext.footnote_sections.document_label_index",
+        "sphinx.util.nodes.NodeMatcher.findall",
+        "sphinx.builders.latex.transforms.FootnoteDocnameUpdater.apply",
+        "sphinx.builders.latex.transforms.ShowUrlsTransform.get_docname_for_node",
+        "sphinx.builders.latex.transforms.LaTeXFootnoteTransform.run"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom types import SimpleNamespace\n\nfrom docutils import nodes\nfrom docutils.core import publish_doctree\n\nfrom sphinx import addnodes\nfrom sphinx.builders.latex.nodes import footnotemark, footnotetext\nfrom sphinx.builders.latex.transforms import (\n    FootnoteDocnameUpdater,\n    LaTeXFootnoteTransform,\n    ShowUrlsTransform,\n)\nfrom sphinx.ext.sectionrefs import registered_labels\nfrom sphinx.util.nodes import NodeMatcher\n\n\ndef footnote_layout(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> list[tuple[str, str, str, str | None]]:\n    labels = registered_labels(sources, prefix_document, maxdepth)\n    owner = {(doc, lid): name for name, (doc, lid, _sect) in labels.items()}\n    layout: list[tuple[str, str, str, str | None]] = []\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        doctree.settings.env = SimpleNamespace(\n            current_document=SimpleNamespace(docname=docname)\n        )\n        FootnoteDocnameUpdater(doctree).apply()\n        LaTeXFootnoteTransform(doctree).run()\n        matcher = NodeMatcher(nodes.footnote, footnotemark, footnotetext)\n        for node in matcher.findall(doctree):\n            if isinstance(node, footnotemark):\n                number = node.astext()\n            else:\n                number = node[0].astext()\n            home = node.parent\n            while home is not None and not isinstance(home, nodes.section):\n                home = home.parent\n            label = None if home is None else owner.get((docname, home['ids'][0]))\n            layout.append((docname, type(node).__name__, number, label))\n    return layout\n\n\ndef dropped_footnotes(sources: dict[str, str]) -> dict[str, list[str]]:\n    dropped: dict[str, list[str]] = {}\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        doctree.settings.env = SimpleNamespace(\n            current_document=SimpleNamespace(docname=docname)\n        )\n        FootnoteDocnameUpdater(doctree).apply()\n        defined = [\n            (fn['ids'][0], fn[0].astext())\n            for fn in NodeMatcher(nodes.footnote).findall(doctree)\n        ]\n        LaTeXFootnoteTransform(doctree).run()\n        emitted: set[str] = set()\n        for node in NodeMatcher(nodes.footnote, footnotetext).findall(doctree):\n            emitted.update(node['ids'])\n        dropped[docname] = [num for fid, num in defined if fid not in emitted]\n    return dropped\n\n\ndef assembled_footnote_owners(\n    sources: dict[str, str], master: str\n) -> list[tuple[str, str, str]]:\n    combined = None\n    parts: list[tuple[str, nodes.document]] = []\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            source_path=docname,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        doctree.settings.env = SimpleNamespace(\n            current_document=SimpleNamespace(docname=docname)\n        )\n        FootnoteDocnameUpdater(doctree).apply()\n        if docname == master:\n            combined = doctree\n        else:\n            parts.append((docname, doctree))\n    for docname, doctree in parts:\n        wrapper = addnodes.start_of_file(docname=docname)\n        wrapper.extend(list(doctree.children))\n        combined.append(wrapper)\n    combined.settings.env = SimpleNamespace(\n        path2doc=lambda path: path if path in sources else None\n    )\n    LaTeXFootnoteTransform(combined).run()\n    resolver = ShowUrlsTransform(combined)\n    owners: list[tuple[str, str, str]] = []\n    matcher = NodeMatcher(nodes.footnote, footnotemark, footnotetext)\n    for node in matcher.findall(combined):\n        if isinstance(node, footnotemark):\n            number = node.astext()\n        else:\n            number = node[0].astext()\n        owners.append((resolver.get_docname_for_node(node), type(node).__name__, number))\n    return owners\n"
+    },
+    {
+      "index": 5,
+      "module": "sphinx.ext.url_footnotes",
+      "path": "sphinx/ext/url_footnotes.py",
+      "goal": "Authors who set latex_show_urls = 'footnote' can't predict the extra footnotes the LaTeX builder adds for their links, or how that changes the numbers of their own footnotes. Add `sphinx/ext/url_footnotes.py`. For a set of reST documents it should list the links that become URL footnotes and the URL text each footnote shows. It should give every footnote's final number once the builder renumbers. It should also report where each footnote ends up after the LaTeX footnote transform, along with the autosectionlabel label that owns that spot. Results must match the LaTeX builder's own URL-footnote expansion, renumbering and footnote transform exactly.",
+      "functions": [
+        {
+          "name": "expanded_urls",
+          "signature": "def expanded_urls(sources: dict[str, str]) -> list[tuple[str, str, str]]",
+          "returns": "list of tuples (str docname, str link text, str URL text shown in the generated footnote); documents in `sources` order, links in document order",
+          "behavior": "Parses each document the way sphinx.ext.sectionrefs does. Lists every reference that the LaTeX builder's show-urls transform would turn into a footnote in 'footnote' mode, using the builder's own rules for which links qualify. Gives the URL text exactly as the footnote the builder generates would display it."
+        },
+        {
+          "name": "footnote_numbering",
+          "signature": "def footnote_numbering(sources: dict[str, str]) -> dict[str, list[tuple[str, str]]]",
+          "returns": "dict mapping str docname -> list of tuples (str final footnote label text, str text of the footnote's first body element); keys in `sources` order, every docname present (possibly []), footnote definitions in document order, generated URL footnotes included at the position where the builder inserts them",
+          "behavior": "For each document, stamps footnotes the way the LaTeX builder does, then expands URL footnotes ('footnote' mode). Renumbers exactly as the builder's show-urls transform would, including when it skips renumbering entirely. Lists every footnote definition."
+        },
+        {
+          "name": "url_footnote_layout",
+          "signature": "def url_footnote_layout(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str, str | None]]",
+          "returns": "list of tuples (str docname, str node class name: 'footnote' | 'footnotemark' | 'footnotetext', str footnote number text, str label name or None); documents in `sources` order, nodes in final doctree order",
+          "behavior": "Prepares each document as footnote_numbering does, then runs the LaTeX footnote transform. Reports every footnote-like node in the same shape as sphinx.ext.latex_footnotes.footnote_layout. The label is the one autosectionlabel's final table gives the innermost enclosing section, or None."
+        }
+      ],
+      "requirement": "Authors who set latex_show_urls = 'footnote' can't predict the extra footnotes the LaTeX builder adds for their links, or how that changes the numbers of their own footnotes. Add `sphinx/ext/url_footnotes.py`. For a set of reST documents it should list the links that become URL footnotes and the URL text each footnote shows. It should give every footnote's final number once the builder renumbers. It should also report where each footnote ends up after the LaTeX footnote transform, along with the autosectionlabel label that owns that spot. Results must match the LaTeX builder's own URL-footnote expansion, renumbering and footnote transform exactly.\n\nCreate the file `sphinx/ext/url_footnotes.py`, importable as `sphinx.ext.url_footnotes`, with these functions:\n\n- `def expanded_urls(sources: dict[str, str]) -> list[tuple[str, str, str]]`\n  Behavior: Parses each document the way sphinx.ext.sectionrefs does. Lists every reference that the LaTeX builder's show-urls transform would turn into a footnote in 'footnote' mode, using the builder's own rules for which links qualify. Gives the URL text exactly as the footnote the builder generates would display it.\n  Returns: list of tuples (str docname, str link text, str URL text shown in the generated footnote); documents in `sources` order, links in document order\n\n- `def footnote_numbering(sources: dict[str, str]) -> dict[str, list[tuple[str, str]]]`\n  Behavior: For each document, stamps footnotes the way the LaTeX builder does, then expands URL footnotes ('footnote' mode). Renumbers exactly as the builder's show-urls transform would, including when it skips renumbering entirely. Lists every footnote definition.\n  Returns: dict mapping str docname -> list of tuples (str final footnote label text, str text of the footnote's first body element); keys in `sources` order, every docname present (possibly []), footnote definitions in document order, generated URL footnotes included at the position where the builder inserts them\n\n- `def url_footnote_layout(sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0) -> list[tuple[str, str, str, str | None]]`\n  Behavior: Prepares each document as footnote_numbering does, then runs the LaTeX footnote transform. Reports every footnote-like node in the same shape as sphinx.ext.latex_footnotes.footnote_layout. The label is the one autosectionlabel's final table gives the innermost enclosing section, or None.\n  Returns: list of tuples (str docname, str node class name: 'footnote' | 'footnotemark' | 'footnotetext', str footnote number text, str label name or None); documents in `sources` order, nodes in final doctree order",
+      "targets": [
+        {
+          "name": "sphinx.builders.latex.transforms.FootnoteDocnameUpdater.apply",
+          "kind": "repo",
+          "callees": [
+            "sphinx.util.nodes.NodeMatcher",
+            "sphinx.util.nodes.NodeMatcher.findall"
+          ]
+        },
+        {
+          "name": "sphinx.builders.latex.transforms.LaTeXFootnoteTransform.run",
+          "kind": "repo",
+          "callees": [
+            "sphinx.builders.latex.transforms.LaTeXFootnoteVisitor"
+          ]
+        },
+        {
+          "name": "sphinx.builders.latex.transforms.ShowUrlsTransform.create_footnote",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.Text",
+            "docutils.nodes.footnote",
+            "docutils.nodes.footnote_reference",
+            "docutils.nodes.label",
+            "docutils.nodes.paragraph",
+            "docutils.nodes.reference"
+          ]
+        },
+        {
+          "name": "sphinx.builders.latex.transforms.ShowUrlsTransform.renumber_footnotes",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.Text",
+            "docutils.nodes.label",
+            "sphinx.builders.latex.transforms.FootnoteCollector",
+            "typing.cast"
+          ]
+        },
+        {
+          "name": "sphinx.ext.sectionrefs.registered_labels",
+          "kind": "self",
+          "callees": [
+            "docutils.core.publish_doctree",
+            "sphinx.ext.autosectionlabel.register_sections_as_label",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "sphinx.util.nodes.NodeMatcher.findall",
+          "kind": "repo",
+          "callees": [
+            "typing.cast"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 25,
+          "end": 50,
+          "why": "Defines URI_SCHEMES (only the mailto/http/https/ftp schemes qualify). FootnoteDocnameUpdater stamps 'docname' on both footnote and footnote_reference nodes; renumbering and the LaTeX visitor depend on that stamp."
+        },
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 80,
+          "end": 135,
+          "why": "ShowUrlsTransform.run/expand_show_urls: temporarily sets id_prefix to 'show_urls'. Strips 'mailto:' before comparing. Skips links whose text equals the stripped URI. Inserts the footnote and its reference just after the link inside its parent. Renumbers only if something was expanded."
+        },
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 135,
+          "end": 200,
+          "why": "create_footnote: the footnote is auto=1 with a '#' label, and its paragraph shows the stripped URI. renumber_footnotes: numbers every auto footnote in document order, skipping numbers used by manual footnote names, and rewrites matching reference text."
+        },
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 200,
+          "end": 230,
+          "why": "FootnoteCollector: any truthy 'auto' (including '*' symbol footnotes) counts as auto-numbered. Only names of non-auto footnotes reserve numbers."
+        },
+        {
+          "path": "sphinx/builders/latex/transforms.py",
+          "start": 230,
+          "end": 540,
+          "why": "LaTeXFootnoteTransform/LaTeXFootnoteVisitor: removes every footnote first. Replaces references with inline footnotes. Inside section titles, terms, figures and table headers, references become footnotemark and the content becomes footnotetext inserted after the restricted node. Footnotes are keyed by (docname, reference text number)."
+        },
+        {
+          "path": "sphinx/ext/autosectionlabel.py",
+          "start": 25,
+          "end": 70,
+          "why": "register_sections_as_label builds the label from title.rawsource, so inline markup in a title stays in the label name. Also covers the maxdepth cut-off via get_node_depth, the docname prefix, and how a later duplicate overwrites an earlier one."
+        },
+        {
+          "path": "sphinx/ext/sectionrefs.py",
+          "start": 1,
+          "end": 40,
+          "why": "registered_labels returns the final standard-domain table as name -> (docname, section id, section name). Its (docname, id) pairs are the keys used to find the owning label."
+        },
+        {
+          "path": "sphinx/ext/latex_footnotes.py",
+          "start": 1,
+          "end": 60,
+          "why": "footnote_layout fixes the report shape: number text comes from the footnotemark's text but from the label child for the other kinds, and the owner is the innermost enclosing section."
+        }
+      ],
+      "calls": [
+        {
+          "code": "expanded_urls({'index': 'See `Sphinx <https://www.sphinx-doc.org/>`_ for details.\\n'}) == [('index', 'Sphinx', 'https://www.sphinx-doc.org/')]",
+          "expected": "True"
+        },
+        {
+          "code": "expanded_urls({'a': 'Visit https://example.org/ or mail me@example.com now.\\n'}) == []",
+          "expected": "True"
+        },
+        {
+          "code": "expanded_urls({'b': 'Ask `the team <mailto:team@example.com>`_ or see `docs <guide.html>`_ and `FTP <ftp://ftp.example.org/pub>`_.\\n'}) == [('b', 'the team', 'team@example.com'), ('b', 'FTP', 'ftp://ftp.example.org/pub')]",
+          "expected": "True"
+        },
+        {
+          "code": "expanded_urls({'x': 'https://a.org/\\n', 'c': '`team@example.com <mailto:team@example.com>`_ and `Team <mailto:team@example.com>`_\\n'}) == [('c', 'Team', 'team@example.com')]",
+          "expected": "True"
+        },
+        {
+          "code": "footnote_numbering({'index': 'Read `docs <https://a.example/>`_ [1]_ and [#]_.\\n\\n.. [1] Manual.\\n\\n.. [#] Auto.\\n'}) == {'index': [('2', 'https://a.example/'), ('1', 'Manual.'), ('3', 'Auto.')]}",
+          "expected": "True"
+        },
+        {
+          "code": "footnote_numbering({'plain': 'Note [*]_ and https://x.org/\\n\\n.. [*] Starred.\\n'}) == {'plain': [('*', 'Starred.')]}",
+          "expected": "True"
+        },
+        {
+          "code": "footnote_numbering({'sym': 'Note [*]_ and `X <https://x.org/>`_.\\n\\n.. [*] Starred.\\n'}) == {'sym': [('1', 'https://x.org/'), ('2', 'Starred.')]}",
+          "expected": "True"
+        },
+        {
+          "code": "footnote_numbering({'a': 'Nothing here.\\n', 'b': '`L <http://l.org>`_ [#]_\\n\\n.. [#] One.\\n'}) == {'a': [], 'b': [('1', 'http://l.org'), ('2', 'One.')]}",
+          "expected": "True"
+        },
+        {
+          "code": "url_footnote_layout({'guide': 'Intro\\n=====\\n\\nSee `Sphinx <https://sphinx-doc.org/>`_.\\n\\nLinks `here <https://b.example/>`_\\n----------------------------------------\\n\\nText.\\n'}) == [('guide', 'footnote', '1', 'intro'), ('guide', 'footnotemark', '2', 'links `here <https://b.example/>`_'), ('guide', 'footnotetext', '2', 'links `here <https://b.example/>`_')]",
+          "expected": "True"
+        },
+        {
+          "code": "url_footnote_layout({'guide': 'Intro\\n=====\\n\\nSee `Sphinx <https://sphinx-doc.org/>`_.\\n\\nLinks `here <https://b.example/>`_\\n----------------------------------------\\n\\nText.\\n'}, prefix_document=True, maxdepth=1) == [('guide', 'footnote', '1', 'guide:intro'), ('guide', 'footnotemark', '2', None), ('guide', 'footnotetext', '2', None)]",
+          "expected": "True"
+        },
+        {
+          "code": "url_footnote_layout({'a': 'Top `T <https://t.org/>`_ [#]_.\\n\\n.. [#] Aside.\\n'}) == [('a', 'footnote', '1', None), ('a', 'footnote', '2', None)]",
+          "expected": "True"
+        },
+        {
+          "code": "url_footnote_layout({'a': 'Setup\\n=====\\n\\n`A <https://a.org/>`_\\n', 'b': 'Setup\\n=====\\n\\n`B <https://b.org/>`_\\n'}) == [('a', 'footnote', '1', None), ('b', 'footnote', '1', 'setup')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.ext.latex_footnotes.footnote_layout",
+        "sphinx.builders.latex.transforms.LaTeXFootnoteTransform.run",
+        "sphinx.builders.latex.transforms.FootnoteDocnameUpdater.apply",
+        "sphinx.builders.latex.transforms.ShowUrlsTransform.create_footnote"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom types import SimpleNamespace\n\nfrom docutils import nodes\nfrom docutils.core import publish_doctree\n\nfrom sphinx.builders.latex.nodes import footnotemark, footnotetext\nfrom sphinx.builders.latex.transforms import (\n    URI_SCHEMES,\n    FootnoteDocnameUpdater,\n    LaTeXFootnoteTransform,\n    ShowUrlsTransform,\n)\nfrom sphinx.ext.sectionrefs import registered_labels\nfrom sphinx.util.nodes import NodeMatcher\n\n\ndef expanded_urls(sources: dict[str, str]) -> list[tuple[str, str, str]]:\n    result: list[tuple[str, str, str]] = []\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        maker = ShowUrlsTransform(doctree)\n        for node in list(doctree.findall(nodes.reference)):\n            uri = node.get('refuri', '')\n            if not uri.startswith(URI_SCHEMES):\n                continue\n            uri = uri.removeprefix('mailto:')\n            if node.astext() == uri:\n                continue\n            footnote, _ref = maker.create_footnote(uri, docname)\n            result.append((footnote['docname'], node.astext(), footnote[1].astext()))\n    return result\n\n\ndef footnote_numbering(sources: dict[str, str]) -> dict[str, list[tuple[str, str]]]:\n    numbering: dict[str, list[tuple[str, str]]] = {}\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        doctree.settings.env = SimpleNamespace(\n            current_document=SimpleNamespace(docname=docname)\n        )\n        FootnoteDocnameUpdater(doctree).apply()\n        maker = ShowUrlsTransform(doctree)\n        settings = doctree.settings\n        id_prefix = settings.id_prefix\n        settings.id_prefix = 'show_urls'\n        expanded = False\n        try:\n            for node in list(doctree.findall(nodes.reference)):\n                uri = node.get('refuri', '')\n                if not uri.startswith(URI_SCHEMES):\n                    continue\n                uri = uri.removeprefix('mailto:')\n                if node.astext() == uri:\n                    continue\n                index = node.parent.index(node)\n                footnote, ref = maker.create_footnote(uri, docname)\n                node.parent.insert(index + 1, footnote)\n                node.parent.insert(index + 2, ref)\n                expanded = True\n            if expanded:\n                maker.renumber_footnotes()\n        finally:\n            settings.id_prefix = id_prefix\n        numbering[docname] = [\n            (fn[0].astext(), fn[1].astext())\n            for fn in NodeMatcher(nodes.footnote).findall(doctree)\n        ]\n    return numbering\n\n\ndef url_footnote_layout(\n    sources: dict[str, str], prefix_document: bool = False, maxdepth: int = 0\n) -> list[tuple[str, str, str, str | None]]:\n    labels = registered_labels(sources, prefix_document, maxdepth)\n    owner = {(doc, lid): name for name, (doc, lid, _sect) in labels.items()}\n    layout: list[tuple[str, str, str, str | None]] = []\n    for docname, text in sources.items():\n        doctree = publish_doctree(\n            text,\n            settings_overrides={'doctitle_xform': False, 'report_level': 5, 'halt_level': 5},\n        )\n        doctree.settings.env = SimpleNamespace(\n            current_document=SimpleNamespace(docname=docname)\n        )\n        FootnoteDocnameUpdater(doctree).apply()\n        maker = ShowUrlsTransform(doctree)\n        settings = doctree.settings\n        id_prefix = settings.id_prefix\n        settings.id_prefix = 'show_urls'\n        expanded = False\n        try:\n            for node in list(doctree.findall(nodes.reference)):\n                uri = node.get('refuri', '')\n                if not uri.startswith(URI_SCHEMES):\n                    continue\n                uri = uri.removeprefix('mailto:')\n                if node.astext() == uri:\n                    continue\n                index = node.parent.index(node)\n                footnote, ref = maker.create_footnote(uri, docname)\n                node.parent.insert(index + 1, footnote)\n                node.parent.insert(index + 2, ref)\n                expanded = True\n            if expanded:\n                maker.renumber_footnotes()\n        finally:\n            settings.id_prefix = id_prefix\n        LaTeXFootnoteTransform(doctree).run()\n        matcher = NodeMatcher(nodes.footnote, footnotemark, footnotetext)\n        for node in matcher.findall(doctree):\n            if isinstance(node, footnotemark):\n                number = node.astext()\n            else:\n                number = node[0].astext()\n            home = node.parent\n            while home is not None and not isinstance(home, nodes.section):\n                home = home.parent\n            label = None if home is None else owner.get((docname, home['ids'][0]))\n            layout.append((docname, type(node).__name__, number, label))\n    return layout\n"
+    }
+  ]
+}

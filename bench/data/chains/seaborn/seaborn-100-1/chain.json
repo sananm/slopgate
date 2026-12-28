@@ -1,0 +1,797 @@
+{
+  "chain_id": "seaborn-100-1",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn._core.interval_levels",
+      "path": "seaborn/_core/interval_levels.py",
+      "goal": "For legends and audits, we need to know exactly which numeric value an interval property (pointsize, alpha, stroke, ...) gives to each level or datum, without building a whole Plot. Given raw data, a property name and an optional scale argument, report the per-level assignment, the per-row mapped column, and which levels get the largest and smallest values. The results must match what Plot itself would draw, including its scale inference, level ordering, value spacing and transforms.",
+      "functions": [
+        {
+          "name": "level_values",
+          "signature": "def level_values(data: list, prop: str, values=None) -> list",
+          "returns": "list of (level, float) tuples; level is a native Python scalar, float rounded to 4 decimals; nominal levels in the order the package's categorical scales use, boolean levels in the order the property builds its value list, continuous levels as sorted distinct non-null data; [] when there is no non-null data",
+          "behavior": "Infers the scale for pd.Series(data) the way the named property in seaborn's property registry does, using `values` as the scale argument. It then reports the value the property gives each level. Continuous levels are min-max normalized before mapping. A single distinct value normalizes to 0."
+        },
+        {
+          "name": "mapped_column",
+          "signature": "def mapped_column(data: list, prop: str, values=None) -> list",
+          "returns": "list of float (rounded to 4 decimals) or None, one per input element in input order",
+          "behavior": "Maps every element of pd.Series(data) to its property value using the scale inferred as in level_values and the property's own mapping function. Continuous data is min-max normalized first, and a constant column normalizes to 0. Nulls become None."
+        },
+        {
+          "name": "extreme_levels",
+          "signature": "def extreme_levels(data: list, prop: str, values=None) -> tuple",
+          "returns": "2-tuple (level_with_largest_value, level_with_smallest_value) of native Python scalars; (None, None) when there are no levels",
+          "behavior": "Finds the levels that receive the largest and smallest property values under the same scale inference and level ordering as level_values. Ties go to the earliest level in that ordering."
+        }
+      ],
+      "requirement": "For legends and audits, we need to know exactly which numeric value an interval property (pointsize, alpha, stroke, ...) gives to each level or datum, without building a whole Plot. Given raw data, a property name and an optional scale argument, report the per-level assignment, the per-row mapped column, and which levels get the largest and smallest values. The results must match what Plot itself would draw, including its scale inference, level ordering, value spacing and transforms.\n\nCreate the file `seaborn/_core/interval_levels.py`, importable as `seaborn._core.interval_levels`, with these functions:\n\n- `def level_values(data: list, prop: str, values=None) -> list`\n  Behavior: Infers the scale for pd.Series(data) the way the named property in seaborn's property registry does, using `values` as the scale argument. It then reports the value the property gives each level. Continuous levels are min-max normalized before mapping. A single distinct value normalizes to 0.\n  Returns: list of (level, float) tuples; level is a native Python scalar, float rounded to 4 decimals; nominal levels in the order the package's categorical scales use, boolean levels in the order the property builds its value list, continuous levels as sorted distinct non-null data; [] when there is no non-null data\n\n- `def mapped_column(data: list, prop: str, values=None) -> list`\n  Behavior: Maps every element of pd.Series(data) to its property value using the scale inferred as in level_values and the property's own mapping function. Continuous data is min-max normalized first, and a constant column normalizes to 0. Nulls become None.\n  Returns: list of float (rounded to 4 decimals) or None, one per input element in input order\n\n- `def extreme_levels(data: list, prop: str, values=None) -> tuple`\n  Behavior: Finds the levels that receive the largest and smallest property values under the same scale inference and level ordering as level_values. Ties go to the earliest level in that ordering.\n  Returns: 2-tuple (level_with_largest_value, level_with_smallest_value) of native Python scalars; (None, None) when there are no levels",
+      "targets": [
+        {
+          "name": "seaborn._core.rules.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series",
+            "seaborn._core.rules.variable_type"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 160,
+          "end": 290,
+          "why": "IntervalProperty: the nominal and boolean value list is built with linspace(vmax, vmin) (so the first level gets the largest value) inside the _forward/_inverse transform. Short lists are cycled, dicts are checked against levels, and a tuple sets the range. The boolean mapping is built from the level order [True, False]. Continuous get_mapping maps normalized 0 to vmin (increasing)."
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 290,
+          "end": 360,
+          "why": "PointSize squares its range in _forward and takes sqrt in _inverse, so evenly spaced values are spaced in area. Alpha's default range is (.3, .95) and Stroke's is (.25, 2.5). The PROPERTIES registry maps names to instances."
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 38,
+          "end": 160,
+          "why": "variable_type with strict_boolean=True treats only bool/boolean dtypes as boolean (0/1 ints stay numeric, so they get a Continuous scale), treats all-null data as numeric, and treats object strings as categorical."
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 160,
+          "end": 200,
+          "why": "categorical_order drops nulls, keeps the order of first appearance for non-numeric data, sorts numeric levels, and uses the categories order for category dtype."
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 1,
+          "end": 120,
+          "why": "Nominal, Boolean and Continuous take the scale argument as `values`, and Nominal exposes `order`. These are the attributes _get_values and get_mapping read."
+        }
+      ],
+      "calls": [
+        {
+          "code": "level_values(['b', 'a', 'b', 'c'], 'pointsize')  # [('b', 8.0), ('a', 5.831), ('c', 2.0)]",
+          "expected": "[('b', 8.0), ('a', 5.831), ('c', 2.0)]"
+        },
+        {
+          "code": "level_values(['x', 'y'], 'alpha')  # [('x', 0.95), ('y', 0.3)]",
+          "expected": "[('x', 0.95), ('y', 0.3)]"
+        },
+        {
+          "code": "level_values([3, 1, 2, 1], 'stroke', [10, 20])  # [(1, 10.0), (2, 20.0), (3, 10.0)]",
+          "expected": "[(1, 10.0), (2, 20.0), (3, 10.0)]"
+        },
+        {
+          "code": "level_values([True, False, True], 'alpha')  # [(True, 0.95), (False, 0.3)]",
+          "expected": "[(True, 0.95), (False, 0.3)]"
+        },
+        {
+          "code": "level_values([1.0, 3.0, 2.0], 'pointsize')  # [(1.0, 2.0), (2.0, 5.831), (3.0, 8.0)]",
+          "expected": "[(1.0, 2.0), (2.0, 5.831), (3.0, 8.0)]"
+        },
+        {
+          "code": "level_values(['a', 'b'], 'alpha', (0.1, 0.5))  # [('a', 0.5), ('b', 0.1)]",
+          "expected": "[('a', 0.5), ('b', 0.1)]"
+        },
+        {
+          "code": "level_values(['lo', 'hi'], 'pointsize', {'lo': 3, 'hi': 9})  # [('lo', 3.0), ('hi', 9.0)]",
+          "expected": "[('lo', 3.0), ('hi', 9.0)]"
+        },
+        {
+          "code": "level_values([], 'alpha')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "mapped_column(['b', None, 'a', 'b'], 'alpha')  # [0.95, None, 0.3, 0.95]",
+          "expected": "[0.95, None, 0.3, 0.95]"
+        },
+        {
+          "code": "mapped_column([2, 4, 3], 'stroke')  # [0.25, 2.5, 1.375]",
+          "expected": "[0.25, 2.5, 1.375]"
+        },
+        {
+          "code": "mapped_column([False, True], 'pointsize')  # [2.0, 8.0]",
+          "expected": "[2.0, 8.0]"
+        },
+        {
+          "code": "extreme_levels(['b', 'a', 'c'], 'pointsize')  # ('b', 'c')",
+          "expected": "('b', 'c')"
+        },
+        {
+          "code": "extreme_levels([5, 7, 6], 'alpha', [0.2, 0.9, 0.5])  # (6, 5)",
+          "expected": "(6, 5)"
+        },
+        {
+          "code": "extreme_levels([1.5, 0.5, 1.0], 'alpha')  # (1.5, 0.5)",
+          "expected": "(1.5, 0.5)"
+        }
+      ],
+      "evidence": [
+        "seaborn._core.properties.IntervalProperty.infer_scale",
+        "seaborn._core.rules.variable_type",
+        "seaborn._core.rules.categorical_order",
+        "seaborn._core.properties.IntervalProperty._get_nominal_mapping",
+        "seaborn._core.properties.IntervalProperty._get_values"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nfrom seaborn._core.properties import PROPERTIES\nfrom seaborn._core.rules import categorical_order\nfrom seaborn._core.scales import Boolean, Nominal\n\n\ndef level_values(data, prop, values=None):\n    vector = pd.Series(data)\n    p = PROPERTIES[prop]\n    scale = p.infer_scale(values, vector)\n    if isinstance(scale, Boolean):\n        levels = [True, False]\n        out = p._get_values(scale, levels)\n    elif isinstance(scale, Nominal):\n        levels = categorical_order(vector, scale.order)\n        out = p._get_values(scale, levels)\n    else:\n        levels = sorted(vector.dropna().unique())\n        if not levels:\n            return []\n        lo, hi = levels[0], levels[-1]\n        span = hi - lo\n        norm = [(x - lo) / span if span else 0.0 for x in levels]\n        out = p.get_mapping(scale, vector)(np.asarray(norm, float))\n    result = []\n    for level, val in zip(levels, out):\n        level = level.item() if hasattr(level, \"item\") else level\n        result.append((level, round(float(val), 4)))\n    return result\n\n\ndef mapped_column(data, prop, values=None):\n    vector = pd.Series(data)\n    p = PROPERTIES[prop]\n    scale = p.infer_scale(values, vector)\n    mapping = p.get_mapping(scale, vector)\n    if isinstance(scale, Boolean):\n        x = [float(v) if pd.notna(v) else np.nan for v in vector]\n    elif isinstance(scale, Nominal):\n        levels = categorical_order(vector, scale.order)\n        x = [levels.index(v) if pd.notna(v) and v in levels else np.nan for v in vector]\n    else:\n        num = vector.astype(float)\n        lo, hi = num.min(), num.max()\n        x = (num - lo) / (hi - lo) if hi > lo else num * 0.0\n    out = mapping(np.asarray(x, float))\n    return [None if np.isnan(v) else round(float(v), 4) for v in out]\n\n\ndef extreme_levels(data, prop, values=None):\n    vector = pd.Series(data)\n    p = PROPERTIES[prop]\n    scale = p.infer_scale(values, vector)\n    if isinstance(scale, Boolean):\n        levels = [True, False]\n        vals = list(p._get_values(scale, levels))\n    elif isinstance(scale, Nominal):\n        levels = categorical_order(vector, scale.order)\n        vals = list(p._get_values(scale, levels))\n    else:\n        levels = sorted(vector.dropna().unique())\n        vals = list(p.get_mapping(scale, vector)(np.linspace(0, 1, len(levels)))) if len(levels) > 1 else [0.0] * len(levels)\n    if not levels:\n        return (None, None)\n    hi = levels[vals.index(max(vals))]\n    lo = levels[vals.index(min(vals))]\n    native = lambda v: v.item() if hasattr(v, \"item\") else v\n    return (native(hi), native(lo))\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn._core.group_levels",
+      "path": "seaborn/_core/group_levels.py",
+      "goal": "Legend tooling for faceted or multi-semantic plots needs to know which interval-property values each combination of grouping levels will get, without building a Plot. Given a table and a column-to-property mapping, list every group combination in the order seaborn's grouping machinery iterates them, along with each property's value for that combination. We also need to resolve integer level codes to values the way the nominal mapping does, and to measure how far apart the values the property assigns to successive nominal levels are.",
+      "functions": [
+        {
+          "name": "group_value_grid",
+          "signature": "def group_value_grid(data: dict, mappings: dict) -> list",
+          "returns": "list of (combo, values) 2-tuples. combo is a tuple of native Python scalars (a 1-tuple when only one variable is grouped). values is a tuple of floats rounded to 4 decimals, one per grouped variable in combo order. Rows come in the order the package's GroupBy enumerates groups. [] when no mapped column is present.",
+          "behavior": "Builds a DataFrame from data and groups it by the mapped columns, skipping absent columns and null levels the way the package's GroupBy does. Each combination gets the value each column's property assigns that level, matching the existing per-level value report (including its scale inference)."
+        },
+        {
+          "name": "code_values",
+          "signature": "def code_values(data: list, prop: str, codes: list, values=None) -> list",
+          "returns": "list of float rounded to 4 decimals, or None, one per entry of codes in input order",
+          "behavior": "Always treats pd.Series(data) as nominal with scale argument values. Each integer code (an index into the property's own level ordering for that data) is resolved through the property's nominal mapping function. A None code gives None."
+        },
+        {
+          "name": "level_spacing",
+          "signature": "def level_spacing(n: int, prop: str, values=None) -> list",
+          "returns": "list of n-1 floats rounded to 4 decimals, in the order the property assigns nominal values to levels; [] when n < 2",
+          "behavior": "Takes the values the named property would assign to n nominal levels under a Nominal scale with argument values (including the property's own range transform). Returns each value minus the value assigned to the following level."
+        }
+      ],
+      "requirement": "Legend tooling for faceted or multi-semantic plots needs to know which interval-property values each combination of grouping levels will get, without building a Plot. Given a table and a column-to-property mapping, list every group combination in the order seaborn's grouping machinery iterates them, along with each property's value for that combination. We also need to resolve integer level codes to values the way the nominal mapping does, and to measure how far apart the values the property assigns to successive nominal levels are.\n\nCreate the file `seaborn/_core/group_levels.py`, importable as `seaborn._core.group_levels`, with these functions:\n\n- `def group_value_grid(data: dict, mappings: dict) -> list`\n  Behavior: Builds a DataFrame from data and groups it by the mapped columns, skipping absent columns and null levels the way the package's GroupBy does. Each combination gets the value each column's property assigns that level, matching the existing per-level value report (including its scale inference).\n  Returns: list of (combo, values) 2-tuples. combo is a tuple of native Python scalars (a 1-tuple when only one variable is grouped). values is a tuple of floats rounded to 4 decimals, one per grouped variable in combo order. Rows come in the order the package's GroupBy enumerates groups. [] when no mapped column is present.\n\n- `def code_values(data: list, prop: str, codes: list, values=None) -> list`\n  Behavior: Always treats pd.Series(data) as nominal with scale argument values. Each integer code (an index into the property's own level ordering for that data) is resolved through the property's nominal mapping function. A None code gives None.\n  Returns: list of float rounded to 4 decimals, or None, one per entry of codes in input order\n\n- `def level_spacing(n: int, prop: str, values=None) -> list`\n  Behavior: Takes the values the named property would assign to n nominal levels under a Nominal scale with argument values (including the property's own range transform). Returns each value minus the value assigned to the following level.\n  Returns: list of n-1 floats rounded to 4 decimals, in the order the property assigns nominal values to levels; [] when n < 2",
+      "targets": [
+        {
+          "name": "seaborn._core.groupby.GroupBy._get_groups",
+          "kind": "repo",
+          "callees": [
+            "pandas.Index",
+            "pandas.MultiIndex.from_product",
+            "seaborn._core.rules.categorical_order"
+          ]
+        },
+        {
+          "name": "seaborn._core.interval_levels.level_values",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "pandas.Series",
+            "seaborn._core.rules.categorical_order"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_core/groupby.py",
+          "start": 1,
+          "end": 80,
+          "why": "GroupBy turns a list into {var: None}. _get_groups skips variables missing from the data and fills orders using categorical_order. It returns a bare str grouper and a flat Index (scalars, not tuples) for one variable, a MultiIndex Cartesian product for several, and an empty list grouper plus an empty Index when none are present."
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 170,
+          "end": 330,
+          "why": "IntervalProperty._get_values spaces values with linspace(vmax, vmin), so the first level gets the maximum, and it does this in _forward space before applying _inverse. PointSize squares and square-roots its range, so its spacing is uneven. _get_nominal_mapping indexes into those values by integer code and turns non-finite codes into NaN. infer_scale picks Boolean, Nominal or Continuous, and each subclass sets its own default_range."
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 30,
+          "end": 160,
+          "why": "categorical_order drops nulls and keeps first-appearance order unless the levels are numeric, in which case it sorts them. variable_type's default boolean_type='numeric' makes bool columns numeric (sorted False, True) for grouping, while strict_boolean in infer_scale treats them as Boolean."
+        },
+        {
+          "path": "seaborn/_core/interval_levels.py",
+          "start": 1,
+          "end": 30,
+          "why": "level_values reports Boolean levels as [True, False], min-max normalizes numeric levels before applying the continuous mapping, and returns native scalar keys with values rounded to 4 decimals. Both the grouping lookup and its ordering differences rely on this."
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 1,
+          "end": 200,
+          "why": "Nominal(values) and Continuous(values) store the scale argument in .values, which _get_values and get_mapping read as a dict, list, tuple or None."
+        }
+      ],
+      "calls": [
+        {
+          "code": "group_value_grid({'a': ['x', 'y', 'x'], 'b': ['p', 'p', 'q']}, {'a': 'alpha', 'b': 'stroke'})  # [(('x', 'p'), (0.95, 2.5)), (('x', 'q'), (0.95, 0.25)), (('y', 'p'), (0.3, 2.5)), (('y', 'q'), (0.3, 0.25))]",
+          "expected": "[(('x', 'p'), (0.95, 2.5)), (('x', 'q'), (0.95, 0.25)), (('y', 'p'), (0.3, 2.5)), (('y', 'q'), (0.3, 0.25))]"
+        },
+        {
+          "code": "group_value_grid({'g': ['b', 'a', 'b']}, {'g': 'pointsize'})  # [(('b',), (8.0,)), (('a',), (2.0,))]",
+          "expected": "[(('b',), (8.0,)), (('a',), (2.0,))]"
+        },
+        {
+          "code": "group_value_grid({'n': [3, 1, 2, 1]}, {'n': 'alpha'})  # [((1,), (0.3,)), ((2,), (0.625,)), ((3,), (0.95,))]",
+          "expected": "[((1,), (0.3,)), ((2,), (0.625,)), ((3,), (0.95,))]"
+        },
+        {
+          "code": "group_value_grid({'f': [True, False, True]}, {'f': 'alpha'})  # [((False,), (0.3,)), ((True,), (0.95,))]",
+          "expected": "[((False,), (0.3,)), ((True,), (0.95,))]"
+        },
+        {
+          "code": "group_value_grid({'a': ['x', None, 'y']}, {'a': 'alpha', 'zz': 'stroke'})  # [(('x',), (0.95,)), (('y',), (0.3,))]",
+          "expected": "[(('x',), (0.95,)), (('y',), (0.3,))]"
+        },
+        {
+          "code": "group_value_grid({'a': [1]}, {'q': 'alpha'})  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "code_values(['b', 'a', 'c'], 'alpha', [0, 2, None, 1])  # [0.95, 0.3, None, 0.625]",
+          "expected": "[0.95, 0.3, None, 0.625]"
+        },
+        {
+          "code": "code_values([10, 2, 5], 'pointsize', [0, 1, 2])  # [8.0, 5.831, 2.0]",
+          "expected": "[8.0, 5.831, 2.0]"
+        },
+        {
+          "code": "code_values(['x', 'y'], 'stroke', [1, 1, 0], {'x': 1.0, 'y': 3.0})  # [3.0, 3.0, 1.0]",
+          "expected": "[3.0, 3.0, 1.0]"
+        },
+        {
+          "code": "code_values(['u', 'v', 'w'], 'alpha', [2, 0], (0.2, 0.6))  # [0.2, 0.6]",
+          "expected": "[0.2, 0.6]"
+        },
+        {
+          "code": "code_values(['a'], 'alpha', [])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "level_spacing(3, 'pointsize')  # [2.169, 3.831]",
+          "expected": "[2.169, 3.831]"
+        },
+        {
+          "code": "level_spacing(5, 'offset')  # [1.25, 1.25, 1.25, 1.25]",
+          "expected": "[1.25, 1.25, 1.25, 1.25]"
+        },
+        {
+          "code": "level_spacing(1, 'stroke')  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "seaborn._core.interval_levels.level_values",
+        "seaborn._core.rules.categorical_order",
+        "seaborn._core.properties.IntervalProperty._get_nominal_mapping",
+        "seaborn._core.properties.IntervalProperty._get_values",
+        "seaborn._core.properties.Property.infer_scale",
+        "seaborn._core.groupby.GroupBy._get_groups"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nfrom seaborn._core.groupby import GroupBy\nfrom seaborn._core.interval_levels import level_values\nfrom seaborn._core.properties import PROPERTIES\nfrom seaborn._core.scales import Nominal\n\n\ndef group_value_grid(data, mappings):\n    frame = pd.DataFrame(data)\n    grouper, groups = GroupBy(list(mappings))._get_groups(frame)\n    names = [grouper] if isinstance(grouper, str) else list(grouper)\n    tables = {v: dict(level_values(frame[v], mappings[v])) for v in names}\n    rows = []\n    for combo in groups:\n        combo = combo if isinstance(combo, tuple) else (combo,)\n        combo = tuple(c.item() if hasattr(c, \"item\") else c for c in combo)\n        vals = tuple(tables[v][c] for v, c in zip(names, combo))\n        rows.append((combo, vals))\n    return rows\n\n\ndef code_values(data, prop, codes, values=None):\n    vector = pd.Series(data)\n    p = PROPERTIES[prop]\n    scale = Nominal(values)\n    mapping = p._get_nominal_mapping(scale, vector)\n    x = np.array([np.nan if c is None else c for c in codes], float)\n    out = mapping(x)\n    return [None if np.isnan(v) else round(float(v), 4) for v in out]\n\n\ndef level_spacing(n, prop, values=None):\n    if n < 2:\n        return []\n    p = PROPERTIES[prop]\n    scale = Nominal(values)\n    vals = [float(v) for v in p._get_values(scale, list(range(n)))]\n    gaps = [vals[i] - vals[i + 1] for i in range(n - 1)]\n    return [round(g, 4) for g in gaps]\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn._core.draw_order",
+      "path": "seaborn/_core/draw_order.py",
+      "goal": "Legend and QA tooling needs to know which groups a Plot layer actually draws, in the order it draws them, without rendering anything. Given a table and a column-to-property mapping, report each drawn group with its row count and the interval-property values the existing group value grid assigns it. Also list the combinations the grouping machinery enumerates but Plot never draws, and give the nominal property value of every surviving row in draw order.",
+      "functions": [
+        {
+          "name": "drawn_groups",
+          "signature": "def drawn_groups(data: dict, mappings: dict) -> list",
+          "returns": "list of (combo, n_rows, values) 3-tuples in the order Plot's layer split yields subsets; combo is a tuple of native Python scalars, one per present mapped column in mapping order; n_rows is int; values is a tuple of floats taken from the package's existing group value grid (empty tuple when that grid has no entry for the combo)",
+          "behavior": "Builds a DataFrame from data and splits it into per-group subsets on a single unfaceted subplot, exactly as Plot's layer split generator does when keep_na is off: same null and infinity handling, same level ordering, same treatment of empty and ungrouped data. Reports each yielded subset's combo, row count and grid values."
+        },
+        {
+          "name": "skipped_groups",
+          "signature": "def skipped_groups(data: dict, mappings: dict) -> list",
+          "returns": "list of combo tuples of native Python scalars, in the order the package's existing group value grid lists them; [] when nothing is skipped",
+          "behavior": "Returns the combinations that the existing group value grid lists for data and mappings but for which Plot's layer split generator (single unfaceted subplot, keep_na off) yields no subset."
+        },
+        {
+          "name": "row_values_by_group",
+          "signature": "def row_values_by_group(data: dict, column: str, prop: str, values=None) -> list",
+          "returns": "list of (row_label, float) 2-tuples; row_label is the int DataFrame index label, float rounded to 4 decimals; rows grouped in Plot's draw order and, within a group, in original row order; [] when column is absent",
+          "behavior": "Treats data[column] as nominal with scale argument values and resolves each row's level through the named property's own nominal mapping, with levels indexed as that mapping indexes them for the full column. Only rows that survive Plot's layer split (grouped by column alone, single unfaceted subplot, keep_na off) are reported."
+        }
+      ],
+      "requirement": "Legend and QA tooling needs to know which groups a Plot layer actually draws, in the order it draws them, without rendering anything. Given a table and a column-to-property mapping, report each drawn group with its row count and the interval-property values the existing group value grid assigns it. Also list the combinations the grouping machinery enumerates but Plot never draws, and give the nominal property value of every surviving row in draw order.\n\nCreate the file `seaborn/_core/draw_order.py`, importable as `seaborn._core.draw_order`, with these functions:\n\n- `def drawn_groups(data: dict, mappings: dict) -> list`\n  Behavior: Builds a DataFrame from data and splits it into per-group subsets on a single unfaceted subplot, exactly as Plot's layer split generator does when keep_na is off: same null and infinity handling, same level ordering, same treatment of empty and ungrouped data. Reports each yielded subset's combo, row count and grid values.\n  Returns: list of (combo, n_rows, values) 3-tuples in the order Plot's layer split yields subsets; combo is a tuple of native Python scalars, one per present mapped column in mapping order; n_rows is int; values is a tuple of floats taken from the package's existing group value grid (empty tuple when that grid has no entry for the combo)\n\n- `def skipped_groups(data: dict, mappings: dict) -> list`\n  Behavior: Returns the combinations that the existing group value grid lists for data and mappings but for which Plot's layer split generator (single unfaceted subplot, keep_na off) yields no subset.\n  Returns: list of combo tuples of native Python scalars, in the order the package's existing group value grid lists them; [] when nothing is skipped\n\n- `def row_values_by_group(data: dict, column: str, prop: str, values=None) -> list`\n  Behavior: Treats data[column] as nominal with scale argument values and resolves each row's level through the named property's own nominal mapping, with levels indexed as that mapping indexes them for the full column. Only rows that survive Plot's layer split (grouped by column alone, single unfaceted subplot, keep_na off) are reported.\n  Returns: list of (row_label, float) 2-tuples; row_label is the int DataFrame index label, float rounded to 4 decimals; rows grouped in Plot's draw order and, within a group, in original row order; [] when column is absent",
+      "targets": [
+        {
+          "name": "seaborn._core.group_levels.group_value_grid",
+          "kind": "self",
+          "callees": [
+            "pandas.DataFrame",
+            "seaborn._core.groupby.GroupBy",
+            "seaborn._core.groupby.GroupBy._get_groups",
+            "seaborn._core.interval_levels.level_values"
+          ]
+        },
+        {
+          "name": "seaborn._core.plot.Plotter._setup_split_generator",
+          "kind": "repo",
+          "callees": [
+            "itertools.product",
+            "seaborn._core.plot.Plotter._filter_subplot_data",
+            "seaborn._core.rules.categorical_order",
+            "seaborn.utils._version_predates"
+          ]
+        },
+        {
+          "name": "seaborn._core.rules.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series",
+            "seaborn._core.rules.variable_type"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1600,
+          "end": 1720,
+          "why": "Plotter._setup_split_generator and _filter_subplot_data: the scale order is looked up in self._scales[var] (KeyError if unset); inf is masked to NaN; with keep_na off, rows with a null in ANY column are dropped; groups follow itertools.product of categorical_order over the unfiltered frame; empty subsets are skipped; ungrouped data is yielded whole with empty sub_vars; subplots are dicts with col/row/ax keys"
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 860,
+          "end": 900,
+          "why": "Plotter.__init__ signature (pyplot, theme) and the initially empty _scales dict that must be populated before the split generator is built"
+        },
+        {
+          "path": "seaborn/_core/group_levels.py",
+          "start": 1,
+          "end": 40,
+          "why": "group_value_grid lists the full Cartesian product (including empty combos), converts combos to native scalars, and returns [] when no mapped column is present"
+        },
+        {
+          "path": "seaborn/_core/groupby.py",
+          "start": 1,
+          "end": 80,
+          "why": "GroupBy._get_groups: skips absent columns, keeps mapping order, uses categorical_order levels, single-variable Index vs MultiIndex for several"
+        },
+        {
+          "path": "seaborn/_core/interval_levels.py",
+          "start": 1,
+          "end": 40,
+          "why": "level_values infers the scale per property, so numeric group columns are mapped as Continuous (ascending values) while string columns are Nominal (descending values)"
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 120,
+          "end": 165,
+          "why": "categorical_order: nulls excluded, appearance order for non-numeric data, sorted for numeric, category dtype uses its categories"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 170,
+          "end": 340,
+          "why": "IntervalProperty.infer_scale, get_mapping, _get_nominal_mapping (integer codes index into the values list, NaN passes through), and _get_values: dict/list values used verbatim, tuple/default ranges are forward-transformed and spaced with linspace from vmax down to vmin, then inverse-transformed"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 340,
+          "end": 420,
+          "why": "PointSize default range (2, 8) with square/sqrt forward/inverse transforms and Alpha default range (0.3, 0.95), which determine the predicted values"
+        }
+      ],
+      "calls": [
+        {
+          "code": "drawn_groups({'g': ['b', 'a', 'b', 'a'], 'y': [1, 2, 3, 4]}, {'g': 'alpha'})  # [(('b',), 2, (0.95,)), (('a',), 2, (0.3,))]",
+          "expected": "[(('b',), 2, (0.95,)), (('a',), 2, (0.3,))]"
+        },
+        {
+          "code": "drawn_groups({'g': ['a', 'b', 'c'], 'y': [1.0, None, 3.0]}, {'g': 'alpha'})  # [(('a',), 1, (0.95,)), (('c',), 1, (0.3,))]",
+          "expected": "[(('a',), 1, (0.95,)), (('c',), 1, (0.3,))]"
+        },
+        {
+          "code": "drawn_groups({'g': ['x', 'y', 'x'], 'h': ['p', 'p', 'q'], 'v': [1, 2, 3]}, {'g': 'alpha', 'h': 'pointsize'})  # [(('x', 'p'), 1, (0.95, 8.0)), (('x', 'q'), 1, (0.95, 2.0)), (('y', 'p'), 1, (0.3, 8.0))]",
+          "expected": "[(('x', 'p'), 1, (0.95, 8.0)), (('x', 'q'), 1, (0.95, 2.0)), (('y', 'p'), 1, (0.3, 8.0))]"
+        },
+        {
+          "code": "drawn_groups({'g': ['a', 'b', 'a'], 'y': [float('inf'), 1.0, 2.0]}, {'g': 'pointsize'})  # [(('a',), 1, (8.0,)), (('b',), 1, (2.0,))]",
+          "expected": "[(('a',), 1, (8.0,)), (('b',), 1, (2.0,))]"
+        },
+        {
+          "code": "drawn_groups({'g': [3, 1, 2, 1]}, {'g': 'alpha'})  # [((1,), 2, (0.3,)), ((2,), 1, (0.625,)), ((3,), 1, (0.95,))]",
+          "expected": "[((1,), 2, (0.3,)), ((2,), 1, (0.625,)), ((3,), 1, (0.95,))]"
+        },
+        {
+          "code": "drawn_groups({'y': [1, 2, 3]}, {'g': 'alpha'})  # [((), 3, ())]",
+          "expected": "[((), 3, ())]"
+        },
+        {
+          "code": "drawn_groups({'g': ['a', None], 'y': [None, 1.0]}, {'g': 'alpha'})  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "skipped_groups({'g': ['x', 'y', 'x'], 'h': ['p', 'p', 'q'], 'v': [1, 2, 3]}, {'g': 'alpha', 'h': 'pointsize'})  # [('y', 'q')]",
+          "expected": "[('y', 'q')]"
+        },
+        {
+          "code": "skipped_groups({'g': ['a', 'b', 'c'], 'y': [1.0, None, 3.0]}, {'g': 'alpha'})  # [('b',)]",
+          "expected": "[('b',)]"
+        },
+        {
+          "code": "row_values_by_group({'g': ['b', 'a', 'b'], 'y': [1, 2, 3]}, 'g', 'alpha')  # [(0, 0.95), (2, 0.95), (1, 0.3)]",
+          "expected": "[(0, 0.95), (2, 0.95), (1, 0.3)]"
+        },
+        {
+          "code": "row_values_by_group({'g': ['a', 'b', 'c', 'a'], 'y': [1.0, 2.0, None, 4.0]}, 'g', 'pointsize', [3, 6, 9])  # [(0, 3.0), (3, 3.0), (1, 6.0)]",
+          "expected": "[(0, 3.0), (3, 3.0), (1, 6.0)]"
+        },
+        {
+          "code": "row_values_by_group({'g': ['u', 'v', 'w']}, 'g', 'pointsize', (1, 7))  # [(0, 7.0), (1, 5.0), (2, 1.0)]",
+          "expected": "[(0, 7.0), (1, 5.0), (2, 1.0)]"
+        },
+        {
+          "code": "row_values_by_group({'g': ['a', 'b', 'a']}, 'g', 'alpha', {'a': 0.2, 'b': 0.8})  # [(0, 0.2), (2, 0.2), (1, 0.8)]",
+          "expected": "[(0, 0.2), (2, 0.2), (1, 0.8)]"
+        },
+        {
+          "code": "row_values_by_group({'y': [1]}, 'g', 'alpha')  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "seaborn._core.group_levels.group_value_grid",
+        "seaborn._core.groupby.GroupBy._get_groups",
+        "seaborn._core.rules.categorical_order",
+        "seaborn._core.properties.IntervalProperty._get_nominal_mapping",
+        "seaborn._core.properties.IntervalProperty._get_values",
+        "seaborn._core.plot.Plotter._setup_split_generator"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nfrom seaborn._core.group_levels import group_value_grid\nfrom seaborn._core.plot import Plotter\nfrom seaborn._core.properties import PROPERTIES\nfrom seaborn._core.rules import categorical_order\nfrom seaborn._core.scales import Nominal\n\n\ndef drawn_groups(data, mappings):\n    frame = pd.DataFrame(data)\n    names = [v for v in mappings if v in frame]\n    plotter = Plotter(pyplot=False, theme={})\n    plotter._scales = {v: Nominal() for v in names}\n    split = plotter._setup_split_generator(\n        names, frame, [{\"col\": None, \"row\": None, \"ax\": None}]\n    )\n    table = dict(group_value_grid(data, mappings))\n    rows = []\n    for sub_vars, subset, _ in split():\n        combo = tuple(\n            sub_vars[v].item() if hasattr(sub_vars[v], \"item\") else sub_vars[v]\n            for v in names\n        )\n        rows.append((combo, len(subset), table.get(combo, ())))\n    return rows\n\n\ndef skipped_groups(data, mappings):\n    frame = pd.DataFrame(data)\n    names = [v for v in mappings if v in frame]\n    plotter = Plotter(pyplot=False, theme={})\n    plotter._scales = {v: Nominal() for v in names}\n    split = plotter._setup_split_generator(\n        names, frame, [{\"col\": None, \"row\": None, \"ax\": None}]\n    )\n    drawn = set()\n    for sub_vars, _, _ in split():\n        drawn.add(tuple(\n            sub_vars[v].item() if hasattr(sub_vars[v], \"item\") else sub_vars[v]\n            for v in names\n        ))\n    return [combo for combo, _ in group_value_grid(data, mappings) if combo not in drawn]\n\n\ndef row_values_by_group(data, column, prop, values=None):\n    frame = pd.DataFrame(data)\n    if column not in frame:\n        return []\n    p = PROPERTIES[prop]\n    scale = Nominal(values)\n    levels = categorical_order(frame[column], scale.order)\n    mapping = p._get_nominal_mapping(scale, frame[column])\n    plotter = Plotter(pyplot=False, theme={})\n    plotter._scales = {column: scale}\n    split = plotter._setup_split_generator(\n        [column], frame, [{\"col\": None, \"row\": None, \"ax\": None}]\n    )\n    out = []\n    for _, subset, _ in split():\n        codes = np.array([levels.index(v) for v in subset[column]], float)\n        mapped = mapping(codes)\n        out.extend((int(i), round(float(v), 4)) for i, v in zip(subset.index, mapped))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn._core.facet_rows",
+      "path": "seaborn/_core/facet_rows.py",
+      "goal": "Facet QA tooling needs to see which table rows end up in each col/row subplot of a faceted Plot layer, in the order they are drawn, without rendering. For a table and a non-facet grouping column, report each subplot's surviving rows with the nominal property value Plot would give them. Also report, per subplot, how many rows faceting assigns to it versus how many it draws, and which rows never land in any subplot or get dropped after landing.",
+      "functions": [
+        {
+          "name": "facet_row_values",
+          "signature": "def facet_row_values(data: dict, column: str, prop: str, values=None) -> list",
+          "returns": "list of (key, rows) 2-tuples, one per facet subplot in the order the package's Subplots lays out axes; key is a (col_level, row_level) tuple of native Python scalars, None for an absent facet dimension; rows is a list of (int row label, float rounded to 4 decimals) in the existing per-row draw-order report's order; [] when there are no subplots",
+          "behavior": "For every col/row subplot of DataFrame(data), lists the rows Plot's layer split draws there, with the nominal value the existing per-row group value report assigns each row over the whole table (levels indexed over the full column). Facet levels and subplot membership follow Plot's own faceting. An absent column gives empty row lists."
+        },
+        {
+          "name": "facet_row_counts",
+          "signature": "def facet_row_counts(data: dict) -> list",
+          "returns": "list of (key, n_in_subplot, n_drawn) 3-tuples, one per facet subplot in the package's Subplots layout order; key as in facet_row_values; both counts are int",
+          "behavior": "For each col/row subplot of DataFrame(data), counts the rows Plot's subplot filtering assigns to it and the rows Plot's layer split (no grouping variables, keep_na off) actually yields for it; a subplot whose split yields nothing reports 0 drawn."
+        },
+        {
+          "name": "undrawn_rows",
+          "signature": "def undrawn_rows(data: dict) -> tuple",
+          "returns": "2-tuple (unplaced, dropped) of lists of int row labels, each in original row order",
+          "behavior": "Using the same subplots as facet_row_counts, unplaced lists rows that Plot's subplot filtering puts in no subplot; dropped lists rows that land in some subplot but that Plot's layer split (no grouping variables, keep_na off) never yields."
+        }
+      ],
+      "requirement": "Facet QA tooling needs to see which table rows end up in each col/row subplot of a faceted Plot layer, in the order they are drawn, without rendering. For a table and a non-facet grouping column, report each subplot's surviving rows with the nominal property value Plot would give them. Also report, per subplot, how many rows faceting assigns to it versus how many it draws, and which rows never land in any subplot or get dropped after landing.\n\nCreate the file `seaborn/_core/facet_rows.py`, importable as `seaborn._core.facet_rows`, with these functions:\n\n- `def facet_row_values(data: dict, column: str, prop: str, values=None) -> list`\n  Behavior: For every col/row subplot of DataFrame(data), lists the rows Plot's layer split draws there, with the nominal value the existing per-row group value report assigns each row over the whole table (levels indexed over the full column). Facet levels and subplot membership follow Plot's own faceting. An absent column gives empty row lists.\n  Returns: list of (key, rows) 2-tuples, one per facet subplot in the order the package's Subplots lays out axes; key is a (col_level, row_level) tuple of native Python scalars, None for an absent facet dimension; rows is a list of (int row label, float rounded to 4 decimals) in the existing per-row draw-order report's order; [] when there are no subplots\n\n- `def facet_row_counts(data: dict) -> list`\n  Behavior: For each col/row subplot of DataFrame(data), counts the rows Plot's subplot filtering assigns to it and the rows Plot's layer split (no grouping variables, keep_na off) actually yields for it; a subplot whose split yields nothing reports 0 drawn.\n  Returns: list of (key, n_in_subplot, n_drawn) 3-tuples, one per facet subplot in the package's Subplots layout order; key as in facet_row_values; both counts are int\n\n- `def undrawn_rows(data: dict) -> tuple`\n  Behavior: Using the same subplots as facet_row_counts, unplaced lists rows that Plot's subplot filtering puts in no subplot; dropped lists rows that land in some subplot but that Plot's layer split (no grouping variables, keep_na off) never yields.\n  Returns: 2-tuple (unplaced, dropped) of lists of int row labels, each in original row order",
+      "targets": [
+        {
+          "name": "seaborn._core.draw_order.row_values_by_group",
+          "kind": "self",
+          "callees": [
+            "numpy.array",
+            "pandas.DataFrame",
+            "seaborn._core.plot.Plotter",
+            "seaborn._core.plot.Plotter._setup_split_generator",
+            "seaborn._core.rules.categorical_order",
+            "seaborn._core.scales.Nominal"
+          ]
+        },
+        {
+          "name": "seaborn._core.plot.Plotter._filter_subplot_data",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series"
+          ]
+        },
+        {
+          "name": "seaborn._core.plot.Plotter._setup_split_generator",
+          "kind": "repo",
+          "callees": [
+            "itertools.product",
+            "seaborn._core.plot.Plotter._filter_subplot_data",
+            "seaborn._core.rules.categorical_order",
+            "seaborn.utils._version_predates"
+          ]
+        },
+        {
+          "name": "seaborn._core.rules.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series",
+            "seaborn._core.rules.variable_type"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_core/draw_order.py",
+          "start": 45,
+          "end": 66,
+          "why": "Builds its own single unfaceted view {'col': None, 'row': None}, so any literal 'col'/'row' column in the input filters every row out (df[dim] == None). Facet columns therefore have to be dropped before calling it. Levels are indexed over the full column, including rows the split later drops."
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1580,
+          "end": 1595,
+          "why": "_filter_subplot_data only filters on the literal 'col'/'row' columns actually present in the frame, using equality. A null facet value never matches, and a missing dimension is ignored instead of requiring None."
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1596,
+          "end": 1680,
+          "why": "_setup_split_generator leaves 'col'/'row' out of the grouping variables, masks \u00b1inf to NaN, and drops rows null in ANY column when keep_na is off. With no grouping variables it yields one subset per non-empty view, with subplot keys only for non-None dims, and it silently skips empty views."
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 125,
+          "end": 165,
+          "why": "categorical_order sorts numeric facet/group levels but keeps first-appearance order for strings, and drops nulls. An all-null column is classed numeric and gives no levels, which means no subplots."
+        },
+        {
+          "path": "seaborn/_core/subplots.py",
+          "start": 140,
+          "end": 270,
+          "why": "Subplots builds facet levels with categorical_order and walks the axes array with ndenumerate (row outer, col inner). That order is the subplot ordering the report must reproduce."
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 190,
+          "end": 260,
+          "why": "IntervalProperty._get_nominal_mapping/_get_values assign nominal values from largest to smallest, via linspace over the forward-transformed range (a tuple scale argument or the default range, e.g. alpha .3\u2013.95), and leave non-finite codes as NaN."
+        }
+      ],
+      "calls": [
+        {
+          "code": "facet_row_values({\"x\": [1, 2, 3, 4, 5, 6], \"g\": [\"a\", \"b\", \"a\", \"b\", \"a\", \"b\"], \"col\": [\"p\", \"p\", \"q\", \"q\", \"p\", \"q\"]}, \"g\", \"alpha\")  # -> [(('p', None), [(0, 0.95), (4, 0.95), (1, 0.3)]), (('q', None), [(2, 0.95), (3, 0.3), (5, 0.3)])]",
+          "expected": "[(('p', None), [(0, 0.95), (4, 0.95), (1, 0.3)]), (('q', None), [(2, 0.95), (3, 0.3), (5, 0.3)])]"
+        },
+        {
+          "code": "facet_row_values({\"x\": [1.0, None, 3.0, 4.0, 5.0], \"g\": [\"b\", \"a\", \"a\", \"b\", \"c\"], \"row\": [2, 1, 1, 2, 1]}, \"g\", \"alpha\", (0, 1))  # -> [((None, 1), [(2, 0.5), (4, 0.0)]), ((None, 2), [(0, 1.0), (3, 1.0)])]",
+          "expected": "[((None, 1), [(2, 0.5), (4, 0.0)]), ((None, 2), [(0, 1.0), (3, 1.0)])]"
+        },
+        {
+          "code": "facet_row_values({\"x\": [None, 1.0, 2.0], \"g\": [\"a\", \"b\", \"c\"], \"col\": [\"p\", \"p\", \"q\"]}, \"g\", \"alpha\", (0, 1))  # -> [(('p', None), [(1, 0.5)]), (('q', None), [(2, 0.0)])]",
+          "expected": "[(('p', None), [(1, 0.5)]), (('q', None), [(2, 0.0)])]"
+        },
+        {
+          "code": "facet_row_values({\"g\": [\"a\", None, \"b\", \"a\"], \"col\": [\"p\", \"p\", \"p\", \"q\"]}, \"g\", \"alpha\", (0, 1))  # -> [(('p', None), [(0, 1.0), (2, 0.0)]), (('q', None), [(3, 1.0)])]",
+          "expected": "[(('p', None), [(0, 1.0), (2, 0.0)]), (('q', None), [(3, 1.0)])]"
+        },
+        {
+          "code": "facet_row_values({\"g\": [\"a\", \"b\", \"a\"]}, \"g\", \"alpha\", (0, 1))  # -> [((None, None), [(0, 1.0), (2, 1.0), (1, 0.0)])]",
+          "expected": "[((None, None), [(0, 1.0), (2, 1.0), (1, 0.0)])]"
+        },
+        {
+          "code": "facet_row_values({\"x\": [1, 2], \"col\": [\"p\", \"q\"]}, \"g\", \"alpha\")  # -> [(('p', None), []), (('q', None), [])]",
+          "expected": "[(('p', None), []), (('q', None), [])]"
+        },
+        {
+          "code": "facet_row_counts({\"x\": [1.0, 2.0, None, 4.0, 5.0], \"col\": [\"a\", \"b\", \"a\", \"b\", None], \"row\": [\"u\", \"u\", \"v\", \"v\", \"u\"]})  # -> [(('a', 'u'), 1, 1), (('b', 'u'), 1, 1), (('a', 'v'), 1, 0), (('b', 'v'), 1, 1)]",
+          "expected": "[(('a', 'u'), 1, 1), (('b', 'u'), 1, 1), (('a', 'v'), 1, 0), (('b', 'v'), 1, 1)]"
+        },
+        {
+          "code": "facet_row_counts({\"x\": [1.0, float(\"inf\"), 3.0], \"col\": [2, 1, 2]})  # -> [((1, None), 1, 0), ((2, None), 2, 2)]",
+          "expected": "[((1, None), 1, 0), ((2, None), 2, 2)]"
+        },
+        {
+          "code": "facet_row_counts({\"x\": [None, None]})  # -> [((None, None), 2, 0)]",
+          "expected": "[((None, None), 2, 0)]"
+        },
+        {
+          "code": "undrawn_rows({\"x\": [1.0, 2.0, None, 4.0, 5.0], \"col\": [\"a\", \"b\", \"a\", \"b\", None], \"row\": [\"u\", \"u\", \"v\", \"v\", \"u\"]})  # -> ([4], [2])",
+          "expected": "([4], [2])"
+        },
+        {
+          "code": "undrawn_rows({\"x\": [1.0, float(\"inf\"), 3.0], \"col\": [2, 1, 2]})  # -> ([], [1])",
+          "expected": "([], [1])"
+        },
+        {
+          "code": "undrawn_rows({\"g\": [\"a\", None, \"b\"], \"x\": [1, 2, 3]})  # -> ([], [1])",
+          "expected": "([], [1])"
+        },
+        {
+          "code": "undrawn_rows({\"col\": [None, None], \"x\": [1, 2]})  # -> ([0, 1], [])",
+          "expected": "([0, 1], [])"
+        }
+      ],
+      "evidence": [
+        "seaborn._core.draw_order.row_values_by_group",
+        "seaborn._core.plot.Plotter._setup_split_generator",
+        "seaborn._core.plot.Plotter._filter_subplot_data",
+        "seaborn._core.plot.PlotConfig.__init__"
+      ],
+      "reference": "import itertools\nimport pandas as pd\nfrom seaborn._core.draw_order import row_values_by_group\nfrom seaborn._core.plot import Plotter\nfrom seaborn._core.rules import categorical_order\n\n\ndef facet_row_values(data, column, prop, values=None):\n    frame = pd.DataFrame(data)\n    dims = [d for d in (\"col\", \"row\") if d in frame]\n    levels = {d: categorical_order(frame[d]) if d in dims else [None] for d in (\"col\", \"row\")}\n    plotter = Plotter(pyplot=False, theme={})\n    drawn = row_values_by_group(frame.drop(columns=dims), column, prop, values)\n    out = []\n    for r, c in itertools.product(levels[\"row\"], levels[\"col\"]):\n        view = {\"col\": c, \"row\": r, \"ax\": None}\n        kept = set(plotter._filter_subplot_data(frame, view).index)\n        key = tuple(v.item() if hasattr(v, \"item\") else v for v in (c, r))\n        out.append((key, [(i, v) for i, v in drawn if i in kept]))\n    return out\n\n\ndef facet_row_counts(data):\n    frame = pd.DataFrame(data)\n    levels = {d: categorical_order(frame[d]) if d in frame else [None] for d in (\"col\", \"row\")}\n    views = [\n        {\"col\": c, \"row\": r, \"ax\": None}\n        for r, c in itertools.product(levels[\"row\"], levels[\"col\"])\n    ]\n    plotter = Plotter(pyplot=False, theme={})\n    split = plotter._setup_split_generator([], frame, views)\n    drawn = {}\n    for keys, subset, _ in split():\n        drawn[(keys.get(\"col\"), keys.get(\"row\"))] = len(subset)\n    out = []\n    for view in views:\n        n = len(plotter._filter_subplot_data(frame, view))\n        key = tuple(v.item() if hasattr(v, \"item\") else v for v in (view[\"col\"], view[\"row\"]))\n        out.append((key, n, drawn.get((view[\"col\"], view[\"row\"]), 0)))\n    return out\n\n\ndef undrawn_rows(data):\n    frame = pd.DataFrame(data)\n    levels = {d: categorical_order(frame[d]) if d in frame else [None] for d in (\"col\", \"row\")}\n    views = [\n        {\"col\": c, \"row\": r, \"ax\": None}\n        for r, c in itertools.product(levels[\"row\"], levels[\"col\"])\n    ]\n    plotter = Plotter(pyplot=False, theme={})\n    placed, drawn = set(), set()\n    for view in views:\n        placed.update(plotter._filter_subplot_data(frame, view).index)\n    for _, subset, _ in plotter._setup_split_generator([], frame, views)():\n        drawn.update(subset.index)\n    unplaced = [int(i) for i in frame.index if i not in placed]\n    dropped = [int(i) for i in frame.index if i in placed and i not in drawn]\n    return (unplaced, dropped)\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn._core.facet_audit",
+      "path": "seaborn/_core/facet_audit.py",
+      "goal": "Facet QA tooling needs to explain, per col/row subplot, which rows a faceted Plot layer loses and why, without rendering. For a table, report the rows each subplot drops after they land there, and how many surviving rows each level of a non-facet grouping column contributes to each subplot. Look these rows up the same way Plot's layer split looks up groups, so the result is the same on every supported pandas version. Also label every row that is never drawn with the column responsible for losing it.",
+      "functions": [
+        {
+          "name": "subplot_dropped_rows",
+          "signature": "def subplot_dropped_rows(data: dict) -> list",
+          "returns": "list of (key, rows) 2-tuples, one per facet subplot in the order Plot's faceting enumerates subplot views; key is a (col_level, row_level) tuple of native Python scalars, None for an absent facet dimension; rows is a list of int row labels in original row order",
+          "behavior": "For each col/row subplot of DataFrame(data), lists the rows that Plot's subplot filtering assigns there but that the package's existing undrawn-row report counts as dropped. Facet levels and subplot membership follow Plot's own faceting."
+        },
+        {
+          "name": "level_row_counts",
+          "signature": "def level_row_counts(data: dict, column: str) -> list",
+          "returns": "list of (key, counts) 2-tuples, one per facet subplot in the same order as subplot_dropped_rows; counts is a list of (level, int) 2-tuples with native Python scalar levels, in the level order Plot's layer split iterates for column (no scale order set); counts is [] when column is absent",
+          "behavior": "For each subplot, cleans the subplot's rows exactly as Plot's layer split does with keep_na off, groups them by column as it does, and fetches every level's group with the same pandas-version-dependent key form. Unlike the split, a level with no surviving rows is reported with count 0 rather than skipped. column is never col or row."
+        },
+        {
+          "name": "undrawn_reasons",
+          "signature": "def undrawn_reasons(data: dict) -> list",
+          "returns": "list of (row_label, reason) 2-tuples; row_label is an int, reason is a str column name; one entry per row that is unplaced or dropped according to the existing undrawn-row report, in original row order; [] when every row is drawn",
+          "behavior": "Names the column that causes each undrawn row to be lost. For an unplaced row this is the first facet dimension holding a null value, checking dimensions in the order Plot's split generator reads facet keys. For a dropped row it is the first column, in DataFrame column order, that the split's null and infinity handling invalidates."
+        }
+      ],
+      "requirement": "Facet QA tooling needs to explain, per col/row subplot, which rows a faceted Plot layer loses and why, without rendering. For a table, report the rows each subplot drops after they land there, and how many surviving rows each level of a non-facet grouping column contributes to each subplot. Look these rows up the same way Plot's layer split looks up groups, so the result is the same on every supported pandas version. Also label every row that is never drawn with the column responsible for losing it.\n\nCreate the file `seaborn/_core/facet_audit.py`, importable as `seaborn._core.facet_audit`, with these functions:\n\n- `def subplot_dropped_rows(data: dict) -> list`\n  Behavior: For each col/row subplot of DataFrame(data), lists the rows that Plot's subplot filtering assigns there but that the package's existing undrawn-row report counts as dropped. Facet levels and subplot membership follow Plot's own faceting.\n  Returns: list of (key, rows) 2-tuples, one per facet subplot in the order Plot's faceting enumerates subplot views; key is a (col_level, row_level) tuple of native Python scalars, None for an absent facet dimension; rows is a list of int row labels in original row order\n\n- `def level_row_counts(data: dict, column: str) -> list`\n  Behavior: For each subplot, cleans the subplot's rows exactly as Plot's layer split does with keep_na off, groups them by column as it does, and fetches every level's group with the same pandas-version-dependent key form. Unlike the split, a level with no surviving rows is reported with count 0 rather than skipped. column is never col or row.\n  Returns: list of (key, counts) 2-tuples, one per facet subplot in the same order as subplot_dropped_rows; counts is a list of (level, int) 2-tuples with native Python scalar levels, in the level order Plot's layer split iterates for column (no scale order set); counts is [] when column is absent\n\n- `def undrawn_reasons(data: dict) -> list`\n  Behavior: Names the column that causes each undrawn row to be lost. For an unplaced row this is the first facet dimension holding a null value, checking dimensions in the order Plot's split generator reads facet keys. For a dropped row it is the first column, in DataFrame column order, that the split's null and infinity handling invalidates.\n  Returns: list of (row_label, reason) 2-tuples; row_label is an int, reason is a str column name; one entry per row that is unplaced or dropped according to the existing undrawn-row report, in original row order; [] when every row is drawn",
+      "targets": [
+        {
+          "name": "seaborn._core.facet_rows.undrawn_rows",
+          "kind": "self",
+          "callees": [
+            "itertools.product",
+            "pandas.DataFrame",
+            "seaborn._core.plot.Plotter",
+            "seaborn._core.plot.Plotter._filter_subplot_data",
+            "seaborn._core.plot.Plotter._setup_split_generator",
+            "seaborn._core.rules.categorical_order"
+          ]
+        },
+        {
+          "name": "seaborn._core.plot.Plotter._filter_subplot_data",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series"
+          ]
+        },
+        {
+          "name": "seaborn._core.rules.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series",
+            "seaborn._core.rules.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn.utils._version_predates",
+          "kind": "repo",
+          "callees": [
+            "seaborn.external.version.Version"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_core/facet_rows.py",
+          "start": 40,
+          "end": 60,
+          "why": "undrawn_rows: defines 'unplaced' vs 'dropped' and lays out subplot views row-major (row levels outer, col levels inner), with [None] standing in for an absent facet dimension"
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1640,
+          "end": 1660,
+          "why": "_filter_subplot_data: membership is an equality test on the col/row columns that are present, so rows with null facet values match no view, and with no facet columns the whole frame comes back unchanged"
+        },
+        {
+          "path": "seaborn/_core/plot.py",
+          "start": 1660,
+          "end": 1750,
+          "why": "_setup_split_generator: turns \u00b1inf into NaN, then runs dropna over ALL columns (facets included) when keep_na is off; reads facet keys in col-then-row order; groups with sort=False/observed=False, uses get_group with a scalar key on pandas<2.2 and a tuple key otherwise, and skips empty subsets"
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 125,
+          "end": 160,
+          "why": "categorical_order: drops nulls, keeps the order values first appear in for non-numeric data, sorts numeric levels, and uses category order for categorical dtype. This sets both the facet level order and the grouping level order"
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 35,
+          "end": 120,
+          "why": "variable_type: decides whether categorical_order sorts the levels (numeric) or keeps them in the order they first appear"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 845,
+          "end": 860,
+          "why": "_version_predates: strict Version(lib.__version__) < Version(v) comparison, which switches between the scalar and tuple get_group key forms at pandas 2.2.0"
+        }
+      ],
+      "calls": [
+        {
+          "code": "subplot_dropped_rows({'x': [1, 2, None, 4], 'col': ['a', 'b', 'a', None]})  # [(('a', None), [2]), (('b', None), [])]",
+          "expected": "[(('a', None), [2]), (('b', None), [])]"
+        },
+        {
+          "code": "subplot_dropped_rows({'x': [1.0, float('inf'), 3.0, 4.0], 'y': [1, 2, None, 4], 'row': [2, 1, 1, 2]})  # [((None, 1), [1, 2]), ((None, 2), [])]",
+          "expected": "[((None, 1), [1, 2]), ((None, 2), [])]"
+        },
+        {
+          "code": "subplot_dropped_rows({'x': [1, None, 3, 4], 'col': ['a', 'b', 'a', 'b'], 'row': ['u', 'u', 'v', None]})  # [(('a', 'u'), []), (('b', 'u'), [1]), (('a', 'v'), []), (('b', 'v'), [])]",
+          "expected": "[(('a', 'u'), []), (('b', 'u'), [1]), (('a', 'v'), []), (('b', 'v'), [])]"
+        },
+        {
+          "code": "subplot_dropped_rows({'x': [1, 2]})  # [((None, None), [])]",
+          "expected": "[((None, None), [])]"
+        },
+        {
+          "code": "level_row_counts({'g': ['p', 'q', 'p', 'r', 'q'], 'x': [1, 2, None, 4, 5], 'col': ['a', 'a', 'b', 'b', 'b']}, 'g')  # [(('a', None), [('p', 1), ('q', 1), ('r', 0)]), (('b', None), [('p', 0), ('q', 1), ('r', 1)])]",
+          "expected": "[(('a', None), [('p', 1), ('q', 1), ('r', 0)]), (('b', None), [('p', 0), ('q', 1), ('r', 1)])]"
+        },
+        {
+          "code": "level_row_counts({'g': [3, 1, 3, 2], 'x': [1, 1, 1, 1]}, 'g')  # [((None, None), [(1, 1), (2, 1), (3, 2)])]",
+          "expected": "[((None, None), [(1, 1), (2, 1), (3, 2)])]"
+        },
+        {
+          "code": "level_row_counts({'g': ['a', 'b', 'a'], 'x': [1.0, float('inf'), 2.0]}, 'g')  # [((None, None), [('a', 2), ('b', 0)])]",
+          "expected": "[((None, None), [('a', 2), ('b', 0)])]"
+        },
+        {
+          "code": "level_row_counts({'g': ['a', None, 'a'], 'x': [1, 2, 3]}, 'g')  # [((None, None), [('a', 2)])]",
+          "expected": "[((None, None), [('a', 2)])]"
+        },
+        {
+          "code": "level_row_counts({'x': [1, 2, None, 4], 'col': ['a', 'b', 'a', None]}, 'z')  # [(('a', None), []), (('b', None), [])]",
+          "expected": "[(('a', None), []), (('b', None), [])]"
+        },
+        {
+          "code": "undrawn_reasons({'x': [1, 2, None, 4], 'col': ['a', 'b', 'a', None]})  # [(2, 'x'), (3, 'col')]",
+          "expected": "[(2, 'x'), (3, 'col')]"
+        },
+        {
+          "code": "undrawn_reasons({'x': [1.0, float('inf'), 3.0, 4.0], 'y': [1, 2, None, 4], 'row': [2, 1, 1, 2]})  # [(1, 'x'), (2, 'y')]",
+          "expected": "[(1, 'x'), (2, 'y')]"
+        },
+        {
+          "code": "undrawn_reasons({'x': [1, 2], 'col': [None, 'a'], 'row': [None, 'u']})  # [(0, 'col')]",
+          "expected": "[(0, 'col')]"
+        },
+        {
+          "code": "undrawn_reasons({'x': [None, 1], 'y': [None, 2]})  # [(0, 'x')]",
+          "expected": "[(0, 'x')]"
+        },
+        {
+          "code": "undrawn_reasons({'x': [1, 2]})  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "seaborn._core.facet_rows.undrawn_rows",
+        "seaborn._core.plot.Plotter._filter_subplot_data",
+        "seaborn._core.plot.Plotter._setup_split_generator",
+        "seaborn._core.rules.categorical_order",
+        "seaborn.utils._version_predates"
+      ],
+      "reference": "import itertools\nimport numpy as np\nimport pandas as pd\nfrom seaborn._core.facet_rows import undrawn_rows\nfrom seaborn._core.plot import Plotter\nfrom seaborn._core.rules import categorical_order\nfrom seaborn.utils import _version_predates\n\n\ndef subplot_dropped_rows(data):\n    frame = pd.DataFrame(data)\n    levels = {d: categorical_order(frame[d]) if d in frame else [None] for d in (\"col\", \"row\")}\n    plotter = Plotter(pyplot=False, theme={})\n    _, dropped = undrawn_rows(data)\n    out = []\n    for r, c in itertools.product(levels[\"row\"], levels[\"col\"]):\n        view = {\"col\": c, \"row\": r, \"ax\": None}\n        members = set(plotter._filter_subplot_data(frame, view).index)\n        key = tuple(v.item() if hasattr(v, \"item\") else v for v in (c, r))\n        out.append((key, [i for i in dropped if i in members]))\n    return out\n\n\ndef level_row_counts(data, column):\n    frame = pd.DataFrame(data)\n    levels = {d: categorical_order(frame[d]) if d in frame else [None] for d in (\"col\", \"row\")}\n    plotter = Plotter(pyplot=False, theme={})\n    order = categorical_order(frame[column]) if column in frame else []\n    old_keys = _version_predates(pd, \"2.2.0\")\n    out = []\n    for r, c in itertools.product(levels[\"row\"], levels[\"col\"]):\n        view = {\"col\": c, \"row\": r, \"ax\": None}\n        sub = plotter._filter_subplot_data(frame, view)\n        sub = sub.mask(sub.isin([np.inf, -np.inf]), np.nan).dropna()\n        counts = []\n        if order:\n            grouped = sub.groupby([column], sort=False, as_index=False, observed=False)\n            for level in order:\n                pd_key = level if old_keys else (level,)\n                try:\n                    n = len(grouped.get_group(pd_key))\n                except KeyError:\n                    n = 0\n                native = level.item() if hasattr(level, \"item\") else level\n                counts.append((native, int(n)))\n        key = tuple(v.item() if hasattr(v, \"item\") else v for v in (c, r))\n        out.append((key, counts))\n    return out\n\n\ndef undrawn_reasons(data):\n    frame = pd.DataFrame(data)\n    unplaced, dropped = undrawn_rows(data)\n    unplaced, dropped = set(unplaced), set(dropped)\n    clean = frame.mask(frame.isin([np.inf, -np.inf]), np.nan)\n    dims = [d for d in (\"col\", \"row\") if d in frame]\n    out = []\n    for i in frame.index:\n        if i in unplaced:\n            bad = [d for d in dims if pd.isnull(frame.at[i, d])]\n        elif i in dropped:\n            bad = [c for c in frame.columns if pd.isnull(clean.at[i, c])]\n        else:\n            continue\n        if bad:\n            out.append((int(i), str(bad[0])))\n    return out\n"
+    }
+  ]
+}

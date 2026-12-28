@@ -1,0 +1,1035 @@
+{
+  "chain_id": "seaborn-100-0",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn.size_semantics",
+      "path": "seaborn/size_semantics.py",
+      "goal": "We want a way to work out the `size` semantic without drawing anything, so legend builders and tests can ask how seaborn would scale a column of data into marker or line sizes. Given raw values and the same `sizes` / `order` / `norm` arguments the relational functions take, return the resolved level-to-size table, the size seaborn would use for any one value (including values not in the data), and the reverse lookup from a size back to a data value or level. All results must match what seaborn's own size mapping produces, with the default size range passed in explicitly instead of taken from a plotter.",
+      "functions": [
+        {
+          "name": "size_lookup_table",
+          "signature": "size_lookup_table(values, sizes=None, order=None, norm=None, size_range=(1.0, 2.0)) -> list",
+          "returns": "list of (level, size) tuples in the order the package's size mapping stores its levels; level is a plain Python scalar (numpy scalars unwrapped with .item()), size is a Python float rounded to 4 decimals; [] when the data has no non-null values",
+          "behavior": "Resolves the size semantic for `values` exactly as seaborn's size mapping does, with `size_range` used wherever the package would otherwise use the plotter's default size range. Map type, level order, null handling, list-length handling and which level gets the largest size all follow the package's own behaviour."
+        },
+        {
+          "name": "size_for_value",
+          "signature": "size_for_value(values, value, sizes=None, norm=None, size_range=(1.0, 2.0)) -> float | None",
+          "returns": "Python float rounded to 4 decimals, or None",
+          "behavior": "Size the package's size mapping (built as in size_lookup_table) assigns to a single `value`. That includes unseen values for numeric maps, which go through the mapping's own fallback for a single lookup. Returns None when the data has no non-null values, when a non-numeric map has no entry for `value`, or when the result is NaN."
+        },
+        {
+          "name": "size_level_for",
+          "signature": "size_level_for(values, size, sizes=None, norm=None, size_range=(1.0, 2.0)) -> float | object | None",
+          "returns": "for numeric maps a Python float rounded to 4 decimals; otherwise the matching level as a plain Python scalar; None when the data has no non-null values",
+          "behavior": "Reverse lookup. For numeric maps, convert `size` to a fraction of the mapping's resolved size range, clamp it to [0, 1] and push it back through the mapping's own norm to get a data value. For other maps, return the level whose mapped size is closest to `size`, with ties going to the earliest level in the mapping's level order."
+        }
+      ],
+      "requirement": "We want a way to work out the `size` semantic without drawing anything, so legend builders and tests can ask how seaborn would scale a column of data into marker or line sizes. Given raw values and the same `sizes` / `order` / `norm` arguments the relational functions take, return the resolved level-to-size table, the size seaborn would use for any one value (including values not in the data), and the reverse lookup from a size back to a data value or level. All results must match what seaborn's own size mapping produces, with the default size range passed in explicitly instead of taken from a plotter.\n\nCreate the file `seaborn/size_semantics.py`, importable as `seaborn.size_semantics`, with these functions:\n\n- `size_lookup_table(values, sizes=None, order=None, norm=None, size_range=(1.0, 2.0)) -> list`\n  Behavior: Resolves the size semantic for `values` exactly as seaborn's size mapping does, with `size_range` used wherever the package would otherwise use the plotter's default size range. Map type, level order, null handling, list-length handling and which level gets the largest size all follow the package's own behaviour.\n  Returns: list of (level, size) tuples in the order the package's size mapping stores its levels; level is a plain Python scalar (numpy scalars unwrapped with .item()), size is a Python float rounded to 4 decimals; [] when the data has no non-null values\n\n- `size_for_value(values, value, sizes=None, norm=None, size_range=(1.0, 2.0)) -> float | None`\n  Behavior: Size the package's size mapping (built as in size_lookup_table) assigns to a single `value`. That includes unseen values for numeric maps, which go through the mapping's own fallback for a single lookup. Returns None when the data has no non-null values, when a non-numeric map has no entry for `value`, or when the result is NaN.\n  Returns: Python float rounded to 4 decimals, or None\n\n- `size_level_for(values, size, sizes=None, norm=None, size_range=(1.0, 2.0)) -> float | object | None`\n  Behavior: Reverse lookup. For numeric maps, convert `size` to a fraction of the mapping's resolved size range, clamp it to [0, 1] and push it back through the mapping's own norm to get a data value. For other maps, return the level whose mapped size is closest to `size`, with ties going to the earliest level in the mapping's level order.\n  Returns: for numeric maps a Python float rounded to 4 decimals; otherwise the matching level as a plain Python scalar; None when the data has no non-null values",
+      "targets": [
+        {
+          "name": "seaborn._base.SizeMapping._lookup_single",
+          "kind": "repo",
+          "callees": [
+            "numpy.ma.is_masked",
+            "numpy.ptp"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 260,
+          "end": 345,
+          "why": "SizeMapping.__init__ / infer_map_type: a norm forces a numeric map even when sizes is a dict; a list or dict forces a categorical map; datetime data goes to the categorical path as a list; nothing (no levels, lookup_table or norm) is set when the data is all null"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 345,
+          "end": 400,
+          "why": "SizeMapping._lookup_single plus categorical_mapping: unseen keys fall back to size_range[0] + norm(key) * ptp(size_range), and masked values become NaN; tuple sizes for categorical levels are linspace reversed, so the first level gets the largest size"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 400,
+          "end": 480,
+          "why": "SizeMapping.numeric_mapping: levels are the sorted, NaN-free uniques, or the sorted dict keys when sizes is a dict; a norm tuple becomes Normalize(*norm); clip is forced to True; autoscaling uses the levels; size_range is the min/max of the dict values or the plotter's _default_size_range"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 27,
+          "end": 90,
+          "why": "SemanticMapping base: __init__ only stores the plotter; _check_list_length cycles a short sizes list and truncates a long one, with a warning"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1480,
+          "end": 1560,
+          "why": "variable_type: decides the var_types['size'] that infer_map_type falls back to, e.g. an all-null series counts as numeric and strings as categorical"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1720,
+          "end": 1775,
+          "why": "categorical_order: keeps order of appearance for non-numeric data, sorts numeric data, respects categorical dtype categories and drops nulls; this sets the level order of categorical size maps"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 280,
+          "end": 320,
+          "why": "remove_na: how nulls are removed from the numeric levels before sorting"
+        }
+      ],
+      "calls": [
+        {
+          "code": "size_lookup_table([3, 1, 2, 1])  # -> [(1, 1.0), (2, 1.5), (3, 2.0)]",
+          "expected": "[(1, 1.0), (2, 1.5), (3, 2.0)]"
+        },
+        {
+          "code": "size_lookup_table(['b', 'a', 'c', 'a'])  # -> [('b', 2.0), ('a', 1.5), ('c', 1.0)]",
+          "expected": "[('b', 2.0), ('a', 1.5), ('c', 1.0)]"
+        },
+        {
+          "code": "size_lookup_table(['b', 'a', 'c'], order=['c', 'a'])  # -> [('c', 2.0), ('a', 1.0)]",
+          "expected": "[('c', 2.0), ('a', 1.0)]"
+        },
+        {
+          "code": "size_lookup_table([10, 20, 30], sizes=[5, 7, 9])  # -> [(10, 5.0), (20, 7.0), (30, 9.0)]",
+          "expected": "[(10, 5.0), (20, 7.0), (30, 9.0)]"
+        },
+        {
+          "code": "size_lookup_table([0, 5, 10], sizes=(2, 6), norm=(4, 8))  # -> [(0, 2.0), (5, 3.0), (10, 6.0)]",
+          "expected": "[(0, 2.0), (5, 3.0), (10, 6.0)]"
+        },
+        {
+          "code": "size_lookup_table([None, None])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "size_lookup_table(['x', 'y', 'z'], sizes=[4, 8])  # -> [('x', 4.0), ('y', 8.0), ('z', 4.0)]",
+          "expected": "[('x', 4.0), ('y', 8.0), ('z', 4.0)]"
+        },
+        {
+          "code": "size_lookup_table(['p', 'q', 'r', 's'], size_range=(0, 3))  # -> [('p', 3.0), ('q', 2.0), ('r', 1.0), ('s', 0.0)]",
+          "expected": "[('p', 3.0), ('q', 2.0), ('r', 1.0), ('s', 0.0)]"
+        },
+        {
+          "code": "size_for_value([0, 10], 2.5)  # -> 1.25",
+          "expected": "1.25"
+        },
+        {
+          "code": "size_for_value([0, 10], 40)  # -> 2.0",
+          "expected": "2.0"
+        },
+        {
+          "code": "size_for_value(['a', 'b'], 'z')  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "size_for_value([1, 2, 3], 2, sizes={1: 10, 3: 30}, norm=(1, 3))  # -> 20.0",
+          "expected": "20.0"
+        },
+        {
+          "code": "size_level_for([0, 5, 10], 3.0, sizes=(2, 6), norm=(0, 20))  # -> 5.0",
+          "expected": "5.0"
+        },
+        {
+          "code": "size_level_for(['a', 'b', 'c'], 1.9)  # -> 'a'",
+          "expected": "'a'"
+        }
+      ],
+      "evidence": [
+        "seaborn._base.SizeMapping.infer_map_type",
+        "seaborn._base.SizeMapping.__init__",
+        "seaborn._base.SizeMapping.numeric_mapping",
+        "seaborn._base.SemanticMapping._lookup_single",
+        "seaborn._base.SizeMapping._lookup_single"
+      ],
+      "reference": "from types import SimpleNamespace\n\nimport numpy as np\nimport pandas as pd\n\nfrom seaborn._base import SizeMapping, variable_type\n\n\ndef size_lookup_table(values, sizes=None, order=None, norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    mapping = SizeMapping(plotter, sizes=sizes, order=order, norm=norm)\n    if mapping.levels is None:\n        return []\n    table = []\n    for level in mapping.levels:\n        size = float(mapping.lookup_table[level])\n        key = level.item() if isinstance(level, np.generic) else level\n        table.append((key, round(size, 4)))\n    return table\n\n\ndef size_for_value(values, value, sizes=None, norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    mapping = SizeMapping(plotter, sizes=sizes, norm=norm)\n    if mapping.levels is None:\n        return None\n    if mapping.map_type != \"numeric\" and value not in mapping.lookup_table:\n        return None\n    size = float(mapping._lookup_single(value))\n    if np.isnan(size):\n        return None\n    return round(size, 4)\n\n\ndef size_level_for(values, size, sizes=None, norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    mapping = SizeMapping(plotter, sizes=sizes, norm=norm)\n    if mapping.levels is None:\n        return None\n    if mapping.map_type == \"numeric\":\n        lo, hi = mapping.size_range\n        frac = (size - lo) / (hi - lo)\n        frac = min(max(frac, 0.0), 1.0)\n        return round(float(mapping.norm.inverse(frac)), 4)\n    best = min(\n        mapping.levels,\n        key=lambda lvl: abs(float(mapping.lookup_table[lvl]) - size),\n    )\n    return best.item() if isinstance(best, np.generic) else best\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn.size_diagnostics",
+      "path": "seaborn/size_diagnostics.py",
+      "goal": "Add checks for the `size` semantic that legend code and tests can use before a size mapping is trusted. For a column of values and the same `sizes` / `order` / `norm` arguments the relational functions accept, the maintainer wants to know: which levels don't come back as themselves when their size is reverse-mapped, how the levels rank from largest drawn size to smallest, and which query values the mapping can't represent faithfully (clipped by the norm, or missing from the lookup). All answers must come from seaborn's own size mapping and its existing forward/reverse size helpers, with the default size range passed in explicitly.",
+      "functions": [
+        {
+          "name": "size_roundtrip_mismatches",
+          "signature": "size_roundtrip_mismatches(values, sizes=None, norm=None, size_range=(1.0, 2.0))",
+          "returns": "list of (level, recovered) tuples in the order the package's size mapping stores its levels; level is a plain Python scalar; recovered is whatever the package's existing size-to-level reverse lookup returns; [] when nothing mismatches or the data has no non-null values",
+          "behavior": "For each level, take the size the mapping assigns to it and reverse-map that size with the package's existing size-to-level helper. Keep the levels that don't come back as themselves. For numeric maps, compare against the level as a float rounded to 4 decimals. Map type, norm handling and clipping follow the package."
+        },
+        {
+          "name": "size_rank_levels",
+          "signature": "size_rank_levels(values, sizes=None, order=None, size_range=(1.0, 2.0))",
+          "returns": "list of (level, rank) tuples in the package's level order; level is a plain Python scalar, rank is an int; [] when the data has no non-null values",
+          "behavior": "Dense rank of each level by its resolved size (from the package's existing level-to-size table helper). Rank 1 is the largest drawn size, and levels with equal sizes share a rank. Which level the package gives the largest size is decided by the repository, not restated here."
+        },
+        {
+          "name": "size_overflow_values",
+          "signature": "size_overflow_values(values, candidates, sizes=None, norm=None, size_range=(1.0, 2.0))",
+          "returns": "list of the original candidate objects (unchanged Python types), in input order with duplicates kept and nulls dropped",
+          "behavior": "Non-null candidates the mapping can't represent faithfully. For numeric maps, these are values strictly outside the resolved norm limits (which get clipped). For other maps, they are values the package's single-value size helper can't size. If the data has no non-null values, every non-null candidate is returned. Null detection follows the package's own helper."
+        }
+      ],
+      "requirement": "Add checks for the `size` semantic that legend code and tests can use before a size mapping is trusted. For a column of values and the same `sizes` / `order` / `norm` arguments the relational functions accept, the maintainer wants to know: which levels don't come back as themselves when their size is reverse-mapped, how the levels rank from largest drawn size to smallest, and which query values the mapping can't represent faithfully (clipped by the norm, or missing from the lookup). All answers must come from seaborn's own size mapping and its existing forward/reverse size helpers, with the default size range passed in explicitly.\n\nCreate the file `seaborn/size_diagnostics.py`, importable as `seaborn.size_diagnostics`, with these functions:\n\n- `size_roundtrip_mismatches(values, sizes=None, norm=None, size_range=(1.0, 2.0))`\n  Behavior: For each level, take the size the mapping assigns to it and reverse-map that size with the package's existing size-to-level helper. Keep the levels that don't come back as themselves. For numeric maps, compare against the level as a float rounded to 4 decimals. Map type, norm handling and clipping follow the package.\n  Returns: list of (level, recovered) tuples in the order the package's size mapping stores its levels; level is a plain Python scalar; recovered is whatever the package's existing size-to-level reverse lookup returns; [] when nothing mismatches or the data has no non-null values\n\n- `size_rank_levels(values, sizes=None, order=None, size_range=(1.0, 2.0))`\n  Behavior: Dense rank of each level by its resolved size (from the package's existing level-to-size table helper). Rank 1 is the largest drawn size, and levels with equal sizes share a rank. Which level the package gives the largest size is decided by the repository, not restated here.\n  Returns: list of (level, rank) tuples in the package's level order; level is a plain Python scalar, rank is an int; [] when the data has no non-null values\n\n- `size_overflow_values(values, candidates, sizes=None, norm=None, size_range=(1.0, 2.0))`\n  Behavior: Non-null candidates the mapping can't represent faithfully. For numeric maps, these are values strictly outside the resolved norm limits (which get clipped). For other maps, they are values the package's single-value size helper can't size. If the data has no non-null values, every non-null candidate is returned. Null detection follows the package's own helper.\n  Returns: list of the original candidate objects (unchanged Python types), in input order with duplicates kept and nulls dropped",
+      "targets": [
+        {
+          "name": "seaborn._base.SizeMapping._lookup_single",
+          "kind": "repo",
+          "callees": [
+            "numpy.ma.is_masked",
+            "numpy.ptp"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.size_semantics.size_for_value",
+          "kind": "self",
+          "callees": [
+            "numpy.isnan",
+            "pandas.Series",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.SizeMapping._lookup_single",
+            "seaborn._base.variable_type",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.size_semantics.size_level_for",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.variable_type",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.size_semantics.size_lookup_table",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.variable_type",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.utils.remove_na",
+          "kind": "repo",
+          "callees": [
+            "pandas.notnull"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/size_semantics.py",
+          "start": 1,
+          "end": 70,
+          "why": "The existing helpers build a SizeMapping from a stand-in plotter with _default_size_range injected. size_level_for reverse-maps numeric sizes through norm.inverse on the resolved size_range, with frac clamped to [0, 1] and rounded to 4 decimals, and breaks categorical ties toward the earliest level. size_for_value returns None for categorical misses. size_lookup_table unwraps numpy scalars."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 28,
+          "end": 70,
+          "why": "SemanticMapping class attributes default levels/map_type/lookup_table to None, which is how all-null data shows up. __call__ dispatches to _lookup_single, and the base _lookup_single is a plain lookup_table index."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 270,
+          "end": 330,
+          "why": "SizeMapping.__init__ runs size mapping only when the data has non-nulls. infer_map_type makes any norm force a numeric map, and a dict or list of sizes force a categorical map, whatever the data type."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 330,
+          "end": 400,
+          "why": "SizeMapping._lookup_single falls back to norm(key) on a KeyError and scales by ptp(size_range), so unseen numeric values are sized. categorical_mapping builds a reversed linspace (the first level gets the largest size), copies dict sizes including extra keys, and raises if any level is missing from the dict."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 400,
+          "end": 480,
+          "why": "In numeric_mapping, a dict plus a norm makes the levels the sorted dict keys and size_range the min/max of the dict values. A tuple norm becomes Normalize(*norm). clip=True clamps out-of-range values, and autoscaling uses NaN-free levels."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1480,
+          "end": 1580,
+          "why": "variable_type treats 0/1 and all-NA data as numeric and object sequences of Numbers as numeric. That decides the map type when neither sizes nor norm forces one."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1760,
+          "end": 1800,
+          "why": "categorical_order keeps the order of first appearance for non-numeric data, sorts numeric data, and filters nulls. That sets the level order the rank output must follow."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 230,
+          "end": 250,
+          "why": "remove_na masks with pd.notnull and returns the same container type. It drops None/NaN but keeps the Python types of object Series elements."
+        }
+      ],
+      "calls": [
+        {
+          "code": "size_roundtrip_mismatches([1, 2, 3, 4, 5], norm=(2, 4))  # -> [(1, 2.0), (5, 4.0)]",
+          "expected": "[(1, 2.0), (5, 4.0)]"
+        },
+        {
+          "code": "size_roundtrip_mismatches([1, None, 3, 4], norm=(2, 3))  # -> [(1.0, 2.0), (4.0, 3.0)]",
+          "expected": "[(1.0, 2.0), (4.0, 3.0)]"
+        },
+        {
+          "code": "size_roundtrip_mismatches([1, 2, 3], sizes={1: 10, 2: 30, 3: 20}, norm=(1, 3))  # -> [(2, 3.0), (3, 2.0)]",
+          "expected": "[(2, 3.0), (3, 2.0)]"
+        },
+        {
+          "code": "size_roundtrip_mismatches(['x', 'y', 'z'], sizes=[3, 3, 1])  # -> [('y', 'x')]",
+          "expected": "[('y', 'x')]"
+        },
+        {
+          "code": "size_roundtrip_mismatches(['a', 'b', 'a', 'c'])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "size_roundtrip_mismatches([None, None])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "size_rank_levels(['b', 'a', 'c'])  # -> [('b', 1), ('a', 2), ('c', 3)]",
+          "expected": "[('b', 1), ('a', 2), ('c', 3)]"
+        },
+        {
+          "code": "size_rank_levels([3, 1, 2])  # -> [(1, 3), (2, 2), (3, 1)]",
+          "expected": "[(1, 3), (2, 2), (3, 1)]"
+        },
+        {
+          "code": "size_rank_levels(['a', 'b', 'c'], order=['c', 'a', 'b'])  # -> [('c', 1), ('a', 2), ('b', 3)]",
+          "expected": "[('c', 1), ('a', 2), ('b', 3)]"
+        },
+        {
+          "code": "size_rank_levels(['p', 'q', 'r'], sizes=[2, 1, 2])  # -> [('p', 1), ('q', 2), ('r', 1)]",
+          "expected": "[('p', 1), ('q', 2), ('r', 1)]"
+        },
+        {
+          "code": "size_overflow_values([1, 2, 3], [0, 2, None, 5])  # -> [0, 5]",
+          "expected": "[0, 5]"
+        },
+        {
+          "code": "size_overflow_values([1, 2, 3], [1, 3, 5], norm=(2, 4))  # -> [1, 5]",
+          "expected": "[1, 5]"
+        },
+        {
+          "code": "size_overflow_values(['a', 'b'], ['a', 'z', None, 'b', 'z'])  # -> ['z', 'z']",
+          "expected": "['z', 'z']"
+        },
+        {
+          "code": "size_overflow_values([1, 2], [4, 5, 1], sizes={1: 10, 2: 20, 5: 30})  # -> [4]",
+          "expected": "[4]"
+        },
+        {
+          "code": "size_overflow_values([None], ['a', None])  # -> ['a']",
+          "expected": "['a']"
+        }
+      ],
+      "evidence": [
+        "seaborn.size_semantics.size_level_for",
+        "seaborn._base.variable_type",
+        "seaborn._base.SemanticMapping._lookup_single",
+        "seaborn._base.SizeMapping.__init__",
+        "seaborn._base.SizeMapping.numeric_mapping",
+        "seaborn.utils.remove_na"
+      ],
+      "reference": "from types import SimpleNamespace\n\nimport numpy as np\nimport pandas as pd\n\nfrom seaborn._base import SizeMapping, variable_type\nfrom seaborn.utils import remove_na\nfrom seaborn.size_semantics import size_lookup_table, size_for_value, size_level_for\n\n\ndef size_roundtrip_mismatches(values, sizes=None, norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    mapping = SizeMapping(plotter, sizes=sizes, norm=norm)\n    if mapping.levels is None:\n        return []\n    out = []\n    for level in mapping.levels:\n        size = float(mapping._lookup_single(level))\n        back = size_level_for(values, size, sizes=sizes, norm=norm, size_range=size_range)\n        key = level.item() if isinstance(level, np.generic) else level\n        expected = round(float(key), 4) if mapping.map_type == \"numeric\" else key\n        if back != expected:\n            out.append((key, back))\n    return out\n\n\ndef size_rank_levels(values, sizes=None, order=None, size_range=(1.0, 2.0)):\n    table = size_lookup_table(values, sizes=sizes, order=order, size_range=size_range)\n    if not table:\n        return []\n    distinct = sorted({size for _, size in table}, reverse=True)\n    rank_of = {size: i + 1 for i, size in enumerate(distinct)}\n    ranked = []\n    for level, size in table:\n        ranked.append((level, rank_of[size]))\n    return ranked\n\n\ndef size_overflow_values(values, candidates, sizes=None, norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    mapping = SizeMapping(plotter, sizes=sizes, norm=norm)\n    cands = remove_na(pd.Series(list(candidates), dtype=object)).tolist()\n    if mapping.levels is None:\n        return cands\n    out = []\n    for c in cands:\n        size = size_for_value(values, c, sizes=sizes, norm=norm, size_range=size_range)\n        if size is None:\n            out.append(c)\n            continue\n        if mapping.map_type == \"numeric\":\n            vmin, vmax = mapping.norm.vmin, mapping.norm.vmax\n            if c < vmin or c > vmax:\n                out.append(c)\n    return out\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn.semantic_alignment",
+      "path": "seaborn/semantic_alignment.py",
+      "goal": "When a scatterplot maps the same numeric column to both `hue` and `size`, the two legends can quietly disagree. Size clips its norm but hue does not. List `sizes` get cycled or truncated, and a size dict brings its own range. Add a module that works out, without drawing anything, where each level lands on the hue scale compared with the size scale, which list slot each level actually gets when `sizes` is a list, and which query values only one of the two semantics clips. Every answer must come from seaborn's own hue and size mappings and its existing size helpers, with the default size range passed in explicitly.",
+      "functions": [
+        {
+          "name": "hue_size_fractions",
+          "signature": "hue_size_fractions(values, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))",
+          "returns": "list of (level, hue_fraction, size_fraction) tuples in the order the package's size lookup-table helper lists levels; level is a plain Python scalar; both fractions are Python floats rounded to 4 decimals; [] when the data has no non-null values or the size map is not numeric",
+          "behavior": "For each size level: hue_fraction is the level passed through the norm that the package's numeric hue mapping resolves for `values` and `hue_norm` (applied as-is). size_fraction is the level's resolved size expressed as a fraction of the size mapping's own resolved size range (0.0 if that range is degenerate)."
+        },
+        {
+          "name": "size_list_cycles",
+          "signature": "size_list_cycles(values, sizes, order=None)",
+          "returns": "list of (level, slot, size) tuples in the package's categorical level order; level is a plain Python scalar, slot is an int index into `sizes`, size is a Python float rounded to 4 decimals; [] when the data has no non-null values",
+          "behavior": "For a list `sizes`: the index of the list entry each level receives once the package applies its own list-length handling, alongside the size from the package's existing level-to-size table helper. Level order, null handling and how `order` is honoured follow the package. Length warnings are suppressed."
+        },
+        {
+          "name": "hue_size_clip_conflicts",
+          "signature": "hue_size_clip_conflicts(values, candidates, hue_norm=None, size_norm=None, size_range=(1.0, 2.0))",
+          "returns": "list of (candidate, which) tuples in input order with duplicates kept and nulls dropped; candidate is the original object (unchanged Python type); which is the str 'hue' or 'size'; [] when the data has no non-null values or the size map is not numeric",
+          "behavior": "Lists the candidates that exactly one semantic cannot represent. 'size' means the package's existing size-overflow helper flags the candidate but the candidate is inside the resolved numeric hue norm limits. 'hue' means the reverse. Null detection follows the package's own helper."
+        }
+      ],
+      "requirement": "When a scatterplot maps the same numeric column to both `hue` and `size`, the two legends can quietly disagree. Size clips its norm but hue does not. List `sizes` get cycled or truncated, and a size dict brings its own range. Add a module that works out, without drawing anything, where each level lands on the hue scale compared with the size scale, which list slot each level actually gets when `sizes` is a list, and which query values only one of the two semantics clips. Every answer must come from seaborn's own hue and size mappings and its existing size helpers, with the default size range passed in explicitly.\n\nCreate the file `seaborn/semantic_alignment.py`, importable as `seaborn.semantic_alignment`, with these functions:\n\n- `hue_size_fractions(values, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))`\n  Behavior: For each size level: hue_fraction is the level passed through the norm that the package's numeric hue mapping resolves for `values` and `hue_norm` (applied as-is). size_fraction is the level's resolved size expressed as a fraction of the size mapping's own resolved size range (0.0 if that range is degenerate).\n  Returns: list of (level, hue_fraction, size_fraction) tuples in the order the package's size lookup-table helper lists levels; level is a plain Python scalar; both fractions are Python floats rounded to 4 decimals; [] when the data has no non-null values or the size map is not numeric\n\n- `size_list_cycles(values, sizes, order=None)`\n  Behavior: For a list `sizes`: the index of the list entry each level receives once the package applies its own list-length handling, alongside the size from the package's existing level-to-size table helper. Level order, null handling and how `order` is honoured follow the package. Length warnings are suppressed.\n  Returns: list of (level, slot, size) tuples in the package's categorical level order; level is a plain Python scalar, slot is an int index into `sizes`, size is a Python float rounded to 4 decimals; [] when the data has no non-null values\n\n- `hue_size_clip_conflicts(values, candidates, hue_norm=None, size_norm=None, size_range=(1.0, 2.0))`\n  Behavior: Lists the candidates that exactly one semantic cannot represent. 'size' means the package's existing size-overflow helper flags the candidate but the candidate is inside the resolved numeric hue norm limits. 'hue' means the reverse. Null detection follows the package's own helper.\n  Returns: list of (candidate, which) tuples in input order with duplicates kept and nulls dropped; candidate is the original object (unchanged Python type); which is the str 'hue' or 'size'; [] when the data has no non-null values or the size map is not numeric",
+      "targets": [
+        {
+          "name": "seaborn._base.HueMapping.numeric_mapping",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.colors.ListedColormap",
+            "matplotlib.colors.Normalize",
+            "numpy.asarray",
+            "numpy.sort",
+            "seaborn.palettes.color_palette",
+            "seaborn.utils.remove_na"
+          ]
+        },
+        {
+          "name": "seaborn._base.SemanticMapping._check_list_length",
+          "kind": "repo",
+          "callees": [
+            "itertools.cycle",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "seaborn._base.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "numpy.sort",
+            "pandas.Series",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.size_diagnostics.size_overflow_values",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.variable_type",
+            "seaborn.size_semantics.size_for_value",
+            "seaborn.utils.remove_na",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.size_semantics.size_lookup_table",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.variable_type",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.utils.remove_na",
+          "kind": "repo",
+          "callees": [
+            "pandas.notnull"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 90,
+          "end": 260,
+          "why": "HueMapping.__init__ and numeric_mapping: a None palette defaults to 'ch:', a tuple norm becomes Normalize(*norm), the norm autoscales from data.dropna() only when it is not already scaled, and it does NOT set clip=True. So hue fractions can fall outside [0, 1], and an empty plotter leaves the mapping unset."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 28,
+          "end": 90,
+          "why": "SemanticMapping._check_list_length: a short list is cycled with zip(levels, itertools.cycle(values)) and a long one is truncated to len(levels), with a UserWarning. Feeding it index lists recovers each level's slot."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 260,
+          "end": 500,
+          "why": "SizeMapping.__init__ / infer_map_type: a norm forces a numeric map and a dict or list forces a categorical one. Empty data leaves levels as None. numeric_mapping sets norm.clip=True; with a dict, the levels are the sorted keys and size_range is (min, max) of the dict values. _lookup_single falls back to the norm for unseen keys, and categorical_mapping uses categorical_order plus the list-length check."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1640,
+          "end": 1810,
+          "why": "variable_type decides numeric vs categorical (all-NA counts as numeric, object entries are inspected). categorical_order sorts unique values only when numeric, otherwise keeps appearance order, and filters nulls only when no explicit order is given."
+        },
+        {
+          "path": "seaborn/size_semantics.py",
+          "start": 1,
+          "end": 35,
+          "why": "size_lookup_table unwraps numpy levels with .item(), rounds sizes to 4 decimals, and returns [] for empty data. It is the level/size source that the fractions and slots are zipped against."
+        },
+        {
+          "path": "seaborn/size_diagnostics.py",
+          "start": 40,
+          "end": 75,
+          "why": "size_overflow_values drops nulls with remove_na on an object Series, keeps the original candidate objects, and flags numeric candidates strictly outside mapping.norm.vmin/vmax. It returns every candidate when the data is empty, which is why emptiness must be checked first."
+        }
+      ],
+      "calls": [
+        {
+          "code": "hue_size_fractions([1, 2, 3], hue_norm=(0, 2))  # [(1, 0.5, 0.0), (2, 1.0, 0.5), (3, 1.5, 1.0)]",
+          "expected": "[(1, 0.5, 0.0), (2, 1.0, 0.5), (3, 1.5, 1.0)]"
+        },
+        {
+          "code": "hue_size_fractions([1, 2, 3], size_norm=(0, 2))  # [(1, 0.0, 0.5), (2, 0.5, 1.0), (3, 1.0, 1.0)]",
+          "expected": "[(1, 0.0, 0.5), (2, 0.5, 1.0), (3, 1.0, 1.0)]"
+        },
+        {
+          "code": "hue_size_fractions([1, 2, 3], sizes={1: 10, 2: 30, 3: 20}, size_norm=(1, 3))  # [(1, 0.0, 0.0), (2, 0.5, 1.0), (3, 1.0, 0.5)]",
+          "expected": "[(1, 0.0, 0.0), (2, 0.5, 1.0), (3, 1.0, 0.5)]"
+        },
+        {
+          "code": "hue_size_fractions([1, None, 3])  # [(1.0, 0.0, 0.0), (3.0, 1.0, 1.0)]",
+          "expected": "[(1.0, 0.0, 0.0), (3.0, 1.0, 1.0)]"
+        },
+        {
+          "code": "hue_size_fractions(['a', 'b'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "size_list_cycles(['a', 'b', 'c'], [5, 10])  # [('a', 0, 5.0), ('b', 1, 10.0), ('c', 0, 5.0)]",
+          "expected": "[('a', 0, 5.0), ('b', 1, 10.0), ('c', 0, 5.0)]"
+        },
+        {
+          "code": "size_list_cycles([2, 1, 2], [4, 8, 16])  # [(1, 0, 4.0), (2, 1, 8.0)]",
+          "expected": "[(1, 0, 4.0), (2, 1, 8.0)]"
+        },
+        {
+          "code": "size_list_cycles(['x', 'y'], [3], order=['y', 'x', 'z'])  # [('y', 0, 3.0), ('x', 0, 3.0), ('z', 0, 3.0)]",
+          "expected": "[('y', 0, 3.0), ('x', 0, 3.0), ('z', 0, 3.0)]"
+        },
+        {
+          "code": "size_list_cycles(['b', None, 'a'], [1, 2])  # [('b', 0, 1.0), ('a', 1, 2.0)]",
+          "expected": "[('b', 0, 1.0), ('a', 1, 2.0)]"
+        },
+        {
+          "code": "size_list_cycles([None, None], [1, 2])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "hue_size_clip_conflicts([1, 2, 3], [0, 2, 4], hue_norm=(0, 4))  # [(0, 'size'), (4, 'size')]",
+          "expected": "[(0, 'size'), (4, 'size')]"
+        },
+        {
+          "code": "hue_size_clip_conflicts([1, 2, 3], [0, 2, 4], size_norm=(0, 4))  # [(0, 'hue'), (4, 'hue')]",
+          "expected": "[(0, 'hue'), (4, 'hue')]"
+        },
+        {
+          "code": "hue_size_clip_conflicts([1, 2, 3], [0, 4, None, 0.5], hue_norm=(0, 3))  # [(0, 'size'), (0.5, 'size')]",
+          "expected": "[(0, 'size'), (0.5, 'size')]"
+        },
+        {
+          "code": "hue_size_clip_conflicts([None, None], [1])  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "seaborn.size_diagnostics.size_overflow_values",
+        "seaborn._base.variable_type",
+        "seaborn._base.categorical_order",
+        "seaborn._base.SizeMapping.categorical_mapping",
+        "seaborn._base.SemanticMapping._check_list_length",
+        "seaborn._base.HueMapping.numeric_mapping"
+      ],
+      "reference": "import warnings\nfrom types import SimpleNamespace\n\nimport pandas as pd\n\nfrom seaborn._base import HueMapping, SizeMapping, categorical_order, variable_type\nfrom seaborn.utils import remove_na\nfrom seaborn.size_semantics import size_lookup_table\nfrom seaborn.size_diagnostics import size_overflow_values\n\n\ndef hue_size_fractions(values, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    mapping = SizeMapping(plotter, sizes=sizes, norm=size_norm)\n    if mapping.levels is None or mapping.map_type != \"numeric\":\n        return []\n    table = size_lookup_table(values, sizes=sizes, norm=size_norm, size_range=size_range)\n    hue_map = HueMapping(SimpleNamespace(plot_data={}))\n    _, _, norm, _ = hue_map.numeric_mapping(pd.to_numeric(data), None, hue_norm)\n    lo, hi = mapping.size_range\n    out = []\n    for level, size in table:\n        hue_frac = round(float(norm(level)), 4)\n        if hi == lo:\n            size_frac = 0.0\n        else:\n            size_frac = round(float((size - lo) / (hi - lo)), 4)\n        out.append((level, hue_frac, size_frac))\n    return out\n\n\ndef size_list_cycles(values, sizes, order=None):\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\", UserWarning)\n        table = size_lookup_table(values, sizes=list(sizes), order=order)\n        if not table:\n            return []\n        levels = categorical_order(pd.Series(values), order)\n        mapping = SizeMapping(SimpleNamespace(plot_data={}))\n        slots = mapping._check_list_length(levels, list(range(len(sizes))), \"sizes\")\n    out = []\n    for (level, size), slot in zip(table, slots):\n        out.append((level, int(slot), size))\n    return out\n\n\ndef hue_size_clip_conflicts(values, candidates, hue_norm=None, size_norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    mapping = SizeMapping(plotter, norm=size_norm)\n    if mapping.levels is None or mapping.map_type != \"numeric\":\n        return []\n    clipped = size_overflow_values(values, candidates, norm=size_norm, size_range=size_range)\n    hue_map = HueMapping(SimpleNamespace(plot_data={}))\n    _, _, norm, _ = hue_map.numeric_mapping(pd.to_numeric(data), None, hue_norm)\n    cands = remove_na(pd.Series(list(candidates), dtype=object)).tolist()\n    out = []\n    for c in cands:\n        size_clip = c in clipped\n        hue_clip = bool(c < norm.vmin or c > norm.vmax)\n        if size_clip and not hue_clip:\n            out.append((c, \"size\"))\n        elif hue_clip and not size_clip:\n            out.append((c, \"hue\"))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn.dual_semantics",
+      "path": "seaborn/dual_semantics.py",
+      "goal": "When one numeric column drives both `hue` and `size` in a relational plot, legend and QA code needs to know, without drawing anything, what colour and what size seaborn gives any query value, and how far apart the two scales place it. Colour unclipped and size clipped, explicit norms, tuple and dict `sizes` should all behave exactly as seaborn's own hue and size mappings do. Also add a way to find the data level where the two scales disagree most, reported with its colour, size and signed gap, built on the package's existing hue/size fraction helper. The default size range is passed in explicitly instead of taken from a plotter.",
+      "functions": [
+        {
+          "name": "swatch_table",
+          "signature": "swatch_table(values, queries, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))",
+          "returns": "list of (query, color, size) tuples in the order of `queries`; query is the original object unchanged; color is a lowercase '#rrggbb' str (alpha dropped); size is a Python float rounded to 4 decimals, or None if the size is NaN; [] when the data has no non-null values or either semantic is not numeric",
+          "behavior": "Builds seaborn's hue mapping (long-form input) and size mapping for `values`, then looks up all queries at once through each mapping's own vectorised call. Colours, including out-of-range and unseen values, are whatever the hue mapping returns. Sizes are whatever the size mapping returns."
+        },
+        {
+          "name": "scale_offsets",
+          "signature": "scale_offsets(values, queries, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))",
+          "returns": "list of (query, hue_position, size_position, offset) tuples in input order, with nulls dropped and duplicates kept; query is the original object; the other three are Python floats rounded to 4 decimals; [] when the data has no non-null values or either semantic is not numeric",
+          "behavior": "hue_position is the query passed through the norm held by the package's hue mapping. size_position is the size mapping's single-value size for the query, expressed as a fraction of that mapping's resolved size range (0.0 if the range is degenerate). offset is hue_position minus size_position, computed before rounding. Null detection follows the package's own helper."
+        },
+        {
+          "name": "most_divergent_level",
+          "signature": "most_divergent_level(values, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))",
+          "returns": "tuple (level, color, size, gap): level is a plain Python scalar, color a lowercase '#rrggbb' str, size a Python float rounded to 4 decimals, gap a Python float rounded to 4 decimals; None when there are no fractions",
+          "behavior": "Using the package's existing per-level hue/size fraction helper, gap = hue fraction minus size fraction, rounded to 4 decimals. Picks the level with the largest absolute gap. Ties go to the earliest level in that helper's order. Reports that level's colour from the hue mapping's single-value lookup and its size from the package's existing single-value size helper."
+        }
+      ],
+      "requirement": "When one numeric column drives both `hue` and `size` in a relational plot, legend and QA code needs to know, without drawing anything, what colour and what size seaborn gives any query value, and how far apart the two scales place it. Colour unclipped and size clipped, explicit norms, tuple and dict `sizes` should all behave exactly as seaborn's own hue and size mappings do. Also add a way to find the data level where the two scales disagree most, reported with its colour, size and signed gap, built on the package's existing hue/size fraction helper. The default size range is passed in explicitly instead of taken from a plotter.\n\nCreate the file `seaborn/dual_semantics.py`, importable as `seaborn.dual_semantics`, with these functions:\n\n- `swatch_table(values, queries, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))`\n  Behavior: Builds seaborn's hue mapping (long-form input) and size mapping for `values`, then looks up all queries at once through each mapping's own vectorised call. Colours, including out-of-range and unseen values, are whatever the hue mapping returns. Sizes are whatever the size mapping returns.\n  Returns: list of (query, color, size) tuples in the order of `queries`; query is the original object unchanged; color is a lowercase '#rrggbb' str (alpha dropped); size is a Python float rounded to 4 decimals, or None if the size is NaN; [] when the data has no non-null values or either semantic is not numeric\n\n- `scale_offsets(values, queries, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))`\n  Behavior: hue_position is the query passed through the norm held by the package's hue mapping. size_position is the size mapping's single-value size for the query, expressed as a fraction of that mapping's resolved size range (0.0 if the range is degenerate). offset is hue_position minus size_position, computed before rounding. Null detection follows the package's own helper.\n  Returns: list of (query, hue_position, size_position, offset) tuples in input order, with nulls dropped and duplicates kept; query is the original object; the other three are Python floats rounded to 4 decimals; [] when the data has no non-null values or either semantic is not numeric\n\n- `most_divergent_level(values, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))`\n  Behavior: Using the package's existing per-level hue/size fraction helper, gap = hue fraction minus size fraction, rounded to 4 decimals. Picks the level with the largest absolute gap. Ties go to the earliest level in that helper's order. Reports that level's colour from the hue mapping's single-value lookup and its size from the package's existing single-value size helper.\n  Returns: tuple (level, color, size, gap): level is a plain Python scalar, color a lowercase '#rrggbb' str, size a Python float rounded to 4 decimals, gap a Python float rounded to 4 decimals; None when there are no fractions",
+      "targets": [
+        {
+          "name": "seaborn._base.HueMapping._lookup_single",
+          "kind": "repo",
+          "callees": [
+            "numpy.isnan",
+            "numpy.ma.is_masked",
+            "seaborn.utils.desaturate"
+          ]
+        },
+        {
+          "name": "seaborn._base.SizeMapping._lookup_single",
+          "kind": "repo",
+          "callees": [
+            "numpy.ma.is_masked",
+            "numpy.ptp"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.semantic_alignment.hue_size_fractions",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "pandas.to_numeric",
+            "seaborn._base.HueMapping",
+            "seaborn._base.HueMapping.numeric_mapping",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.variable_type",
+            "seaborn.size_semantics.size_lookup_table",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.size_semantics.size_for_value",
+          "kind": "self",
+          "callees": [
+            "numpy.isnan",
+            "pandas.Series",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.SizeMapping._lookup_single",
+            "seaborn._base.variable_type",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.utils.remove_na",
+          "kind": "repo",
+          "callees": [
+            "pandas.notnull"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 28,
+          "end": 90,
+          "why": "SemanticMapping class defaults (levels/map_type/lookup_table are None until set) and __call__ going vectorised only for list/ndarray/Series keys"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 90,
+          "end": 180,
+          "why": "HueMapping.__init__ reads plotter.plot_data['hue'], var_types and input_format, skips setting attributes when all values are null, and stores norm/cmap only for numeric maps"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 178,
+          "end": 230,
+          "why": "HueMapping._lookup_single falls back to cmap(norm(key)) for unseen keys with no clipping, so over and under colours come from the colormap; infer_map_type decides when a palette or norm forces numeric or categorical"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 260,
+          "end": 310,
+          "why": "HueMapping.numeric_mapping: tuple hue_norm becomes Normalize, autoscaling from the data, and the lookup table is cmap(norm(levels)); a dict palette leaves norm unconverted"
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 310,
+          "end": 540,
+          "why": "SizeMapping: list/dict sizes infer categorical unless a norm is given, norm.clip=True, size_range from a tuple, from dict min/max, or from the plotter default, and _lookup_single interpolates with size_range[0] + normed*ptp"
+        },
+        {
+          "path": "seaborn/semantic_alignment.py",
+          "start": 1,
+          "end": 40,
+          "why": "hue_size_fractions returns [] for non-numeric or empty size maps and gives plain-scalar levels with fractions rounded to 4 decimals in size lookup-table order"
+        },
+        {
+          "path": "seaborn/size_semantics.py",
+          "start": 1,
+          "end": 60,
+          "why": "size_lookup_table unwraps numpy scalars with .item(); size_for_value returns a rounded float or None"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 120,
+          "end": 250,
+          "why": "color_palette(as_cmap=True) dispatches 'blend:' and 'ch:' strings to continuous colormaps"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 640,
+          "end": 700,
+          "why": "blend_palette builds a LinearSegmentedColormap.from_list, a linear 256-entry LUT, which fixes the hex values at the fractions"
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 240,
+          "end": 270,
+          "why": "remove_na null detection, used for both the data levels and the query filtering"
+        }
+      ],
+      "calls": [
+        {
+          "code": "swatch_table([0, 4], [0, 1, 2, 3, 4, 8, -4], palette=\"blend:#000000,#ffffff\")  # -> [(0, '#000000', 1.0), (1, '#404040', 1.25), (2, '#808080', 1.5), (3, '#c0c0c0', 1.75), (4, '#ffffff', 2.0), (8, '#ffffff', 2.0), (-4, '#000000', 1.0)]",
+          "expected": "[(0, '#000000', 1.0), (1, '#404040', 1.25), (2, '#808080', 1.5), (3, '#c0c0c0', 1.75), (4, '#ffffff', 2.0), (8, '#ffffff', 2.0), (-4, '#000000', 1.0)]"
+        },
+        {
+          "code": "swatch_table([0, 4], [0, 4, 8], palette=\"blend:#000000,#ffffff\", hue_norm=(0, 8))  # -> [(0, '#000000', 1.0), (4, '#808080', 2.0), (8, '#ffffff', 2.0)]",
+          "expected": "[(0, '#000000', 1.0), (4, '#808080', 2.0), (8, '#ffffff', 2.0)]"
+        },
+        {
+          "code": "swatch_table([0, 4], [1], palette=\"blend:#000000,#ffffff\", sizes=(2, 10))  # -> [(1, '#404040', 4.0)]",
+          "expected": "[(1, '#404040', 4.0)]"
+        },
+        {
+          "code": "swatch_table([\"a\", \"b\"], [\"a\"])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "swatch_table([], [1])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "scale_offsets([0, 10], [0, 5, 10], sizes={0: 5, 10: 1}, size_norm=(0, 10))  # -> [(0, 0.0, 1.0, -1.0), (5, 0.5, 0.5, 0.0), (10, 1.0, 0.0, 1.0)]",
+          "expected": "[(0, 0.0, 1.0, -1.0), (5, 0.5, 0.5, 0.0), (10, 1.0, 0.0, 1.0)]"
+        },
+        {
+          "code": "scale_offsets([0, 4], [-4, 2, 8])  # -> [(-4, -1.0, 0.0, -1.0), (2, 0.5, 0.5, 0.0), (8, 2.0, 1.0, 1.0)]",
+          "expected": "[(-4, -1.0, 0.0, -1.0), (2, 0.5, 0.5, 0.0), (8, 2.0, 1.0, 1.0)]"
+        },
+        {
+          "code": "scale_offsets([0, 4], [2, 4], hue_norm=(0, 8))  # -> [(2, 0.25, 0.5, -0.25), (4, 0.5, 1.0, -0.5)]",
+          "expected": "[(2, 0.25, 0.5, -0.25), (4, 0.5, 1.0, -0.5)]"
+        },
+        {
+          "code": "scale_offsets([0, 4], [None, 1])  # -> [(1, 0.25, 0.25, 0.0)]",
+          "expected": "[(1, 0.25, 0.25, 0.0)]"
+        },
+        {
+          "code": "scale_offsets([0, 4], [2], sizes=[1, 2])  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "scale_offsets([1, 3], [2], sizes=(2.0, 2.0))  # -> [(2, 0.5, 0.0, 0.5)]",
+          "expected": "[(2, 0.5, 0.0, 0.5)]"
+        },
+        {
+          "code": "most_divergent_level([0, 4], palette=\"blend:#000000,#ffffff\", hue_norm=(0, 8))  # -> (4, '#808080', 2.0, -0.5)",
+          "expected": "(4, '#808080', 2.0, -0.5)"
+        },
+        {
+          "code": "most_divergent_level([0, 10], palette=\"blend:#000000,#ffffff\", sizes={0: 5, 10: 1}, size_norm=(0, 10))  # -> (0, '#000000', 5.0, -1.0)",
+          "expected": "(0, '#000000', 5.0, -1.0)"
+        },
+        {
+          "code": "most_divergent_level([\"a\", \"b\"])  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "seaborn.semantic_alignment.hue_size_fractions",
+        "seaborn._base.HueMapping.numeric_mapping",
+        "seaborn._base.HueMapping._lookup_single",
+        "seaborn._base.SizeMapping._lookup_single",
+        "seaborn._base.SemanticMapping.__call__",
+        "seaborn._base.HueMapping.__init__"
+      ],
+      "reference": "from types import SimpleNamespace\n\nimport numpy as np\nimport pandas as pd\nimport matplotlib as mpl\n\nfrom seaborn._base import HueMapping, SizeMapping, variable_type\nfrom seaborn.utils import remove_na\nfrom seaborn.size_semantics import size_for_value\nfrom seaborn.semantic_alignment import hue_size_fractions\n\n\ndef swatch_table(values, queries, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    hue_plotter = SimpleNamespace(\n        plot_data={\"hue\": data},\n        var_types={\"hue\": variable_type(data)},\n        input_format=\"long\",\n    )\n    hue_map = HueMapping(hue_plotter, palette=palette, norm=hue_norm)\n    size_plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    size_map = SizeMapping(size_plotter, sizes=sizes, norm=size_norm)\n    if hue_map.map_type != \"numeric\" or size_map.levels is None or size_map.map_type != \"numeric\":\n        return []\n    qs = list(queries)\n    colors = hue_map(qs)\n    sized = size_map(qs)\n    out = []\n    for q, color, size in zip(qs, colors, sized):\n        size = float(size)\n        out.append((q, mpl.colors.to_hex(color), None if np.isnan(size) else round(size, 4)))\n    return out\n\n\ndef scale_offsets(values, queries, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0)):\n    data = pd.Series(values)\n    hue_plotter = SimpleNamespace(\n        plot_data={\"hue\": data},\n        var_types={\"hue\": variable_type(data)},\n        input_format=\"long\",\n    )\n    hue_map = HueMapping(hue_plotter, norm=hue_norm)\n    size_plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    size_map = SizeMapping(size_plotter, sizes=sizes, norm=size_norm)\n    if hue_map.map_type != \"numeric\" or size_map.levels is None or size_map.map_type != \"numeric\":\n        return []\n    lo, hi = size_map.size_range\n    cands = remove_na(pd.Series(list(queries), dtype=object)).tolist()\n    out = []\n    for q in cands:\n        hue_pos = float(hue_map.norm(q))\n        size = float(size_map._lookup_single(q))\n        size_pos = 0.0 if hi == lo else (size - lo) / (hi - lo)\n        out.append((q, round(hue_pos, 4), round(size_pos, 4), round(hue_pos - size_pos, 4)))\n    return out\n\n\ndef most_divergent_level(values, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0)):\n    fractions = hue_size_fractions(\n        values, hue_norm=hue_norm, sizes=sizes, size_norm=size_norm, size_range=size_range\n    )\n    if not fractions:\n        return None\n    best = None\n    for level, hue_frac, size_frac in fractions:\n        gap = round(hue_frac - size_frac, 4)\n        if best is None or abs(gap) > abs(best[1]):\n            best = (level, gap)\n    data = pd.Series(values)\n    hue_plotter = SimpleNamespace(\n        plot_data={\"hue\": data},\n        var_types={\"hue\": variable_type(data)},\n        input_format=\"long\",\n    )\n    hue_map = HueMapping(hue_plotter, palette=palette, norm=hue_norm)\n    color = mpl.colors.to_hex(hue_map._lookup_single(best[0]))\n    size = size_for_value(values, best[0], sizes=sizes, norm=size_norm, size_range=size_range)\n    return (best[0], color, size, best[1])\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn.hue_resolution",
+      "path": "seaborn/hue_resolution.py",
+      "goal": "Legend and QA code needs to know, without drawing anything, how seaborn would set up the `hue` semantic for a column: whether the hue map ends up numeric or categorical given the `palette` / `norm` / input format, and what norm limits it resolves. For a numeric column that drives both hue and size, it also needs a per-query report giving the colour seaborn would draw, the size it would draw and the signed gap between the two scales, built on the package's existing per-query offset helper. It should also say where each query's colour comes from: a stored data level, interpolation, a clipped colormap end, or the blank fallback. Every answer must come from seaborn's own hue and size mappings.",
+      "functions": [
+        {
+          "name": "hue_scale_kind",
+          "signature": "hue_scale_kind(values, palette=None, norm=None, input_format=\"long\")",
+          "returns": "tuple (map_type, vmin, vmax): map_type is a plain str ('numeric' or 'categorical'); vmin and vmax are Python floats rounded to 4 decimals, or both None when the map is not numeric or the resolved norm is not a matplotlib Normalize; None when the data has no non-null values",
+          "behavior": "Works out the hue map type exactly as the package's hue mapping decides it from palette, norm, input format and the data's variable type. For numeric maps, it reports the limits of the norm that the package's numeric hue resolution produces. Precedence between those inputs is the repository's."
+        },
+        {
+          "name": "query_swatch_report",
+          "signature": "query_swatch_report(values, queries, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))",
+          "returns": "list of (query, color, size, offset) tuples in the order, null handling and duplicate handling of the package's existing per-query hue/size offset helper; query is the original object; color is a lowercase '#rrggbb' str (alpha dropped); size is a Python float rounded to 4 decimals (None if NaN); offset is that helper's rounded float; [] when that helper returns nothing or the hue map built with `palette` is not numeric",
+          "behavior": "Starts from the package's existing hue/size offset helper. For each query it reports the colour from the hue mapping's single-value lookup (built with `palette`, long-form input) and the size from the size mapping's single-value lookup, so values outside the data range behave exactly as each mapping handles them."
+        },
+        {
+          "name": "hue_lookup_sources",
+          "signature": "hue_lookup_sources(values, queries, palette=None, norm=None)",
+          "returns": "list of (query, source) tuples in input order, with nulls dropped and duplicates kept; query is the original object; source is one of the str values 'level', 'interpolated', 'clipped', 'blank'; [] when the data has no non-null values",
+          "behavior": "Classifies which branch of the hue mapping's single-value lookup gives each query its colour. 'level' means a stored table entry. 'blank' means the transparent fallback. 'interpolated' means the norm output is in [0, 1], and 'clipped' means it is outside. Null detection follows the package's own helper."
+        }
+      ],
+      "requirement": "Legend and QA code needs to know, without drawing anything, how seaborn would set up the `hue` semantic for a column: whether the hue map ends up numeric or categorical given the `palette` / `norm` / input format, and what norm limits it resolves. For a numeric column that drives both hue and size, it also needs a per-query report giving the colour seaborn would draw, the size it would draw and the signed gap between the two scales, built on the package's existing per-query offset helper. It should also say where each query's colour comes from: a stored data level, interpolation, a clipped colormap end, or the blank fallback. Every answer must come from seaborn's own hue and size mappings.\n\nCreate the file `seaborn/hue_resolution.py`, importable as `seaborn.hue_resolution`, with these functions:\n\n- `hue_scale_kind(values, palette=None, norm=None, input_format=\"long\")`\n  Behavior: Works out the hue map type exactly as the package's hue mapping decides it from palette, norm, input format and the data's variable type. For numeric maps, it reports the limits of the norm that the package's numeric hue resolution produces. Precedence between those inputs is the repository's.\n  Returns: tuple (map_type, vmin, vmax): map_type is a plain str ('numeric' or 'categorical'); vmin and vmax are Python floats rounded to 4 decimals, or both None when the map is not numeric or the resolved norm is not a matplotlib Normalize; None when the data has no non-null values\n\n- `query_swatch_report(values, queries, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0))`\n  Behavior: Starts from the package's existing hue/size offset helper. For each query it reports the colour from the hue mapping's single-value lookup (built with `palette`, long-form input) and the size from the size mapping's single-value lookup, so values outside the data range behave exactly as each mapping handles them.\n  Returns: list of (query, color, size, offset) tuples in the order, null handling and duplicate handling of the package's existing per-query hue/size offset helper; query is the original object; color is a lowercase '#rrggbb' str (alpha dropped); size is a Python float rounded to 4 decimals (None if NaN); offset is that helper's rounded float; [] when that helper returns nothing or the hue map built with `palette` is not numeric\n\n- `hue_lookup_sources(values, queries, palette=None, norm=None)`\n  Behavior: Classifies which branch of the hue mapping's single-value lookup gives each query its colour. 'level' means a stored table entry. 'blank' means the transparent fallback. 'interpolated' means the norm output is in [0, 1], and 'clipped' means it is outside. Null detection follows the package's own helper.\n  Returns: list of (query, source) tuples in input order, with nulls dropped and duplicates kept; query is the original object; source is one of the str values 'level', 'interpolated', 'clipped', 'blank'; [] when the data has no non-null values",
+      "targets": [
+        {
+          "name": "seaborn._base.HueMapping._lookup_single",
+          "kind": "repo",
+          "callees": [
+            "numpy.isnan",
+            "numpy.ma.is_masked",
+            "seaborn.utils.desaturate"
+          ]
+        },
+        {
+          "name": "seaborn._base.HueMapping.infer_map_type",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "seaborn._base.HueMapping.numeric_mapping",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.colors.ListedColormap",
+            "matplotlib.colors.Normalize",
+            "numpy.asarray",
+            "numpy.sort",
+            "seaborn.palettes.color_palette",
+            "seaborn.utils.remove_na"
+          ]
+        },
+        {
+          "name": "seaborn._base.SizeMapping._lookup_single",
+          "kind": "repo",
+          "callees": [
+            "numpy.ma.is_masked",
+            "numpy.ptp"
+          ]
+        },
+        {
+          "name": "seaborn._base.variable_type",
+          "kind": "repo",
+          "callees": [
+            "numpy.isin",
+            "pandas.Series",
+            "pandas.api.types.is_datetime64_dtype",
+            "pandas.api.types.is_numeric_dtype",
+            "pandas.isna",
+            "seaborn._base.VariableType",
+            "warnings.catch_warnings",
+            "warnings.simplefilter"
+          ]
+        },
+        {
+          "name": "seaborn.dual_semantics.scale_offsets",
+          "kind": "self",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.HueMapping",
+            "seaborn._base.SizeMapping",
+            "seaborn._base.SizeMapping._lookup_single",
+            "seaborn._base.variable_type",
+            "seaborn.utils.remove_na",
+            "types.SimpleNamespace"
+          ]
+        },
+        {
+          "name": "seaborn.utils.remove_na",
+          "kind": "repo",
+          "callees": [
+            "pandas.notnull"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_base.py",
+          "start": 178,
+          "end": 192,
+          "why": "infer_map_type precedence: a qualitative palette name beats an explicit norm, a norm forces numeric even with a dict/list palette, and wide input forces categorical. It returns the VariableType object (a UserString), not a plain str."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 225,
+          "end": 270,
+          "why": "numeric_mapping: a dict palette skips norm normalisation (a tuple norm comes back unchanged), the default palette is 'ch:', and an unscaled norm is autoscaled from the non-null data."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 142,
+          "end": 176,
+          "why": "HueMapping._lookup_single branch order: the lookup table is tried first, norm None gives transparent (0,0,0,0), the norm is not clipped so out-of-range values use the colormap's under/over colours, and masked input becomes NaN, which gives the bad colour."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 79,
+          "end": 140,
+          "why": "HueMapping.__init__: all-null data leaves map_type/lookup_table/norm as the class defaults (None), and a categorical map sets norm to None, which sends unseen keys to the blank fallback."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 300,
+          "end": 340,
+          "why": "SizeMapping._lookup_single: keys not in the table go through norm and are scaled linearly into size_range[0] + normed * ptp(size_range)."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 420,
+          "end": 480,
+          "why": "SizeMapping.numeric_mapping sets norm.clip = True, takes a tuple `sizes` as the size range (otherwise the plotter's _default_size_range), and gives the smallest data value the smallest size."
+        },
+        {
+          "path": "seaborn/dual_semantics.py",
+          "start": 40,
+          "end": 66,
+          "why": "scale_offsets drops nulls with remove_na on an object Series, returns [] unless both semantics are numeric, and ignores palette. Offsets are rounded after subtraction."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 120,
+          "end": 240,
+          "why": "color_palette handles the 'blend:' prefix with as_cmap=True by building a 256-entry linear RGB LinearSegmentedColormap through blend_palette, which decides the exact hex values."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 250,
+          "end": 265,
+          "why": "remove_na uses pd.notnull masking, so None and NaN are both dropped while the original Python objects keep their type."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1490,
+          "end": 1570,
+          "why": "variable_type treats all-null and boolean data as numeric and returns a VariableType (UserString) that compares equal to plain strings."
+        }
+      ],
+      "calls": [
+        {
+          "code": "hue_scale_kind([1, 2, 3]) == ('numeric', 1.0, 3.0)",
+          "expected": "True"
+        },
+        {
+          "code": "hue_scale_kind([1, 2, 3], norm=(0, 10)) == ('numeric', 0.0, 10.0)",
+          "expected": "True"
+        },
+        {
+          "code": "hue_scale_kind([1, 2, 3], palette='deep', norm=(0, 5)) == ('categorical', None, None)",
+          "expected": "True"
+        },
+        {
+          "code": "hue_scale_kind([1, 2, 3], palette={1: 'r', 2: 'g', 3: 'b'}, norm=(0, 5)) == ('numeric', None, None)",
+          "expected": "True"
+        },
+        {
+          "code": "hue_scale_kind([1, 2, 3], input_format='wide') == ('categorical', None, None)",
+          "expected": "True"
+        },
+        {
+          "code": "hue_scale_kind([None, float('nan')]) is None",
+          "expected": "True"
+        },
+        {
+          "code": "query_swatch_report([0, 1, 2, 3, 4], [2, 5, None, -1], palette='blend:#000000,#ffffff') == [(2, '#808080', 1.5, 0.0), (5, '#ffffff', 2.0, 0.25), (-1, '#000000', 1.0, -0.25)]",
+          "expected": "True"
+        },
+        {
+          "code": "query_swatch_report([0, 1, 2, 3, 4], [1, 3], palette='blend:#000000,#ffffff', size_norm=(0, 2)) == [(1, '#404040', 1.5, -0.25), (3, '#c0c0c0', 2.0, -0.25)]",
+          "expected": "True"
+        },
+        {
+          "code": "query_swatch_report([0, 1, 2, 3, 4], [1], palette='blend:#000000,#ffffff', sizes=(2, 10)) == [(1, '#404040', 4.0, 0.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "query_swatch_report([0, 1, 2], [1], palette='deep') == []",
+          "expected": "True"
+        },
+        {
+          "code": "hue_lookup_sources([0, 1, 2, 3, 4], [2, 2.5, 5, None, -1]) == [(2, 'level'), (2.5, 'interpolated'), (5, 'clipped'), (-1, 'clipped')]",
+          "expected": "True"
+        },
+        {
+          "code": "hue_lookup_sources(['a', 'b'], ['b', 'c']) == [('b', 'level'), ('c', 'blank')]",
+          "expected": "True"
+        },
+        {
+          "code": "hue_lookup_sources([0, 4], [2.0, 4], norm=(0, 2)) == [(2.0, 'interpolated'), (4, 'level')]",
+          "expected": "True"
+        },
+        {
+          "code": "hue_lookup_sources([0, 1, 2], [1, 5], palette='deep') == [(1, 'level'), (5, 'blank')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn.dual_semantics.scale_offsets",
+        "seaborn._base.SizeMapping._lookup_single",
+        "seaborn._base.HueMapping._lookup_single",
+        "seaborn._base.HueMapping.numeric_mapping",
+        "seaborn._base.HueMapping.infer_map_type"
+      ],
+      "reference": "from types import SimpleNamespace\n\nimport numpy as np\nimport pandas as pd\nimport matplotlib as mpl\n\nfrom seaborn._base import HueMapping, SizeMapping, variable_type\nfrom seaborn.utils import remove_na\nfrom seaborn.dual_semantics import scale_offsets\n\n\ndef hue_scale_kind(values, palette=None, norm=None, input_format=\"long\"):\n    data = pd.Series(values)\n    if remove_na(data).empty:\n        return None\n    hue_map = HueMapping(SimpleNamespace(plot_data={}))\n    kind = str(hue_map.infer_map_type(palette, norm, input_format, variable_type(data)))\n    if kind != \"numeric\":\n        return (kind, None, None)\n    _, _, resolved, _ = hue_map.numeric_mapping(data, palette, norm)\n    if not isinstance(resolved, mpl.colors.Normalize):\n        return (kind, None, None)\n    return (kind, round(float(resolved.vmin), 4), round(float(resolved.vmax), 4))\n\n\ndef query_swatch_report(values, queries, palette=None, hue_norm=None, sizes=None, size_norm=None, size_range=(1.0, 2.0)):\n    offsets = scale_offsets(\n        values, queries, hue_norm=hue_norm, sizes=sizes, size_norm=size_norm, size_range=size_range\n    )\n    if not offsets:\n        return []\n    data = pd.Series(values)\n    hue_plotter = SimpleNamespace(\n        plot_data={\"hue\": data},\n        var_types={\"hue\": variable_type(data)},\n        input_format=\"long\",\n    )\n    hue_map = HueMapping(hue_plotter, palette=palette, norm=hue_norm)\n    if hue_map.map_type != \"numeric\":\n        return []\n    size_plotter = SimpleNamespace(\n        plot_data={\"size\": data},\n        var_types={\"size\": variable_type(data)},\n        _default_size_range=size_range,\n    )\n    size_map = SizeMapping(size_plotter, sizes=sizes, norm=size_norm)\n    out = []\n    for q, _, _, offset in offsets:\n        color = mpl.colors.to_hex(hue_map._lookup_single(q))\n        size = float(size_map._lookup_single(q))\n        out.append((q, color, None if np.isnan(size) else round(size, 4), offset))\n    return out\n\n\ndef hue_lookup_sources(values, queries, palette=None, norm=None):\n    data = pd.Series(values)\n    plotter = SimpleNamespace(\n        plot_data={\"hue\": data},\n        var_types={\"hue\": variable_type(data)},\n        input_format=\"long\",\n    )\n    hue_map = HueMapping(plotter, palette=palette, norm=norm)\n    if hue_map.map_type is None:\n        return []\n    cands = remove_na(pd.Series(list(queries), dtype=object)).tolist()\n    out = []\n    for q in cands:\n        if q in hue_map.lookup_table:\n            out.append((q, \"level\"))\n            continue\n        if hue_map.norm is None:\n            out.append((q, \"blank\"))\n            continue\n        normed = hue_map.norm(q)\n        if np.ma.is_masked(normed) or np.isnan(float(normed)):\n            out.append((q, \"blank\"))\n        elif 0.0 <= float(normed) <= 1.0:\n            out.append((q, \"interpolated\"))\n        else:\n            out.append((q, \"clipped\"))\n    return out\n"
+    }
+  ]
+}

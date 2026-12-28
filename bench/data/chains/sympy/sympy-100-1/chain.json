@@ -1,0 +1,953 @@
+{
+  "chain_id": "sympy-100-1",
+  "repo": "sympy",
+  "sha": "fe935ceb303891d1f8bea4c03b19fd9ec9464b02",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sympy.polys.linear_ring_solutions",
+      "path": "sympy/polys/linear_ring_solutions.py",
+      "goal": "Add helpers that solve a system of linear SymPy equations through the low-level polynomial-ring solver and report the result in plain, comparable form. One helper returns the solved unknowns with their values as SymPy expressions. A second lists the unknowns the solver leaves as free parameters. A third breaks each solved unknown into its constant part and its coefficients on the free unknowns. Inconsistent systems must come back as None, as the solver signals them, and the helpers must work for symbolic and floating-point coefficient domains, not just rationals.",
+      "functions": [
+        {
+          "name": "solve_linear_exprs",
+          "signature": "solve_linear_exprs(eqs, symbols)",
+          "returns": "list[tuple[str, str]] of (unknown name, str of its SymPy value) in the order of `symbols`, containing only the unknowns the solver solves for; or None",
+          "behavior": "Solves the equations (each assumed equal to zero) through the package's ring-based linear solver and converts keys and values back to SymPy, handling the key normalisation the solver does for non-exact domains. Lists exactly the unknowns the solver solves for; None on inconsistency, as the solver reports it."
+        },
+        {
+          "name": "parametric_unknowns",
+          "signature": "parametric_unknowns(eqs, symbols)",
+          "returns": "list[str] of unknown names in the order of `symbols`; or None",
+          "behavior": "Returns the unknowns the ring solver leaves free: any generator of the solver's ring that is not a key of its raw solution, including unknowns that appear in no equation. Returns None when the solver reports no solution."
+        },
+        {
+          "name": "linear_dependence_table",
+          "signature": "linear_dependence_table(eqs, symbols)",
+          "returns": "list[tuple[str, str, tuple[tuple[str, str], ...]]] of (unknown name, str of its constant part, ((free unknown name, str of coefficient), ...)), with rows and inner pairs in the order of `symbols`; or None",
+          "behavior": "Uses the solver's raw (low-level) output. For each solved unknown, splits its value into a constant and coefficients on the free unknowns, coping with every raw value type the solver can return. Constants and coefficients are str of their SymPy form; a missing constant is '0'. None on inconsistency."
+        }
+      ],
+      "requirement": "Add helpers that solve a system of linear SymPy equations through the low-level polynomial-ring solver and report the result in plain, comparable form. One helper returns the solved unknowns with their values as SymPy expressions. A second lists the unknowns the solver leaves as free parameters. A third breaks each solved unknown into its constant part and its coefficients on the free unknowns. Inconsistent systems must come back as None, as the solver signals them, and the helpers must work for symbolic and floating-point coefficient domains, not just rationals.\n\nCreate the file `sympy/polys/linear_ring_solutions.py`, importable as `sympy.polys.linear_ring_solutions`, with these functions:\n\n- `solve_linear_exprs(eqs, symbols)`\n  Behavior: Solves the equations (each assumed equal to zero) through the package's ring-based linear solver and converts keys and values back to SymPy, handling the key normalisation the solver does for non-exact domains. Lists exactly the unknowns the solver solves for; None on inconsistency, as the solver reports it.\n  Returns: list[tuple[str, str]] of (unknown name, str of its SymPy value) in the order of `symbols`, containing only the unknowns the solver solves for; or None\n\n- `parametric_unknowns(eqs, symbols)`\n  Behavior: Returns the unknowns the ring solver leaves free: any generator of the solver's ring that is not a key of its raw solution, including unknowns that appear in no equation. Returns None when the solver reports no solution.\n  Returns: list[str] of unknown names in the order of `symbols`; or None\n\n- `linear_dependence_table(eqs, symbols)`\n  Behavior: Uses the solver's raw (low-level) output. For each solved unknown, splits its value into a constant and coefficients on the free unknowns, coping with every raw value type the solver can return. Constants and coefficients are str of their SymPy form; a missing constant is '0'. None on inconsistency.\n  Returns: list[tuple[str, str, tuple[tuple[str, str], ...]]] of (unknown name, str of its constant part, ((free unknown name, str of coefficient), ...)), with rows and inner pairs in the order of `symbols`; or None",
+      "targets": [
+        {
+          "name": "sympy.polys.solvers.solve_lin_sys",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.solvers.PolyNonlinearError",
+            "sympy.polys.solvers._solve_lin_sys"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers.sympy_eqs_to_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.rings.sring"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 200,
+          "end": 340,
+          "why": "solve_lin_sys: the constant term is popped as the 'rhs' of eq == 0 (sign flip), zero equations are skipped, a nonzero constant equation returns None, raw keys are ring generators (PolyElement), and _raw=False strips the coefficient from Mul keys such as 1.0*x on RR and divides the value by it"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 340,
+          "end": 460,
+          "why": "_solve_lin_sys/_solve_lin_sys_component: splits the system into connected components over all ring gens; full-rank-over-all-gens gives raw domain elements as values, otherwise values are PolyElements (via ring.ring.ground_new) in later (free) gens; pivots are leading gens in generator order; pivot on the augmented column means None; dict insertion order follows components, not gens"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 30,
+          "end": 80,
+          "why": "eqs_to_matrix: columns follow ring.gens order and the augmented column stores -rhs, i.e. the negated constant term"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 140,
+          "end": 200,
+          "why": "sympy_eqs_to_ring: builds the ring with field=True, extension=True (parameters become a fraction field like ZZ(a), floats become RR), falls back to EX, and returns K.to_domain() (a PolynomialRing domain wrapping the PolyRing) instead of the PolyRing"
+        },
+        {
+          "path": "sympy/polys/rings.py",
+          "start": 120,
+          "end": 190,
+          "why": "sring: generator order comes from the given symbols and the coefficient domain is chosen by construct_domain, which decides the raw value types"
+        },
+        {
+          "path": "sympy/polys/domains/polynomialring.py",
+          "start": 1,
+          "end": 70,
+          "why": "PolynomialRing domain exposes .ring, .gens, .symbols, .domain and .one from the wrapped PolyRing; solve_lin_sys depends on these and on the hasattr(ring, 'ring') check"
+        }
+      ],
+      "calls": [
+        {
+          "code": "solve_linear_exprs([x - y, x + y - 2], [x, y])  # [('x', '1'), ('y', '1')]",
+          "expected": "[('x', '1'), ('y', '1')]"
+        },
+        {
+          "code": "solve_linear_exprs([x + y - 3], [x, y])  # [('x', '3 - y')]",
+          "expected": "[('x', '3 - y')]"
+        },
+        {
+          "code": "solve_linear_exprs([x + y - 1, x + y - 2], [x, y])  # None",
+          "expected": "None"
+        },
+        {
+          "code": "solve_linear_exprs([x - a*y, x + y - 1], [x, y])  # [('x', 'a/(a + 1)'), ('y', '1/(a + 1)')]",
+          "expected": "[('x', 'a/(a + 1)'), ('y', '1/(a + 1)')]"
+        },
+        {
+          "code": "solve_linear_exprs([0.5*x - 1], [x])  # [('x', '2.00000000000000')]",
+          "expected": "[('x', '2.00000000000000')]"
+        },
+        {
+          "code": "solve_linear_exprs([x - 1, 0], [x, y])  # [('x', '1')]",
+          "expected": "[('x', '1')]"
+        },
+        {
+          "code": "parametric_unknowns([x + y - 3], [x, y])  # ['y']",
+          "expected": "['y']"
+        },
+        {
+          "code": "parametric_unknowns([x - 1, y - 2], [x, y, z])  # ['z']",
+          "expected": "['z']"
+        },
+        {
+          "code": "parametric_unknowns([2], [x])  # None",
+          "expected": "None"
+        },
+        {
+          "code": "linear_dependence_table([x + y - 3], [x, y])  # [('x', '3', (('y', '-1'),))]",
+          "expected": "[('x', '3', (('y', '-1'),))]"
+        },
+        {
+          "code": "linear_dependence_table([x - y, x + y - 2], [x, y])  # [('x', '1', ()), ('y', '1', ())]",
+          "expected": "[('x', '1', ()), ('y', '1', ())]"
+        },
+        {
+          "code": "linear_dependence_table([x - 2*z - 1, y + z], [x, y, z])  # [('x', '1', (('z', '2'),)), ('y', '0', (('z', '-1'),))]",
+          "expected": "[('x', '1', (('z', '2'),)), ('y', '0', (('z', '-1'),))]"
+        },
+        {
+          "code": "linear_dependence_table([x - a*y], [x, y])  # [('x', '0', (('y', 'a'),))]",
+          "expected": "[('x', '0', (('y', 'a'),))]"
+        },
+        {
+          "code": "linear_dependence_table([x + y - 1, x + y - 2], [x, y])  # None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.solvers.solve_lin_sys",
+        "sympy.polys.solvers.sympy_eqs_to_ring",
+        "sympy.polys.rings.sring",
+        "sympy.polys.rings.ring"
+      ],
+      "reference": "from sympy.abc import a, x, y, z\nfrom sympy.polys.rings import PolyElement\nfrom sympy.polys.solvers import solve_lin_sys, sympy_eqs_to_ring\n\n\ndef solve_linear_exprs(eqs, symbols):\n    symbols = list(symbols)\n    eqs_ring, R = sympy_eqs_to_ring(list(eqs), symbols)\n    sol = solve_lin_sys(eqs_ring, R, _raw=False)\n    if sol is None:\n        return None\n    order = {s: i for i, s in enumerate(symbols)}\n    pairs = []\n    for sym in sorted(sol, key=lambda s: order[s]):\n        pairs.append((str(sym), str(sol[sym])))\n    return pairs\n\n\ndef parametric_unknowns(eqs, symbols):\n    symbols = list(symbols)\n    eqs_ring, R = sympy_eqs_to_ring(list(eqs), symbols)\n    sol = solve_lin_sys(eqs_ring, R, _raw=True)\n    if sol is None:\n        return None\n    gens = list(R.gens)\n    solved = {gens.index(k) for k in sol}\n    free = []\n    for i, s in enumerate(R.symbols):\n        if i not in solved:\n            free.append(str(s))\n    return free\n\n\ndef linear_dependence_table(eqs, symbols):\n    symbols = list(symbols)\n    eqs_ring, R = sympy_eqs_to_ring(list(eqs), symbols)\n    sol = solve_lin_sys(eqs_ring, R, _raw=True)\n    if sol is None:\n        return None\n    K = R.domain\n    gens = list(R.gens)\n    rows = []\n    for key in sorted(sol, key=gens.index):\n        idx = gens.index(key)\n        val = sol[key]\n        const = K.zero\n        deps = []\n        if isinstance(val, PolyElement):\n            for monom, coeff in val.items():\n                if sum(monom) == 0:\n                    const = coeff\n                else:\n                    deps.append((monom.index(1), coeff))\n            deps.sort(key=lambda t: t[0])\n        else:\n            const = val\n        dep_strs = tuple((str(R.symbols[j]), str(K.to_sympy(c))) for j, c in deps)\n        rows.append((str(R.symbols[idx]), str(K.to_sympy(const)), dep_strs))\n    return rows\n"
+    },
+    {
+      "index": 2,
+      "module": "sympy.polys.linear_block_structure",
+      "path": "sympy/polys/linear_block_structure.py",
+      "goal": "Add helpers that expose how the package's ring-based linear solver splits a system of linear SymPy equations into independent subsystems. One helper lists the groups of unknowns the solver treats as decoupled blocks. A second solves each block on its own and reports that block's solved unknowns as SymPy strings. A third reports, for each block, which of its unknowns the solver leaves as free parameters. All three return None for inconsistent systems, as the solver signals them, and they must also work when the coefficients involve symbolic parameters.",
+      "functions": [
+        {
+          "name": "independent_blocks",
+          "signature": "independent_blocks(eqs, symbols)",
+          "returns": "list[tuple[str, ...]] of unknown names; each tuple ordered by position in `symbols`, tuples ordered by the position of their first member in `symbols`; or None",
+          "behavior": "Partitions the unknowns into the decoupled subsystems the package's ring linear solver forms internally: the same vertices, the same notion of two unknowns being linked by an equation, and the same treatment of equations that reduce to constants. Unknowns that appear in no equation form their own block. Returns None when the solver reports no solution."
+        },
+        {
+          "name": "block_solutions",
+          "signature": "block_solutions(eqs, symbols)",
+          "returns": "list[tuple[tuple[str, ...], tuple[tuple[str, str], ...]]] of (block from independent_blocks, ((solved unknown name, str of its SymPy value), ...)), with blocks ordered as in independent_blocks and inner pairs ordered by position in `symbols`; or None",
+          "behavior": "Builds each block's own equations in the form the solver's component splitter consumes, solves each block separately with that splitter, and converts each value to a SymPy expression string, handling every raw value type the solver can return. A block with no equations gets an empty tuple. Returns None if any block is inconsistent."
+        },
+        {
+          "name": "block_freedom",
+          "signature": "block_freedom(eqs, symbols)",
+          "returns": "list[tuple[tuple[str, ...], tuple[str, ...]]] of (block from independent_blocks, free unknown names in that block in `symbols` order), with blocks ordered as in independent_blocks; or None",
+          "behavior": "For each independent block, lists the unknowns the package's ring solver leaves as free parameters, choosing them exactly as the existing free-unknown helper does. Returns None when the system is inconsistent."
+        }
+      ],
+      "requirement": "Add helpers that expose how the package's ring-based linear solver splits a system of linear SymPy equations into independent subsystems. One helper lists the groups of unknowns the solver treats as decoupled blocks. A second solves each block on its own and reports that block's solved unknowns as SymPy strings. A third reports, for each block, which of its unknowns the solver leaves as free parameters. All three return None for inconsistent systems, as the solver signals them, and they must also work when the coefficients involve symbolic parameters.\n\nCreate the file `sympy/polys/linear_block_structure.py`, importable as `sympy.polys.linear_block_structure`, with these functions:\n\n- `independent_blocks(eqs, symbols)`\n  Behavior: Partitions the unknowns into the decoupled subsystems the package's ring linear solver forms internally: the same vertices, the same notion of two unknowns being linked by an equation, and the same treatment of equations that reduce to constants. Unknowns that appear in no equation form their own block. Returns None when the solver reports no solution.\n  Returns: list[tuple[str, ...]] of unknown names; each tuple ordered by position in `symbols`, tuples ordered by the position of their first member in `symbols`; or None\n\n- `block_solutions(eqs, symbols)`\n  Behavior: Builds each block's own equations in the form the solver's component splitter consumes, solves each block separately with that splitter, and converts each value to a SymPy expression string, handling every raw value type the solver can return. A block with no equations gets an empty tuple. Returns None if any block is inconsistent.\n  Returns: list[tuple[tuple[str, ...], tuple[tuple[str, str], ...]]] of (block from independent_blocks, ((solved unknown name, str of its SymPy value), ...)), with blocks ordered as in independent_blocks and inner pairs ordered by position in `symbols`; or None\n\n- `block_freedom(eqs, symbols)`\n  Behavior: For each independent block, lists the unknowns the package's ring solver leaves as free parameters, choosing them exactly as the existing free-unknown helper does. Returns None when the system is inconsistent.\n  Returns: list[tuple[tuple[str, ...], tuple[str, ...]]] of (block from independent_blocks, free unknown names in that block in `symbols` order), with blocks ordered as in independent_blocks; or None",
+      "targets": [
+        {
+          "name": "sympy.polys.linear_ring_solutions.parametric_unknowns",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.solvers.solve_lin_sys",
+            "sympy.polys.solvers.sympy_eqs_to_ring"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers._solve_lin_sys",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.solvers._solve_lin_sys_component",
+            "sympy.utilities.iterables.connected_components"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers.sympy_eqs_to_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.rings.sring"
+          ]
+        },
+        {
+          "name": "sympy.utilities.iterables.connected_components",
+          "kind": "repo",
+          "callees": [
+            "sympy.utilities.iterables.strongly_connected_components"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 378,
+          "end": 440,
+          "why": "_solve_lin_sys: vertices are all ring gens, unknowns are linked only by consecutive keys of each equation's coefficient dict, and each equation goes to the component of its first key. It expects the rhs as the raw constant term, without negating it."
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 250,
+          "end": 375,
+          "why": "solve_lin_sys preprocessing: pops the constant monomial as the rhs, maps degree-1 monomials to gens via monom.index(1), skips 0=0 equations, returns None for 0=c, and raises on nonlinear terms."
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 443,
+          "end": 510,
+          "why": "_solve_lin_sys_component / eqs_to_matrix: the rhs column is negated, pivots are the leftmost columns in gens order (later gens stay free), and values are bare domain elements when every gen is a pivot but PolyElements otherwise."
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 195,
+          "end": 245,
+          "why": "sympy_eqs_to_ring: the ring gens follow `symbols` order, parameters move into a fraction-field domain, and the returned object is a PolynomialRing domain (with .gens, .symbols, .one, .domain and .ring), not a bare PolyRing."
+        },
+        {
+          "path": "sympy/utilities/iterables.py",
+          "start": 1080,
+          "end": 1250,
+          "why": "connected_components and strongly_connected_components: vertices must be hashable, isolated vertices become singleton components, and component and member order follow DFS discovery order rather than input order, so the caller must normalise the order."
+        },
+        {
+          "path": "sympy/polys/linear_ring_solutions.py",
+          "start": 1,
+          "end": 60,
+          "why": "parametric_unknowns: free unknowns are the gens that are not keys of the raw solution, listed in ring-symbol order, and the function returns None when the solver does."
+        }
+      ],
+      "calls": [
+        {
+          "code": "independent_blocks([x + y - 1, z - 2], [x, y, z])  # [('x', 'y'), ('z',)]",
+          "expected": "[('x', 'y'), ('z',)]"
+        },
+        {
+          "code": "independent_blocks([x - y, y - z], [w, x, y, z])  # [('w',), ('x', 'y', 'z')]",
+          "expected": "[('w',), ('x', 'y', 'z')]"
+        },
+        {
+          "code": "independent_blocks([a*x + y, z - a], [x, y, z])  # [('x', 'y'), ('z',)]",
+          "expected": "[('x', 'y'), ('z',)]"
+        },
+        {
+          "code": "independent_blocks([x + y - 1, x + y - 2], [x, y])  # None",
+          "expected": "None"
+        },
+        {
+          "code": "independent_blocks([x - 1, 3], [x, y])  # None",
+          "expected": "None"
+        },
+        {
+          "code": "block_solutions([x + y - 1, z - 2], [x, y, z])  # [(('x', 'y'), (('x', '1 - y'),)), (('z',), (('z', '2'),))]",
+          "expected": "[(('x', 'y'), (('x', '1 - y'),)), (('z',), (('z', '2'),))]"
+        },
+        {
+          "code": "block_solutions([x - y, x + y - 2], [x, y])  # [(('x', 'y'), (('x', '1'), ('y', '1')))]",
+          "expected": "[(('x', 'y'), (('x', '1'), ('y', '1')))]"
+        },
+        {
+          "code": "block_solutions([x + y - 1, x - y], [y, x])  # [(('y', 'x'), (('y', '1/2'), ('x', '1/2')))]",
+          "expected": "[(('y', 'x'), (('y', '1/2'), ('x', '1/2')))]"
+        },
+        {
+          "code": "block_solutions([a*x + y, z - a], [x, y, z])  # [(('x', 'y'), (('x', '-y/a'),)), (('z',), (('z', 'a'),))]",
+          "expected": "[(('x', 'y'), (('x', '-y/a'),)), (('z',), (('z', 'a'),))]"
+        },
+        {
+          "code": "block_solutions([x - y, y - z], [w, x, y, z])  # [(('w',), ()), (('x', 'y', 'z'), (('x', 'z'), ('y', 'z')))]",
+          "expected": "[(('w',), ()), (('x', 'y', 'z'), (('x', 'z'), ('y', 'z')))]"
+        },
+        {
+          "code": "block_solutions([x + y - 1, x + y - 2, z], [x, y, z])  # None",
+          "expected": "None"
+        },
+        {
+          "code": "block_freedom([x + y - 1, z - 2], [x, y, z])  # [(('x', 'y'), ('y',)), (('z',), ())]",
+          "expected": "[(('x', 'y'), ('y',)), (('z',), ())]"
+        },
+        {
+          "code": "block_freedom([x - y, y - z], [w, x, y, z])  # [(('w',), ('w',)), (('x', 'y', 'z'), ('z',))]",
+          "expected": "[(('w',), ('w',)), (('x', 'y', 'z'), ('z',))]"
+        },
+        {
+          "code": "block_freedom([x + y - 1, x - y], [z, y, x])  # [(('z',), ('z',)), (('y', 'x'), ())]",
+          "expected": "[(('z',), ('z',)), (('y', 'x'), ())]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.linear_ring_solutions.parametric_unknowns",
+        "sympy.polys.solvers.solve_lin_sys",
+        "sympy.polys.solvers._solve_lin_sys",
+        "sympy.polys.solvers.sympy_eqs_to_ring",
+        "sympy.utilities.iterables.connected_components"
+      ],
+      "reference": "from sympy.abc import a, w, x, y, z\nfrom sympy.polys.linear_ring_solutions import parametric_unknowns\nfrom sympy.polys.solvers import _solve_lin_sys, sympy_eqs_to_ring\nfrom sympy.utilities.iterables import connected_components\n\n\ndef independent_blocks(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    if parametric_unknowns(eqs, symbols) is None:\n        return None\n    eqs_ring, R = sympy_eqs_to_ring(eqs, symbols)\n    n = len(R.gens)\n    edges = []\n    for eq in eqs_ring:\n        idxs = [monom.index(1) for monom in dict(eq) if sum(monom) == 1]\n        edges.extend(zip(idxs[:-1], idxs[1:]))\n    comps = connected_components((list(range(n)), edges))\n    comps = sorted((sorted(c) for c in comps), key=lambda c: c[0])\n    return [tuple(str(R.symbols[i]) for i in c) for c in comps]\n\n\ndef block_solutions(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    blocks = independent_blocks(eqs, symbols)\n    if blocks is None:\n        return None\n    eqs_ring, R = sympy_eqs_to_ring(eqs, symbols)\n    gens = list(R.gens)\n    names = [str(s) for s in R.symbols]\n    one_monom = R.one.monoms()[0]\n    parsed = []\n    for eq in eqs_ring:\n        d = dict(eq)\n        rhs = d.pop(one_monom, R.domain.zero)\n        coeffs = {gens[m.index(1)]: c for m, c in d.items()}\n        if coeffs:\n            parsed.append((coeffs, rhs))\n\n    def to_sympy(v):\n        conv = getattr(v, 'as_expr', None)\n        return conv() if conv else R.domain.to_sympy(v)\n\n    result = []\n    for block in blocks:\n        members = {gens[names.index(nm)] for nm in block}\n        sub = [(c, r) for c, r in parsed if next(iter(c)) in members]\n        if not sub:\n            result.append((block, ()))\n            continue\n        sol = _solve_lin_sys([c for c, _ in sub], [r for _, r in sub], R)\n        if sol is None:\n            return None\n        keys = sorted((k for k in sol if k in members), key=gens.index)\n        pairs = tuple((names[gens.index(k)], str(to_sympy(sol[k]))) for k in keys)\n        result.append((block, pairs))\n    return result\n\n\ndef block_freedom(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    free = parametric_unknowns(eqs, symbols)\n    if free is None:\n        return None\n    blocks = independent_blocks(eqs, symbols)\n    free_set = set(free)\n    out = []\n    for block in blocks:\n        out.append((block, tuple(nm for nm in block if nm in free_set)))\n    return out\n"
+    },
+    {
+      "index": 3,
+      "module": "sympy.polys.linear_augmented_form",
+      "path": "sympy/polys/linear_augmented_form.py",
+      "goal": "Add helpers that show the matrix form of a system of linear SymPy equations as the package's ring-based linear solver builds it internally. One helper returns the augmented coefficient matrix the solver row-reduces. A second reports which unknowns become pivots when the solver's component routine row-reduces the whole system, and returns None when that routine reports the system inconsistent. A third rebuilds each independent block's augmented matrix, solves it with the public matrix-based linear solver, and checks the result against the existing per-block solutions. All three must work with symbolic-parameter and floating-point coefficients.",
+      "functions": [
+        {
+          "name": "augmented_rows",
+          "signature": "augmented_rows(eqs, symbols)",
+          "returns": "list[tuple[str, ...]]: one tuple per equation the ring solver keeps, in equation order; each tuple holds str of the SymPy form of every entry of the solver's augmented row (column layout and right-hand-side sign exactly as the solver's matrix builder lays them out); or None",
+          "behavior": "Converts the equations to the solver's ring form, splits them into coefficient dicts and right-hand sides the way the ring solver does (skipping and rejecting constant equations by its rules), and returns the augmented matrix the solver would row-reduce. Returns [] if no equation is kept. Returns None where the solver would reject a constant equation."
+        },
+        {
+          "name": "pivot_unknowns",
+          "signature": "pivot_unknowns(eqs, symbols)",
+          "returns": "list[str] of unknown names, ordered by position in `symbols`; or None",
+          "behavior": "Row-reduces the whole system (not split into blocks) with the solver's per-component routine and lists the unknowns it solves for, i.e. its pivot columns, under both of its result layouts. Returns [] when no equation is kept. Returns None when the routine or the solver's constant-equation rule reports inconsistency."
+        },
+        {
+          "name": "block_matrix_solutions",
+          "signature": "block_matrix_solutions(eqs, symbols)",
+          "returns": "list[tuple[tuple[str, ...], tuple[tuple[str, str], ...], bool]]: (block, ((solved unknown name, str of SymPy value), ...), agrees) with blocks in the order the existing per-block solver reports them and pairs ordered by position in `symbols`; or None",
+          "behavior": "For each block the existing per-block solver reports, builds that block's augmented matrix over only the block's unknowns, solves it with the public matrix-based linear solver, and keeps only the unknowns that solver reports. agrees is True when the pairs equal the existing per-block result. A block without equations gives (). Returns None when the per-block solver does."
+        }
+      ],
+      "requirement": "Add helpers that show the matrix form of a system of linear SymPy equations as the package's ring-based linear solver builds it internally. One helper returns the augmented coefficient matrix the solver row-reduces. A second reports which unknowns become pivots when the solver's component routine row-reduces the whole system, and returns None when that routine reports the system inconsistent. A third rebuilds each independent block's augmented matrix, solves it with the public matrix-based linear solver, and checks the result against the existing per-block solutions. All three must work with symbolic-parameter and floating-point coefficients.\n\nCreate the file `sympy/polys/linear_augmented_form.py`, importable as `sympy.polys.linear_augmented_form`, with these functions:\n\n- `augmented_rows(eqs, symbols)`\n  Behavior: Converts the equations to the solver's ring form, splits them into coefficient dicts and right-hand sides the way the ring solver does (skipping and rejecting constant equations by its rules), and returns the augmented matrix the solver would row-reduce. Returns [] if no equation is kept. Returns None where the solver would reject a constant equation.\n  Returns: list[tuple[str, ...]]: one tuple per equation the ring solver keeps, in equation order; each tuple holds str of the SymPy form of every entry of the solver's augmented row (column layout and right-hand-side sign exactly as the solver's matrix builder lays them out); or None\n\n- `pivot_unknowns(eqs, symbols)`\n  Behavior: Row-reduces the whole system (not split into blocks) with the solver's per-component routine and lists the unknowns it solves for, i.e. its pivot columns, under both of its result layouts. Returns [] when no equation is kept. Returns None when the routine or the solver's constant-equation rule reports inconsistency.\n  Returns: list[str] of unknown names, ordered by position in `symbols`; or None\n\n- `block_matrix_solutions(eqs, symbols)`\n  Behavior: For each block the existing per-block solver reports, builds that block's augmented matrix over only the block's unknowns, solves it with the public matrix-based linear solver, and keeps only the unknowns that solver reports. agrees is True when the pairs equal the existing per-block result. A block without equations gives (). Returns None when the per-block solver does.\n  Returns: list[tuple[tuple[str, ...], tuple[tuple[str, str], ...], bool]]: (block, ((solved unknown name, str of SymPy value), ...), agrees) with blocks in the order the existing per-block solver reports them and pairs ordered by position in `symbols`; or None",
+      "targets": [
+        {
+          "name": "sympy.polys.linear_block_structure.block_solutions",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.linear_block_structure.independent_blocks",
+            "sympy.polys.solvers._solve_lin_sys",
+            "sympy.polys.solvers.sympy_eqs_to_ring"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers._solve_lin_sys_component",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.solvers.eqs_to_matrix"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers.eqs_to_matrix",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.matrices.domainmatrix.DomainMatrix"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers.sympy_eqs_to_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.rings.sring"
+          ]
+        },
+        {
+          "name": "sympy.solvers.solvers.solve_linear_system",
+          "kind": "repo",
+          "callees": [
+            "sympy.matrices.Matrix",
+            "sympy.polys.solvers.solve_lin_sys",
+            "sympy.polys.solvers.sympy_eqs_to_ring"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 37,
+          "end": 92,
+          "why": "eqs_to_matrix: columns follow the gens order, with one extra final column holding the NEGATED ring constant term (row[-1] = -rhs), so an equation c\u00b7x + k = 0 is stored as [c | -k]; every coefficient goes through domain.convert"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 93,
+          "end": 146,
+          "why": "sympy_eqs_to_ring: uses sring(field=True, extension=True) with an EX fallback, so the domain is QQ, RR, or a fraction field like ZZ(a), and ring gens follow the order of `symbols`"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 147,
+          "end": 345,
+          "why": "solve_lin_sys preprocessing: the rhs is the constant monomial popped from each equation (not negated); equations with no unknowns are dropped if zero and make the result None otherwise; _raw=False turns keys and values into Expr via as_expr/to_sympy"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 346,
+          "end": 405,
+          "why": "_solve_lin_sys: splits by connected components and calls the component solver with the FULL ring for every component, so each submatrix spans all gens"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 406,
+          "end": 470,
+          "why": "_solve_lin_sys_component: converts to a field and runs rref; a pivot in the augmented column (pivots[-1] == len(gens)) means inconsistent and returns None; at full rank every gen is a key with ground values, otherwise only pivot gens are keys with PolyElement values"
+        },
+        {
+          "path": "sympy/solvers/solvers.py",
+          "start": 2240,
+          "end": 2310,
+          "why": "solve_linear_system: reads the matrix as [A | b] meaning A\u00b7x = b (it multiplies by (symbols, -1)), which matches eqs_to_matrix's negated last column; it reuses sympy_eqs_to_ring/solve_lin_sys(_raw=False) and drops entries where sym == val"
+        },
+        {
+          "path": "sympy/polys/linear_block_structure.py",
+          "start": 1,
+          "end": 80,
+          "why": "block_solutions / independent_blocks: blocks are ordered by first member in `symbols`, an equation is assigned to the block of its first coefficient key, blocks with no equations get (), pairs are sorted by gen index, values are str of as_expr/to_sympy, and the result is None on inconsistency"
+        },
+        {
+          "path": "sympy/polys/matrices/domainmatrix.py",
+          "start": 1,
+          "end": 120,
+          "why": "DomainMatrix layout: .rep.to_ddm() gives rows of domain elements, to_Matrix() converts entries to Expr with domain.to_sympy, and rref() returns (echelon, pivots) with pivots as a tuple of column indices"
+        }
+      ],
+      "calls": [
+        {
+          "code": "augmented_rows([x + y - 3, x - y - 1], [x, y])  # -> [('1', '1', '3'), ('1', '-1', '1')]",
+          "expected": "[('1', '1', '3'), ('1', '-1', '1')]"
+        },
+        {
+          "code": "augmented_rows([2*x - 4, z + 1], [x, y, z])  # -> [('2', '0', '0', '4'), ('0', '0', '1', '-1')]",
+          "expected": "[('2', '0', '0', '4'), ('0', '0', '1', '-1')]"
+        },
+        {
+          "code": "augmented_rows([x + y, x - x], [x, y])  # -> [('1', '1', '0')]",
+          "expected": "[('1', '1', '0')]"
+        },
+        {
+          "code": "augmented_rows([x + 1, x - x + 2], [x])  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "augmented_rows([a*x + y - a], [x, y])  # -> [('a', '1', 'a')]",
+          "expected": "[('a', '1', 'a')]"
+        },
+        {
+          "code": "augmented_rows([0.5*x - 1], [x])  # -> [('0.500000000000000', '1.00000000000000')]",
+          "expected": "[('0.500000000000000', '1.00000000000000')]"
+        },
+        {
+          "code": "pivot_unknowns([x + y - 2], [x, y])  # -> ['x']",
+          "expected": "['x']"
+        },
+        {
+          "code": "pivot_unknowns([x + y - 3, x - y - 1], [x, y])  # -> ['x', 'y']",
+          "expected": "['x', 'y']"
+        },
+        {
+          "code": "pivot_unknowns([x + y - 1, x + y - 2], [x, y])  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "pivot_unknowns([y + z, x - x], [x, y, z])  # -> ['y']",
+          "expected": "['y']"
+        },
+        {
+          "code": "block_matrix_solutions([x + y - 3, x - y - 1, z - 5], [x, y, z])  # -> [(('x', 'y'), (('x', '2'), ('y', '1')), True), (('z',), (('z', '5'),), True)]",
+          "expected": "[(('x', 'y'), (('x', '2'), ('y', '1')), True), (('z',), (('z', '5'),), True)]"
+        },
+        {
+          "code": "block_matrix_solutions([x + y - 2], [x, y, z])  # -> [(('x', 'y'), (('x', '2 - y'),), True), (('z',), (), True)]",
+          "expected": "[(('x', 'y'), (('x', '2 - y'),), True), (('z',), (), True)]"
+        },
+        {
+          "code": "block_matrix_solutions([x + y - 1, x + y - 2], [x, y])  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "block_matrix_solutions([a*x - 1, y - a], [x, y])  # -> [(('x',), (('x', '1/a'),), True), (('y',), (('y', 'a'),), True)]",
+          "expected": "[(('x',), (('x', '1/a'),), True), (('y',), (('y', 'a'),), True)]"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.linear_block_structure.block_solutions",
+        "sympy.polys.solvers._solve_lin_sys",
+        "sympy.polys.solvers._solve_lin_sys_component",
+        "sympy.polys.solvers.eqs_to_matrix",
+        "sympy.polys.solvers.sympy_eqs_to_ring",
+        "sympy.solvers.solvers.solve_linear_system"
+      ],
+      "reference": "from sympy.abc import a, w, x, y, z\nfrom sympy.polys.linear_block_structure import block_solutions\nfrom sympy.polys.solvers import _solve_lin_sys_component, eqs_to_matrix, sympy_eqs_to_ring\nfrom sympy.solvers.solvers import solve_linear_system\n\n\ndef augmented_rows(eqs, symbols):\n    symbols = list(symbols)\n    eqs_ring, R = sympy_eqs_to_ring(list(eqs), symbols)\n    K = R.domain\n    gens = list(R.gens)\n    one_monom = R.one.monoms()[0]\n    coeffs_list, rhs_list = [], []\n    for eq in eqs_ring:\n        d = dict(eq)\n        rhs = d.pop(one_monom, K.zero)\n        coeffs = {gens[m.index(1)]: c for m, c in d.items()}\n        if not coeffs:\n            if rhs:\n                return None\n            continue\n        coeffs_list.append(coeffs)\n        rhs_list.append(rhs)\n    if not coeffs_list:\n        return []\n    M = eqs_to_matrix(coeffs_list, rhs_list, gens, K)\n    return [tuple(str(K.to_sympy(v)) for v in row) for row in M.rep.to_ddm()]\n\n\ndef pivot_unknowns(eqs, symbols):\n    symbols = list(symbols)\n    eqs_ring, R = sympy_eqs_to_ring(list(eqs), symbols)\n    K = R.domain\n    gens = list(R.gens)\n    one_monom = R.one.monoms()[0]\n    coeffs_list, rhs_list = [], []\n    for eq in eqs_ring:\n        d = dict(eq)\n        rhs = d.pop(one_monom, K.zero)\n        coeffs = {gens[m.index(1)]: c for m, c in d.items()}\n        if not coeffs:\n            if rhs:\n                return None\n            continue\n        coeffs_list.append(coeffs)\n        rhs_list.append(rhs)\n    if not coeffs_list:\n        return []\n    sol = _solve_lin_sys_component(coeffs_list, rhs_list, R)\n    if sol is None:\n        return None\n    return [str(R.symbols[gens.index(k)]) for k in sorted(sol, key=gens.index)]\n\n\ndef block_matrix_solutions(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    per_block = block_solutions(eqs, symbols)\n    if per_block is None:\n        return None\n    eqs_ring, R = sympy_eqs_to_ring(eqs, symbols)\n    K = R.domain\n    gens = list(R.gens)\n    names = [str(s) for s in R.symbols]\n    one_monom = R.one.monoms()[0]\n    parsed = []\n    for eq in eqs_ring:\n        d = dict(eq)\n        rhs = d.pop(one_monom, K.zero)\n        coeffs = {gens[m.index(1)]: c for m, c in d.items()}\n        if coeffs:\n            parsed.append((coeffs, rhs))\n    out = []\n    for block, expected in per_block:\n        idxs = [names.index(nm) for nm in block]\n        bgens = [gens[i] for i in idxs]\n        sub = [(c, r) for c, r in parsed if next(iter(c)) in bgens]\n        if not sub:\n            out.append((block, (), expected == ()))\n            continue\n        M = eqs_to_matrix([c for c, _ in sub], [r for _, r in sub], bgens, K)\n        bsyms = [R.symbols[i] for i in idxs]\n        sol = solve_linear_system(M.to_Matrix(), *bsyms)\n        if sol is None:\n            return None\n        pairs = tuple((str(s), str(sol[s])) for s in bsyms if s in sol)\n        out.append((block, pairs, pairs == tuple(expected)))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "sympy.polys.linear_sparse_solutions",
+      "path": "sympy/polys/linear_sparse_solutions.py",
+      "goal": "Add helpers that find a sparse particular solution for each independent block of a system of linear SymPy equations and check it against the block's general solution. One helper returns, for each block, a particular solution from the package's minimal-support linear solver, in quick or exact mode. A second checks that the quick and exact particular solutions both satisfy the block's general solution, and also reports whether the matrix-based and ring-based per-block solutions agree. A third lists the parameter-dependent denominators in each block's general solution, i.e. the parameter values where that solution breaks down. All three return None for inconsistent systems.",
+      "functions": [
+        {
+          "name": "sparse_block_solutions",
+          "signature": "sparse_block_solutions(eqs, symbols, quick=False)",
+          "returns": "list[tuple[tuple[str, ...], tuple[tuple[str, str], ...]]]: (block, ((unknown name, str of its SymPy value), ...)) with blocks in the order the existing per-block matrix solver reports them and one pair for every unknown of the block, ordered by position in `symbols`; or None",
+          "behavior": "For each block, builds the block's augmented matrix the way the existing per-block matrix solver does and passes it to the package's minimal-support particular solver in the requested mode. Unknowns that solver leaves out are reported as '0'. A block without equations reports every unknown as '0'. None when the per-block solver reports inconsistency."
+        },
+        {
+          "name": "particular_solution_checks",
+          "signature": "particular_solution_checks(eqs, symbols)",
+          "returns": "list[tuple[tuple[str, ...], bool, bool, bool]]: (block, agrees, quick_ok, exact_ok) with blocks in the order the existing per-block matrix solver reports them; or None",
+          "behavior": "agrees is the existing per-block matrix solver's agreement flag. quick_ok and exact_ok are True when the minimal-support particular solution in that mode (missing unknowns taken as 0), substituted into the block's general solution from the public matrix solver, reproduces every solved unknown exactly (difference simplifies to 0). A block without equations gives True, True. None on inconsistency."
+        },
+        {
+          "name": "block_singular_denominators",
+          "signature": "block_singular_denominators(eqs, symbols)",
+          "returns": "list[tuple[tuple[str, ...], tuple[str, ...]]]: (block, distinct str of each denominator factor, sorted by string) with blocks in the order the existing per-block matrix solver reports them; or None",
+          "behavior": "For each block, solves its augmented matrix with the public matrix solver and collects the denominator factors of the solved values that involve a parameter (a free symbol of the equations that is not an unknown), using the package's denominator collector. A system with no parameters gives () for every block. None on inconsistency."
+        }
+      ],
+      "requirement": "Add helpers that find a sparse particular solution for each independent block of a system of linear SymPy equations and check it against the block's general solution. One helper returns, for each block, a particular solution from the package's minimal-support linear solver, in quick or exact mode. A second checks that the quick and exact particular solutions both satisfy the block's general solution, and also reports whether the matrix-based and ring-based per-block solutions agree. A third lists the parameter-dependent denominators in each block's general solution, i.e. the parameter values where that solution breaks down. All three return None for inconsistent systems.\n\nCreate the file `sympy/polys/linear_sparse_solutions.py`, importable as `sympy.polys.linear_sparse_solutions`, with these functions:\n\n- `sparse_block_solutions(eqs, symbols, quick=False)`\n  Behavior: For each block, builds the block's augmented matrix the way the existing per-block matrix solver does and passes it to the package's minimal-support particular solver in the requested mode. Unknowns that solver leaves out are reported as '0'. A block without equations reports every unknown as '0'. None when the per-block solver reports inconsistency.\n  Returns: list[tuple[tuple[str, ...], tuple[tuple[str, str], ...]]]: (block, ((unknown name, str of its SymPy value), ...)) with blocks in the order the existing per-block matrix solver reports them and one pair for every unknown of the block, ordered by position in `symbols`; or None\n\n- `particular_solution_checks(eqs, symbols)`\n  Behavior: agrees is the existing per-block matrix solver's agreement flag. quick_ok and exact_ok are True when the minimal-support particular solution in that mode (missing unknowns taken as 0), substituted into the block's general solution from the public matrix solver, reproduces every solved unknown exactly (difference simplifies to 0). A block without equations gives True, True. None on inconsistency.\n  Returns: list[tuple[tuple[str, ...], bool, bool, bool]]: (block, agrees, quick_ok, exact_ok) with blocks in the order the existing per-block matrix solver reports them; or None\n\n- `block_singular_denominators(eqs, symbols)`\n  Behavior: For each block, solves its augmented matrix with the public matrix solver and collects the denominator factors of the solved values that involve a parameter (a free symbol of the equations that is not an unknown), using the package's denominator collector. A system with no parameters gives () for every block. None on inconsistency.\n  Returns: list[tuple[tuple[str, ...], tuple[str, ...]]]: (block, distinct str of each denominator factor, sorted by string) with blocks in the order the existing per-block matrix solver reports them; or None",
+      "targets": [
+        {
+          "name": "sympy.polys.linear_augmented_form.block_matrix_solutions",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.linear_block_structure.block_solutions",
+            "sympy.polys.solvers.eqs_to_matrix",
+            "sympy.polys.solvers.sympy_eqs_to_ring",
+            "sympy.solvers.solvers.solve_linear_system"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers.eqs_to_matrix",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.matrices.domainmatrix.DomainMatrix"
+          ]
+        },
+        {
+          "name": "sympy.polys.solvers.sympy_eqs_to_ring",
+          "kind": "repo",
+          "callees": [
+            "sympy.polys.rings.sring"
+          ]
+        },
+        {
+          "name": "sympy.simplify.simplify.simplify",
+          "kind": "repo",
+          "callees": [
+            "sympy.core.exprtools.factor_terms",
+            "sympy.core.function._mexpand",
+            "sympy.core.function.expand_log",
+            "sympy.core.function.expand_mul",
+            "sympy.core.function.expand_power_exp",
+            "sympy.core.function.nfloat",
+            "sympy.core.mul.Mul",
+            "sympy.core.rules.Transform",
+            "sympy.core.sympify.sympify",
+            "sympy.core.traversal.bottom_up",
+            "sympy.functions.elementary.piecewise.piecewise_fold",
+            "sympy.functions.elementary.piecewise.piecewise_simplify",
+            "sympy.physics.units.util.quantity_simplify",
+            "sympy.polys.polytools.cancel",
+            "sympy.polys.rationaltools.together",
+            "sympy.simplify.combsimp.combsimp",
+            "sympy.simplify.hyperexpand.hyperexpand",
+            "sympy.simplify.powsimp.powsimp",
+            "sympy.simplify.radsimp.collect_abs",
+            "sympy.simplify.radsimp.fraction",
+            "sympy.simplify.radsimp.radsimp",
+            "sympy.simplify.simplify.besselsimp",
+            "sympy.simplify.simplify.inversecombine",
+            "sympy.simplify.simplify.kroneckersimp",
+            "sympy.simplify.simplify.logcombine",
+            "sympy.simplify.simplify.nc_simplify",
+            "sympy.simplify.simplify.nsimplify",
+            "sympy.simplify.simplify.product_simplify",
+            "sympy.simplify.simplify.signsimp",
+            "sympy.simplify.simplify.sum_simplify",
+            "sympy.simplify.trigsimp.exptrigsimp",
+            "sympy.simplify.trigsimp.trigsimp",
+            "sympy.utilities.iterables.has_variety"
+          ]
+        },
+        {
+          "name": "sympy.solvers.solvers.denoms",
+          "kind": "repo",
+          "callees": [
+            "sympy.core.operations.AssocOp.make_args",
+            "sympy.core.traversal.preorder_traversal",
+            "sympy.simplify.radsimp.denom",
+            "sympy.utilities.iterables.iterable"
+          ]
+        },
+        {
+          "name": "sympy.solvers.solvers.minsolve_linear_system",
+          "kind": "repo",
+          "callees": [
+            "itertools.combinations",
+            "sympy.core.sorting.default_sort_key",
+            "sympy.core.sorting.ordered",
+            "sympy.matrices.Matrix",
+            "sympy.solvers.solvers._vsolve",
+            "sympy.solvers.solvers.solve_linear_system",
+            "sympy.utilities.misc.debugf"
+          ]
+        },
+        {
+          "name": "sympy.solvers.solvers.solve_linear_system",
+          "kind": "repo",
+          "callees": [
+            "sympy.matrices.Matrix",
+            "sympy.polys.solvers.solve_lin_sys",
+            "sympy.polys.solvers.sympy_eqs_to_ring"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/polys/linear_augmented_form.py",
+          "start": 50,
+          "end": 90,
+          "why": "block_matrix_solutions decides block order and the (block, pairs, agrees) triple layout, and shows how the augmented matrix is rebuilt over only a block's generators. It filters equations by their first coefficient key and skips constant equations."
+        },
+        {
+          "path": "sympy/polys/linear_block_structure.py",
+          "start": 1,
+          "end": 60,
+          "why": "block_solutions and independent_blocks define the block partition, give a block with no equations an empty tuple, and return None on inconsistency through the whole-system ring solve. block_matrix_solutions inherits all of this."
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 30,
+          "end": 80,
+          "why": "eqs_to_matrix puts the right-hand side in the last column with its sign negated (-rhs) and orders columns by gens. This is the augmented-form convention that minsolve and solve_linear_system expect."
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 200,
+          "end": 270,
+          "why": "sympy_eqs_to_ring builds the field domain (QQ(a) for parameters) and the ring whose symbols are the original SymPy Symbols. The particular-solution dict keys are looked up by these Symbols."
+        },
+        {
+          "path": "sympy/solvers/solvers.py",
+          "start": 2200,
+          "end": 2300,
+          "why": "minsolve_linear_system returns s0 unchanged when it is empty or all-zero. Quick mode omits unknowns it never fixes and sets a free unknown to 1 when its root is 0. Exact mode only searches supports of size n0-1 down to 2, so it often returns the quick result."
+        },
+        {
+          "path": "sympy/solvers/solvers.py",
+          "start": 2300,
+          "end": 2370,
+          "why": "solve_linear_system expects an N x (M+1) augmented matrix and multiplies it by (symbols, -1). It drops free parameters from the dict (sym == val), returns {} for degenerate systems and None when the system is inconsistent."
+        },
+        {
+          "path": "sympy/solvers/solvers.py",
+          "start": 220,
+          "end": 280,
+          "why": "denoms returns every denominator, numeric ones included, when it gets no symbols. Products are split into factors with Mul.make_args. With symbols, it keeps only factors that contain one of them, so an empty parameter list has to be handled separately."
+        }
+      ],
+      "calls": [
+        {
+          "code": "sparse_block_solutions([x + y - 2], [x, y])  # -> [(('x', 'y'), (('x', '0'), ('y', '2')))]",
+          "expected": "[(('x', 'y'), (('x', '0'), ('y', '2')))]"
+        },
+        {
+          "code": "sparse_block_solutions([x + y - 2], [x, y], quick=True)  # -> [(('x', 'y'), (('x', '0'), ('y', '2')))]",
+          "expected": "[(('x', 'y'), (('x', '0'), ('y', '2')))]"
+        },
+        {
+          "code": "sparse_block_solutions([x + y + z - 1], [x, y, z])  # -> [(('x', 'y', 'z'), (('x', '0'), ('y', '1'), ('z', '0')))]",
+          "expected": "[(('x', 'y', 'z'), (('x', '0'), ('y', '1'), ('z', '0')))]"
+        },
+        {
+          "code": "sparse_block_solutions([x + y, w - 3], [w, x, y])  # -> [(('w',), (('w', '3'),)), (('x', 'y'), (('x', '-1'), ('y', '1')))]",
+          "expected": "[(('w',), (('w', '3'),)), (('x', 'y'), (('x', '-1'), ('y', '1')))]"
+        },
+        {
+          "code": "sparse_block_solutions([x - 1], [x, y])  # -> [(('x',), (('x', '1'),)), (('y',), (('y', '0'),))]",
+          "expected": "[(('x',), (('x', '1'),)), (('y',), (('y', '0'),))]"
+        },
+        {
+          "code": "sparse_block_solutions([x - 1, x + 1], [x])  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "particular_solution_checks([x + y - 2], [x, y])  # -> [(('x', 'y'), True, True, True)]",
+          "expected": "[(('x', 'y'), True, True, True)]"
+        },
+        {
+          "code": "particular_solution_checks([x - 1], [x, y])  # -> [(('x',), True, True, True), (('y',), True, True, True)]",
+          "expected": "[(('x',), True, True, True), (('y',), True, True, True)]"
+        },
+        {
+          "code": "particular_solution_checks([x - 1, x + 1], [x])  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "block_singular_denominators([a*x + y - 1, x - y], [x, y])  # -> [(('x', 'y'), ('a + 1',))]",
+          "expected": "[(('x', 'y'), ('a + 1',))]"
+        },
+        {
+          "code": "block_singular_denominators([2*x - 1], [x])  # -> [(('x',), ())]",
+          "expected": "[(('x',), ())]"
+        },
+        {
+          "code": "block_singular_denominators([a*x - 1, y - 2], [x, y])  # -> [(('x',), ('a',)), (('y',), ())]",
+          "expected": "[(('x',), ('a',)), (('y',), ())]"
+        },
+        {
+          "code": "block_singular_denominators([a*x + a*y - 1], [x, y])  # -> [(('x', 'y'), ('a',))]",
+          "expected": "[(('x', 'y'), ('a',))]"
+        },
+        {
+          "code": "block_singular_denominators([x - 1, x + 1], [x])  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.linear_augmented_form.block_matrix_solutions",
+        "sympy.solvers.solvers.solve_linear_system",
+        "sympy.solvers.solvers.minsolve_linear_system",
+        "sympy.solvers.solvers.denoms"
+      ],
+      "reference": "from sympy import S, simplify\nfrom sympy.abc import a, w, x, y, z\nfrom sympy.polys.linear_augmented_form import block_matrix_solutions\nfrom sympy.polys.solvers import eqs_to_matrix, sympy_eqs_to_ring\nfrom sympy.solvers.solvers import denoms, minsolve_linear_system, solve_linear_system\n\n\ndef sparse_block_solutions(eqs, symbols, quick=False):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    general = block_matrix_solutions(eqs, symbols)\n    if general is None:\n        return None\n    eqs_ring, R = sympy_eqs_to_ring(eqs, symbols)\n    K = R.domain\n    gens = list(R.gens)\n    names = [str(s) for s in R.symbols]\n    one_monom = R.one.monoms()[0]\n    parsed = []\n    for eq in eqs_ring:\n        d = dict(eq)\n        rhs = d.pop(one_monom, K.zero)\n        coeffs = {gens[m.index(1)]: c for m, c in d.items()}\n        if coeffs:\n            parsed.append((coeffs, rhs))\n    out = []\n    for block, _, _ in general:\n        idxs = [names.index(nm) for nm in block]\n        bgens = [gens[i] for i in idxs]\n        bsyms = [R.symbols[i] for i in idxs]\n        sub = [(c, r) for c, r in parsed if next(iter(c)) in bgens]\n        if not sub:\n            out.append((block, tuple((nm, '0') for nm in block)))\n            continue\n        M = eqs_to_matrix([c for c, _ in sub], [r for _, r in sub], bgens, K).to_Matrix()\n        part = minsolve_linear_system(M, *bsyms, quick=quick)\n        if part is None:\n            return None\n        out.append((block, tuple((str(s), str(part.get(s, S.Zero))) for s in bsyms)))\n    return out\n\n\ndef particular_solution_checks(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    general = block_matrix_solutions(eqs, symbols)\n    if general is None:\n        return None\n    eqs_ring, R = sympy_eqs_to_ring(eqs, symbols)\n    K = R.domain\n    gens = list(R.gens)\n    names = [str(s) for s in R.symbols]\n    one_monom = R.one.monoms()[0]\n    parsed = []\n    for eq in eqs_ring:\n        d = dict(eq)\n        rhs = d.pop(one_monom, K.zero)\n        coeffs = {gens[m.index(1)]: c for m, c in d.items()}\n        if coeffs:\n            parsed.append((coeffs, rhs))\n    out = []\n    for block, _, agrees in general:\n        idxs = [names.index(nm) for nm in block]\n        bgens = [gens[i] for i in idxs]\n        bsyms = [R.symbols[i] for i in idxs]\n        sub = [(c, r) for c, r in parsed if next(iter(c)) in bgens]\n        if not sub:\n            out.append((block, agrees, True, True))\n            continue\n        M = eqs_to_matrix([c for c, _ in sub], [r for _, r in sub], bgens, K).to_Matrix()\n        gen_sol = solve_linear_system(M, *bsyms)\n        if gen_sol is None:\n            return None\n        flags = []\n        for mode in (True, False):\n            part = minsolve_linear_system(M, *bsyms, quick=mode)\n            full = {s: part.get(s, S.Zero) for s in bsyms}\n            ok = all(simplify(gen_sol[s].subs(full) - full[s]) == 0 for s in gen_sol)\n            flags.append(bool(ok))\n        out.append((block, agrees, flags[0], flags[1]))\n    return out\n\n\ndef block_singular_denominators(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    general = block_matrix_solutions(eqs, symbols)\n    if general is None:\n        return None\n    eqs_ring, R = sympy_eqs_to_ring(eqs, symbols)\n    K = R.domain\n    gens = list(R.gens)\n    names = [str(s) for s in R.symbols]\n    one_monom = R.one.monoms()[0]\n    unknowns = set(R.symbols)\n    params = set()\n    for e in eqs:\n        params |= set(S(e).free_symbols) - unknowns\n    params = sorted(params, key=str)\n    parsed = []\n    for eq in eqs_ring:\n        d = dict(eq)\n        rhs = d.pop(one_monom, K.zero)\n        coeffs = {gens[m.index(1)]: c for m, c in d.items()}\n        if coeffs:\n            parsed.append((coeffs, rhs))\n    out = []\n    for block, _, _ in general:\n        idxs = [names.index(nm) for nm in block]\n        bgens = [gens[i] for i in idxs]\n        bsyms = [R.symbols[i] for i in idxs]\n        sub = [(c, r) for c, r in parsed if next(iter(c)) in bgens]\n        if not sub or not params:\n            out.append((block, ()))\n            continue\n        M = eqs_to_matrix([c for c, _ in sub], [r for _, r in sub], bgens, K).to_Matrix()\n        sol = solve_linear_system(M, *bsyms)\n        if sol is None:\n            return None\n        found = set()\n        for s in bsyms:\n            if s in sol:\n                found |= {str(d) for d in denoms(sol[s], *params)}\n        out.append((block, tuple(sorted(found))))\n    return out\n"
+    },
+    {
+      "index": 5,
+      "module": "sympy.polys.linear_singular_values",
+      "path": "sympy/polys/linear_singular_values.py",
+      "goal": "Add helpers that show where the per-block solutions of a system of linear SymPy equations stop being valid as the symbolic parameters change. One helper splits every solved value of each independent block into numerator and denominator. A second turns each block's parameter-dependent denominator factors into the parameter values that make them zero. A third says, for a given assignment of parameter values, whether each block's solution stays finite there. All three return None for inconsistent systems, as the existing per-block solvers do.",
+      "functions": [
+        {
+          "name": "block_value_fractions",
+          "signature": "block_value_fractions(eqs, symbols)",
+          "returns": "list[tuple[tuple[str, ...], tuple[tuple[str, str, str], ...]]]: (block, ((solved unknown name, str of numerator, str of denominator), ...)) with blocks and solved unknowns in the order and selection the existing per-block matrix solver reports; a block without equations gives (); or None",
+          "behavior": "Takes each solved value of the existing per-block matrix solver and splits it into numerator and denominator exactly as the package's own numerator/denominator splitter does with default flags: no combining of terms, no rewriting, and numeric denominators kept. Numerator and denominator are given as str of their SymPy form. None on inconsistency."
+        },
+        {
+          "name": "singular_parameter_values",
+          "signature": "singular_parameter_values(eqs, symbols)",
+          "returns": "list[tuple[tuple[str, ...], tuple[tuple[str, str], ...]]]: (block, ((parameter name, str of value), ...)) with blocks in the order of the existing per-block denominator report, and the distinct pairs sorted as (name, value) string tuples; or None",
+          "behavior": "For each parameter-dependent denominator factor that the existing per-block singular-denominator report gives, and for each parameter in that factor, solves factor = 0 for that parameter with the package's general solver and keeps one (parameter, value) pair per solution. Blocks with no such factors give (). None on inconsistency."
+        },
+        {
+          "name": "regular_at_point",
+          "signature": "regular_at_point(eqs, symbols, point)",
+          "returns": "list[tuple[tuple[str, ...], bool]]: (block, regular) with blocks in the order the existing per-block matrix solver reports them; or None",
+          "behavior": "point maps parameters to values. A block is regular (Python bool True) unless, after substituting point, the denominator of one of its solved values (taken with the package's denominator helper) equals exactly 0. Parameters missing from point stay symbolic. A block without equations is regular. None on inconsistency."
+        }
+      ],
+      "requirement": "Add helpers that show where the per-block solutions of a system of linear SymPy equations stop being valid as the symbolic parameters change. One helper splits every solved value of each independent block into numerator and denominator. A second turns each block's parameter-dependent denominator factors into the parameter values that make them zero. A third says, for a given assignment of parameter values, whether each block's solution stays finite there. All three return None for inconsistent systems, as the existing per-block solvers do.\n\nCreate the file `sympy/polys/linear_singular_values.py`, importable as `sympy.polys.linear_singular_values`, with these functions:\n\n- `block_value_fractions(eqs, symbols)`\n  Behavior: Takes each solved value of the existing per-block matrix solver and splits it into numerator and denominator exactly as the package's own numerator/denominator splitter does with default flags: no combining of terms, no rewriting, and numeric denominators kept. Numerator and denominator are given as str of their SymPy form. None on inconsistency.\n  Returns: list[tuple[tuple[str, ...], tuple[tuple[str, str, str], ...]]]: (block, ((solved unknown name, str of numerator, str of denominator), ...)) with blocks and solved unknowns in the order and selection the existing per-block matrix solver reports; a block without equations gives (); or None\n\n- `singular_parameter_values(eqs, symbols)`\n  Behavior: For each parameter-dependent denominator factor that the existing per-block singular-denominator report gives, and for each parameter in that factor, solves factor = 0 for that parameter with the package's general solver and keeps one (parameter, value) pair per solution. Blocks with no such factors give (). None on inconsistency.\n  Returns: list[tuple[tuple[str, ...], tuple[tuple[str, str], ...]]]: (block, ((parameter name, str of value), ...)) with blocks in the order of the existing per-block denominator report, and the distinct pairs sorted as (name, value) string tuples; or None\n\n- `regular_at_point(eqs, symbols, point)`\n  Behavior: point maps parameters to values. A block is regular (Python bool True) unless, after substituting point, the denominator of one of its solved values (taken with the package's denominator helper) equals exactly 0. Parameters missing from point stay symbolic. A block without equations is regular. None on inconsistency.\n  Returns: list[tuple[tuple[str, ...], bool]]: (block, regular) with blocks in the order the existing per-block matrix solver reports them; or None",
+      "targets": [
+        {
+          "name": "sympy.polys.linear_augmented_form.block_matrix_solutions",
+          "kind": "self",
+          "callees": [
+            "sympy.polys.linear_block_structure.block_solutions",
+            "sympy.polys.solvers.eqs_to_matrix",
+            "sympy.polys.solvers.sympy_eqs_to_ring",
+            "sympy.solvers.solvers.solve_linear_system"
+          ]
+        },
+        {
+          "name": "sympy.polys.linear_sparse_solutions.block_singular_denominators",
+          "kind": "self",
+          "callees": [
+            "sympy.core.singleton.S",
+            "sympy.polys.linear_augmented_form.block_matrix_solutions",
+            "sympy.polys.solvers.eqs_to_matrix",
+            "sympy.polys.solvers.sympy_eqs_to_ring",
+            "sympy.solvers.solvers.denoms",
+            "sympy.solvers.solvers.solve_linear_system"
+          ]
+        },
+        {
+          "name": "sympy.simplify.radsimp.denom",
+          "kind": "repo",
+          "callees": [
+            "sympy.simplify.radsimp.fraction"
+          ]
+        },
+        {
+          "name": "sympy.simplify.radsimp.fraction",
+          "kind": "repo",
+          "callees": [
+            "sympy.core.mul.Mul",
+            "sympy.core.operations.AssocOp.make_args",
+            "sympy.core.power.Pow",
+            "sympy.core.sympify.sympify"
+          ]
+        },
+        {
+          "name": "sympy.solvers.solvers.solve",
+          "kind": "repo",
+          "callees": [
+            "sympy.core.add.Add",
+            "sympy.core.assumptions.check_assumptions",
+            "sympy.core.function.nfloat",
+            "sympy.core.logic.fuzzy_and",
+            "sympy.core.sorting.ordered",
+            "sympy.core.symbol.Dummy",
+            "sympy.core.sympify.sympify",
+            "sympy.core.traversal.preorder_traversal",
+            "sympy.functions.elementary.complexes.Abs",
+            "sympy.functions.elementary.complexes.im",
+            "sympy.functions.elementary.complexes.re",
+            "sympy.functions.elementary.piecewise.piecewise_fold",
+            "sympy.polys.polytools.gcd",
+            "sympy.simplify.fu.TR10",
+            "sympy.simplify.fu.TR11",
+            "sympy.simplify.simplify.nsimplify",
+            "sympy.simplify.simplify.separatevars",
+            "sympy.solvers.inequalities.reduce_inequalities",
+            "sympy.solvers.solvers._remove_duplicate_solutions",
+            "sympy.solvers.solvers._simple_dens",
+            "sympy.solvers.solvers._solve",
+            "sympy.solvers.solvers._solve_system",
+            "sympy.solvers.solvers._solve_undetermined",
+            "sympy.solvers.solvers.recast_to_symbols",
+            "sympy.utilities.iterables.flatten",
+            "sympy.utilities.iterables.is_sequence",
+            "sympy.utilities.iterables.iterable",
+            "sympy.utilities.iterables.sift",
+            "sympy.utilities.iterables.uniq",
+            "sympy.utilities.misc.filldedent",
+            "warnings.warn"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sympy/simplify/radsimp.py",
+          "start": 1000,
+          "end": 1110,
+          "why": "fraction/denom: splits only over Mul.make_args, so an Add like 1 - y is not combined and its denominator is 1; a non-integer Rational is split into p and q, so numeric denominators stay; negative powers move to the denominator"
+        },
+        {
+          "path": "sympy/solvers/solvers.py",
+          "start": 250,
+          "end": 300,
+          "why": "denoms: splits each denominator into Mul.make_args factors (a*b becomes {a, b}) and keeps only factors that contain the given symbols, so numeric denominators are dropped"
+        },
+        {
+          "path": "sympy/polys/linear_sparse_solutions.py",
+          "start": 85,
+          "end": 135,
+          "why": "block_singular_denominators: parameters are the free symbols that are not unknowns; factors are str values sorted by string; gives () when the system has no parameters or a block has no equations; returns None on inconsistency"
+        },
+        {
+          "path": "sympy/polys/linear_augmented_form.py",
+          "start": 55,
+          "end": 95,
+          "why": "block_matrix_solutions: returns (block, pairs, agrees) triples; pairs hold only the unknowns the solver solves for, as str values; block order and None-on-inconsistency are inherited from block_solutions"
+        },
+        {
+          "path": "sympy/polys/linear_block_structure.py",
+          "start": 1,
+          "end": 30,
+          "why": "independent_blocks: blocks are ordered by their first member's position; an unknown that appears in no equation forms its own block; checks consistency through parametric_unknowns"
+        },
+        {
+          "path": "sympy/polys/solvers.py",
+          "start": 30,
+          "end": 90,
+          "why": "eqs_to_matrix puts -rhs in the last column, and sympy_eqs_to_ring builds a field domain (e.g. ZZ(a,b)), so solved values come back as one fraction numer/denom, such as 1/(b - 1)"
+        },
+        {
+          "path": "sympy/solvers/solvers.py",
+          "start": 2100,
+          "end": 2200,
+          "why": "solve_linear_system: leaves out free unknowns and gives back domain fractions converted to SymPy, which fixes the shape of the values that fraction and denom see"
+        }
+      ],
+      "calls": [
+        {
+          "code": "block_value_fractions([a*x - 1, b*y - 2], [x, y]) == [(('x',), (('x', '1', 'a'),)), (('y',), (('y', '2', 'b'),))]",
+          "expected": "True"
+        },
+        {
+          "code": "block_value_fractions([2*x - 1], [x]) == [(('x',), (('x', '1', '2'),))]",
+          "expected": "True"
+        },
+        {
+          "code": "block_value_fractions([x + y - 1], [x, y]) == [(('x', 'y'), (('x', '1 - y', '1'),))]",
+          "expected": "True"
+        },
+        {
+          "code": "block_value_fractions([x - 1, x - 2], [x]) is None",
+          "expected": "True"
+        },
+        {
+          "code": "block_value_fractions([a*x - 1], [x, z]) == [(('x',), (('x', '1', 'a'),)), (('z',), ())]",
+          "expected": "True"
+        },
+        {
+          "code": "singular_parameter_values([a*x - 1, (b - 1)*y - 2], [x, y]) == [(('x',), (('a', '0'),)), (('y',), (('b', '1'),))]",
+          "expected": "True"
+        },
+        {
+          "code": "singular_parameter_values([x - 2], [x]) == [(('x',), ())]",
+          "expected": "True"
+        },
+        {
+          "code": "singular_parameter_values([a*x - 1, x - 2], [x]) is None",
+          "expected": "True"
+        },
+        {
+          "code": "singular_parameter_values([a*b*x - 1], [x]) == [(('x',), (('a', '0'), ('b', '0')))]",
+          "expected": "True"
+        },
+        {
+          "code": "singular_parameter_values([(a - b)*x - 1], [x]) == [(('x',), (('a', 'b'), ('b', 'a')))]",
+          "expected": "True"
+        },
+        {
+          "code": "regular_at_point([a*x - 1, (b - 1)*y - 2], [x, y], {a: 0, b: 2}) == [(('x',), False), (('y',), True)]",
+          "expected": "True"
+        },
+        {
+          "code": "regular_at_point([a*x - 1], [x, z], {a: 3}) == [(('x',), True), (('z',), True)]",
+          "expected": "True"
+        },
+        {
+          "code": "regular_at_point([x - 1, x - 2], [x], {}) is None",
+          "expected": "True"
+        },
+        {
+          "code": "regular_at_point([x + y - 1], [x, y], {a: 0}) == [(('x', 'y'), True)]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sympy.polys.linear_sparse_solutions.block_singular_denominators",
+        "sympy.solvers.solvers.denoms",
+        "sympy.simplify.radsimp.denom",
+        "sympy.simplify.radsimp.fraction",
+        "sympy.solvers.solveset._solve_radical"
+      ],
+      "reference": "from sympy import S, solve\nfrom sympy.abc import a, b, x, y, z\nfrom sympy.polys.linear_augmented_form import block_matrix_solutions\nfrom sympy.polys.linear_sparse_solutions import block_singular_denominators\nfrom sympy.simplify.radsimp import denom, fraction\n\n\ndef block_value_fractions(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    general = block_matrix_solutions(eqs, symbols)\n    if general is None:\n        return None\n    out = []\n    for block, pairs, _ in general:\n        rows = []\n        for name, val in pairs:\n            num, den = fraction(S(val))\n            rows.append((name, str(num), str(den)))\n        out.append((block, tuple(rows)))\n    return out\n\n\ndef singular_parameter_values(eqs, symbols):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    per_block = block_singular_denominators(eqs, symbols)\n    if per_block is None:\n        return None\n    out = []\n    for block, factors in per_block:\n        found = set()\n        for f in factors:\n            expr = S(f)\n            for p in sorted(expr.free_symbols, key=str):\n                for v in solve(expr, p):\n                    found.add((str(p), str(v)))\n        out.append((block, tuple(sorted(found))))\n    return out\n\n\ndef regular_at_point(eqs, symbols, point):\n    symbols = list(symbols)\n    eqs = list(eqs)\n    general = block_matrix_solutions(eqs, symbols)\n    if general is None:\n        return None\n    subs = {S(k): S(v) for k, v in dict(point).items()}\n    out = []\n    for block, pairs, _ in general:\n        ok = True\n        for _, val in pairs:\n            d = denom(S(val)).subs(subs)\n            if d == 0:\n                ok = False\n                break\n        out.append((block, ok))\n    return out\n"
+    }
+  ]
+}

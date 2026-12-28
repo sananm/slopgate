@@ -1,0 +1,870 @@
+{
+  "chain_id": "xarray-100-1",
+  "repo": "xarray",
+  "sha": "2f3339b20e6ea0e856a0b89a2c75b00ad275f080",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "xarray.namedarray.chunk_planning",
+      "path": "xarray/namedarray/chunk_planning.py",
+      "goal": "Add a small set of chunk-planning helpers to xarray.namedarray that people can use to check chunk layouts before running expensive operations. Given an array shape, dimension names and a partial per-dimension chunk request, the helper should work out the per-axis chunk tuples that the active chunk manager would produce. It should also report the layout an existing chunked array would have after rechunking. A third helper should show what a lazily applied element-wise decoding function produces, and whether the result stays chunked.",
+      "functions": [
+        {
+          "name": "plan_chunks",
+          "signature": "def plan_chunks(shape: tuple[int, ...], dims: tuple[str, ...], chunks: Mapping[str, int], manager: str | None = None) -> tuple[tuple[int, ...], ...]",
+          "returns": "tuple of tuples of int, one inner tuple per axis in the order of `dims`, each holding block sizes in array order",
+          "behavior": "Resolve the chunk manager exactly as the package does for `manager`. Then turn the named request into the per-axis normalized chunks that manager produces. A dimension left out of `chunks` takes the manager's own 'whole axis' sentinel. A name not in `dims`, or a `dims` length different from the shape's, raises ValueError. Returned sizes are plain Python ints."
+        },
+        {
+          "name": "rechunk_layout",
+          "signature": "def rechunk_layout(data: Any, chunks: tuple[int, ...]) -> tuple[tuple[int, ...], ...] | None",
+          "returns": "tuple of tuples of int (per-axis block sizes, axis order) after rechunking, or None",
+          "behavior": "Find the chunk manager that owns `data` the way the package detects chunked-array backends, rechunk through that manager's rechunk entry point, and return the resulting chunks as plain ints. If the package's detection does not consider the input a chunked array, return None and do not raise."
+        },
+        {
+          "name": "lazy_preview",
+          "signature": "def lazy_preview(array: Any, func: Callable, dtype: str) -> tuple[bool, str, list]",
+          "returns": "3-tuple (stays_chunked: bool, result dtype name: str, flattened materialized values as a list of Python scalars cast to the declared dtype, C order)",
+          "behavior": "Apply `func` lazily the way the package's decoding layer does. Report whether the lazy result is still a chunked array, the dtype the lazy wrapper declares, and the materialized values. Materialize chunked results through their owning chunk manager's compute, and unchunked wrappers by array conversion."
+        }
+      ],
+      "requirement": "Add a small set of chunk-planning helpers to xarray.namedarray that people can use to check chunk layouts before running expensive operations. Given an array shape, dimension names and a partial per-dimension chunk request, the helper should work out the per-axis chunk tuples that the active chunk manager would produce. It should also report the layout an existing chunked array would have after rechunking. A third helper should show what a lazily applied element-wise decoding function produces, and whether the result stays chunked.\n\nCreate the file `xarray/namedarray/chunk_planning.py`, importable as `xarray.namedarray.chunk_planning`, with these functions:\n\n- `def plan_chunks(shape: tuple[int, ...], dims: tuple[str, ...], chunks: Mapping[str, int], manager: str | None = None) -> tuple[tuple[int, ...], ...]`\n  Behavior: Resolve the chunk manager exactly as the package does for `manager`. Then turn the named request into the per-axis normalized chunks that manager produces. A dimension left out of `chunks` takes the manager's own 'whole axis' sentinel. A name not in `dims`, or a `dims` length different from the shape's, raises ValueError. Returned sizes are plain Python ints.\n  Returns: tuple of tuples of int, one inner tuple per axis in the order of `dims`, each holding block sizes in array order\n\n- `def rechunk_layout(data: Any, chunks: tuple[int, ...]) -> tuple[tuple[int, ...], ...] | None`\n  Behavior: Find the chunk manager that owns `data` the way the package detects chunked-array backends, rechunk through that manager's rechunk entry point, and return the resulting chunks as plain ints. If the package's detection does not consider the input a chunked array, return None and do not raise.\n  Returns: tuple of tuples of int (per-axis block sizes, axis order) after rechunking, or None\n\n- `def lazy_preview(array: Any, func: Callable, dtype: str) -> tuple[bool, str, list]`\n  Behavior: Apply `func` lazily the way the package's decoding layer does. Report whether the lazy result is still a chunked array, the dtype the lazy wrapper declares, and the materialized values. Materialize chunked results through their owning chunk manager's compute, and unchunked wrappers by array conversion.\n  Returns: 3-tuple (stays_chunked: bool, result dtype name: str, flattened materialized values as a list of Python scalars cast to the declared dtype, C order)",
+      "targets": [
+        {
+          "name": "xarray.coding.common.lazy_elemwise_func",
+          "kind": "repo",
+          "callees": [
+            "xarray.coding.common._ElementwiseFunctionArray",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.parallelcompat.get_chunked_array_type",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.parallelcompat.list_chunkmanagers",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.parallelcompat.guess_chunkmanager",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.parallelcompat.list_chunkmanagers"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.pycompat.is_chunked_array",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.utils.is_duck_array",
+            "xarray.namedarray.utils.is_duck_dask_array"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 1,
+          "end": 140,
+          "why": "guess_chunkmanager / list_chunkmanagers: how manager=None resolves (one installed manager wins, otherwise OPTIONS['chunk_manager'], which defaults to dask), plus ImportError vs ValueError for unknown or missing names"
+        },
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 140,
+          "end": 230,
+          "why": "get_chunked_array_type: numpy, int and float are excluded, a TypeError is raised when nothing is chunked or when backends are mixed, and only one manager may claim a type"
+        },
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 230,
+          "end": 420,
+          "why": "ChunkManagerEntrypoint.normalize_chunks/rechunk/compute contracts: -1 means a full axis, rechunk has a cftime special-case through _get_chunk, and compute returns a tuple"
+        },
+        {
+          "path": "xarray/namedarray/daskmanager.py",
+          "start": 1,
+          "end": 120,
+          "why": "DaskManager.normalize_chunks delegates to dask's normalize_chunks (tuple-of-tuples, zero-length axes become (0,)), and its is_chunked_array/compute behaviour"
+        },
+        {
+          "path": "xarray/namedarray/pycompat.py",
+          "start": 1,
+          "end": 140,
+          "why": "is_chunked_array: duck-dask detection or the presence of a .chunks attribute decides whether an input counts as chunked"
+        },
+        {
+          "path": "xarray/coding/common.py",
+          "start": 1,
+          "end": 110,
+          "why": "lazy_elemwise_func goes through map_blocks for chunked inputs and through _ElementwiseFunctionArray otherwise; the wrapper's declared .dtype comes from the argument and not from func's real output"
+        },
+        {
+          "path": "xarray/namedarray/utils.py",
+          "start": 1,
+          "end": 400,
+          "why": "_get_chunk: the preferred-chunk alignment that rechunk uses for cftime data"
+        }
+      ],
+      "calls": [
+        {
+          "code": "plan_chunks((5, 3), ('x', 'y'), {'x': 2})  # ((2, 2, 1), (3,))",
+          "expected": "((2, 2, 1), (3,))"
+        },
+        {
+          "code": "plan_chunks((6, 4), ('x', 'y'), {'x': -1, 'y': 3})  # ((6,), (3, 1))",
+          "expected": "((6,), (3, 1))"
+        },
+        {
+          "code": "plan_chunks((4,), ('t',), {})  # ((4,),)",
+          "expected": "((4,),)"
+        },
+        {
+          "code": "plan_chunks((5, 3), ('x', 'y'), {'x': 2}, manager='dask')  # ((2, 2, 1), (3,))",
+          "expected": "((2, 2, 1), (3,))"
+        },
+        {
+          "code": "plan_chunks((0,), ('x',), {'x': 2})  # ((0,),)",
+          "expected": "((0,),)"
+        },
+        {
+          "code": "plan_chunks((7,), ('x',), {'x': 3})  # ((3, 3, 1),)",
+          "expected": "((3, 3, 1),)"
+        },
+        {
+          "code": "rechunk_layout(da.ones((5,), chunks=5), (2,))  # ((2, 2, 1),)",
+          "expected": "((2, 2, 1),)"
+        },
+        {
+          "code": "rechunk_layout(da.ones((4, 4), chunks=2), (4, -1))  # ((4,), (4,))",
+          "expected": "((4,), (4,))"
+        },
+        {
+          "code": "rechunk_layout(np.ones(3), (2,))  # None",
+          "expected": "None"
+        },
+        {
+          "code": "rechunk_layout([1, 2, 3], (1,))  # None",
+          "expected": "None"
+        },
+        {
+          "code": "lazy_preview(np.arange(3), np.square, 'float64')  # (False, 'float64', [0.0, 1.0, 4.0])",
+          "expected": "(False, 'float64', [0.0, 1.0, 4.0])"
+        },
+        {
+          "code": "lazy_preview(da.arange(4, chunks=2), np.square, 'float32')  # (True, 'float32', [0.0, 1.0, 4.0, 9.0])",
+          "expected": "(True, 'float32', [0.0, 1.0, 4.0, 9.0])"
+        },
+        {
+          "code": "lazy_preview(np.array([[1, 2], [3, 4]]), np.negative, 'int64')  # (False, 'int64', [-1, -2, -3, -4])",
+          "expected": "(False, 'int64', [-1, -2, -3, -4])"
+        }
+      ],
+      "evidence": [
+        "xarray.namedarray.parallelcompat.ChunkManagerEntrypoint.rechunk",
+        "xarray.namedarray.parallelcompat.guess_chunkmanager",
+        "xarray.namedarray.parallelcompat.list_chunkmanagers",
+        "xarray.namedarray.parallelcompat.get_chunked_array_type",
+        "xarray.coding.common.lazy_elemwise_func"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Callable, Mapping\nfrom typing import Any\n\nimport numpy as np\nimport dask.array as da\n\nfrom xarray.coding.common import lazy_elemwise_func\nfrom xarray.namedarray.parallelcompat import (\n    get_chunked_array_type,\n    guess_chunkmanager,\n)\nfrom xarray.namedarray.pycompat import is_chunked_array\n\n\ndef plan_chunks(shape, dims, chunks, manager=None):\n    shape = tuple(int(s) for s in shape)\n    dims = tuple(dims)\n    if len(dims) != len(shape):\n        raise ValueError(f\"dims {dims!r} do not match shape {shape!r}\")\n    unknown = [d for d in chunks if d not in dims]\n    if unknown:\n        raise ValueError(f\"unknown dimensions in chunks: {unknown!r}\")\n    chunkmanager = guess_chunkmanager(manager)\n    # -1 is the chunk-manager sentinel for \"whole axis\"\n    per_axis = tuple(int(chunks.get(d, -1)) for d in dims)\n    normalized = chunkmanager.normalize_chunks(per_axis, shape=shape)\n    return tuple(tuple(int(c) for c in axis) for axis in normalized)\n\n\ndef rechunk_layout(data, chunks):\n    if not is_chunked_array(data):\n        return None\n    try:\n        chunkmanager = get_chunked_array_type(data)\n    except TypeError:\n        return None\n    rechunked = chunkmanager.rechunk(data, tuple(chunks))\n    layout = rechunked.chunks\n    return tuple(tuple(int(c) for c in axis) for axis in layout)\n\n\ndef lazy_preview(array, func, dtype):\n    lazy = lazy_elemwise_func(array, func, dtype)\n    declared = np.dtype(lazy.dtype)\n    stays_chunked = bool(is_chunked_array(lazy))\n    if stays_chunked:\n        chunkmanager = get_chunked_array_type(lazy)\n        (values,) = chunkmanager.compute(lazy)\n    else:\n        values = np.asarray(lazy)\n    values = np.asarray(values).astype(declared).ravel(order=\"C\")\n    return (stays_chunked, declared.name, values.tolist())\n"
+    },
+    {
+      "index": 2,
+      "module": "xarray.namedarray.chunk_inspection",
+      "path": "xarray/namedarray/chunk_inspection.py",
+      "goal": "Add helpers to xarray.namedarray that compare chunk layouts before an expensive rechunk. For a shape, dimension names and a partial chunk request, show the layout every installed chunk manager would plan. For an existing array, report which dimensions' current chunking differs from what a request would produce. Also give the start/stop index span of each block along each named dimension.",
+      "functions": [
+        {
+          "name": "manager_layouts",
+          "signature": "def manager_layouts(shape: tuple[int, ...], dims: tuple[str, ...], chunks: Mapping[str, int]) -> dict[str, tuple[tuple[int, ...], ...]]",
+          "returns": "dict mapping chunk-manager registration name (str) to a tuple of per-axis tuples of int block sizes, keys in the order the package lists installed managers, axes in `dims` order",
+          "behavior": "For every chunk manager the package considers installed and available, plan the normalized layout of the named request with the package's existing chunk planner, explicitly targeting that manager. Validation errors from the planner propagate unchanged. Block sizes are plain Python ints."
+        },
+        {
+          "name": "chunk_mismatch",
+          "signature": "def chunk_mismatch(data: Any, dims: tuple[str, ...], chunks: Mapping[str, int]) -> dict[str, tuple[tuple[int, ...], tuple[int, ...]]]",
+          "returns": "dict mapping dimension name (str) to a 2-tuple (current block sizes, planned block sizes), each a tuple of int; only differing dimensions, in `dims` order; empty dict if none differ",
+          "behavior": "Read `data`'s current chunks through its owning chunk manager's chunk accessor. Arrays the package does not treat as chunked count as one block per axis. Compare these with the package planner's layout for `chunks` over `data.shape`, where omitted dimensions follow the planner's own default. Planner validation errors propagate."
+        },
+        {
+          "name": "block_bounds",
+          "signature": "def block_bounds(data: Any, dims: tuple[str, ...]) -> dict[str, tuple[tuple[int, int], ...]]",
+          "returns": "dict mapping dimension name (str) to a tuple of (start, stop) int pairs, one per block in array order; keys in `dims` order",
+          "behavior": "Give the half-open index span of every block along each dimension, using the chunks reported by `data`'s owning chunk manager. Arrays the package does not treat as chunked count as one block per axis. Raises ValueError if `dims` length differs from `data.ndim`. Values are plain Python ints."
+        }
+      ],
+      "requirement": "Add helpers to xarray.namedarray that compare chunk layouts before an expensive rechunk. For a shape, dimension names and a partial chunk request, show the layout every installed chunk manager would plan. For an existing array, report which dimensions' current chunking differs from what a request would produce. Also give the start/stop index span of each block along each named dimension.\n\nCreate the file `xarray/namedarray/chunk_inspection.py`, importable as `xarray.namedarray.chunk_inspection`, with these functions:\n\n- `def manager_layouts(shape: tuple[int, ...], dims: tuple[str, ...], chunks: Mapping[str, int]) -> dict[str, tuple[tuple[int, ...], ...]]`\n  Behavior: For every chunk manager the package considers installed and available, plan the normalized layout of the named request with the package's existing chunk planner, explicitly targeting that manager. Validation errors from the planner propagate unchanged. Block sizes are plain Python ints.\n  Returns: dict mapping chunk-manager registration name (str) to a tuple of per-axis tuples of int block sizes, keys in the order the package lists installed managers, axes in `dims` order\n\n- `def chunk_mismatch(data: Any, dims: tuple[str, ...], chunks: Mapping[str, int]) -> dict[str, tuple[tuple[int, ...], tuple[int, ...]]]`\n  Behavior: Read `data`'s current chunks through its owning chunk manager's chunk accessor. Arrays the package does not treat as chunked count as one block per axis. Compare these with the package planner's layout for `chunks` over `data.shape`, where omitted dimensions follow the planner's own default. Planner validation errors propagate.\n  Returns: dict mapping dimension name (str) to a 2-tuple (current block sizes, planned block sizes), each a tuple of int; only differing dimensions, in `dims` order; empty dict if none differ\n\n- `def block_bounds(data: Any, dims: tuple[str, ...]) -> dict[str, tuple[tuple[int, int], ...]]`\n  Behavior: Give the half-open index span of every block along each dimension, using the chunks reported by `data`'s owning chunk manager. Arrays the package does not treat as chunked count as one block per axis. Raises ValueError if `dims` length differs from `data.ndim`. Values are plain Python ints.\n  Returns: dict mapping dimension name (str) to a tuple of (start, stop) int pairs, one per block in array order; keys in `dims` order",
+      "targets": [
+        {
+          "name": "xarray.namedarray.chunk_planning.plan_chunks",
+          "kind": "self",
+          "callees": [
+            "xarray.namedarray.parallelcompat.guess_chunkmanager"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.parallelcompat.get_chunked_array_type",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.parallelcompat.list_chunkmanagers",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.parallelcompat.list_chunkmanagers",
+          "kind": "repo",
+          "callees": [
+            "importlib.metadata.entry_points",
+            "xarray.namedarray.parallelcompat.load_chunkmanagers"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.pycompat.is_chunked_array",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.utils.is_duck_array",
+            "xarray.namedarray.utils.is_duck_dask_array"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/namedarray/chunk_planning.py",
+          "start": 1,
+          "end": 60,
+          "why": "plan_chunks puts the -1 'whole axis' sentinel on dimensions left out of the request, raises ValueError for unknown or mismatched dims, and resolves the manager through guess_chunkmanager, which passes an instance straight through"
+        },
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 40,
+          "end": 100,
+          "why": "list_chunkmanagers/load_chunkmanagers key the dict by entry-point registration name, keep entry-point order, and drop managers that fail to load or whose .available is False"
+        },
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 95,
+          "end": 150,
+          "why": "guess_chunkmanager: a ChunkManagerEntrypoint instance is passed through, None means the only installed manager or else OPTIONS['chunk_manager']"
+        },
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 150,
+          "end": 210,
+          "why": "get_chunked_array_type filters out int/float/ndarray and raises TypeError when nothing is chunked, so callers must test is_chunked_array before asking it"
+        },
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 280,
+          "end": 360,
+          "why": "ChunkManagerEntrypoint.chunks / normalize_chunks contract: chunks come back as a tuple of per-axis tuples of ints"
+        },
+        {
+          "path": "xarray/namedarray/daskmanager.py",
+          "start": 30,
+          "end": 80,
+          "why": "DaskManager.chunks returns data.chunks and normalize_chunks delegates to dask's normalize_chunks: -1 means the whole axis, a chunk larger than the axis clamps to it, a zero-length axis gives (0,)"
+        },
+        {
+          "path": "xarray/namedarray/pycompat.py",
+          "start": 80,
+          "end": 110,
+          "why": "is_chunked_array decides what counts as chunked (duck array with a .chunks attribute), so numpy inputs take the one-block-per-axis path"
+        }
+      ],
+      "calls": [
+        {
+          "code": "manager_layouts((10, 3), ('x', 'y'), {'x': 4})  # {'dask': ((4, 4, 2), (3,))}",
+          "expected": "{'dask': ((4, 4, 2), (3,))}"
+        },
+        {
+          "code": "manager_layouts((10,), ('x',), {'x': 20})  # {'dask': ((10,),)}",
+          "expected": "{'dask': ((10,),)}"
+        },
+        {
+          "code": "manager_layouts((0, 5), ('a', 'b'), {'a': 3, 'b': 2})  # {'dask': ((0,), (2, 2, 1))}",
+          "expected": "{'dask': ((0,), (2, 2, 1))}"
+        },
+        {
+          "code": "manager_layouts((), (), {})  # {'dask': ()}",
+          "expected": "{'dask': ()}"
+        },
+        {
+          "code": "sorted(manager_layouts((4,), ('x',), {'x': 2}))  # ['dask']",
+          "expected": "['dask']"
+        },
+        {
+          "code": "chunk_mismatch(__import__('dask.array', fromlist=['ones']).ones((10, 3), chunks=(4, 3)), ('x', 'y'), {'x': 4})  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "chunk_mismatch(__import__('dask.array', fromlist=['ones']).ones((10, 3), chunks=(4, 3)), ('x', 'y'), {})  # {'x': ((4, 4, 2), (10,))}",
+          "expected": "{'x': ((4, 4, 2), (10,))}"
+        },
+        {
+          "code": "chunk_mismatch(__import__('dask.array', fromlist=['ones']).ones((6, 4), chunks=(2, 2)), ('t', 'c'), {'t': 3, 'c': 4})  # {'t': ((2, 2, 2), (3, 3)), 'c': ((2, 2), (4,))}",
+          "expected": "{'t': ((2, 2, 2), (3, 3)), 'c': ((2, 2), (4,))}"
+        },
+        {
+          "code": "chunk_mismatch(__import__('numpy').ones((6, 4)), ('t', 'c'), {'t': 3})  # {'t': ((6,), (3, 3))}",
+          "expected": "{'t': ((6,), (3, 3))}"
+        },
+        {
+          "code": "block_bounds(__import__('dask.array', fromlist=['ones']).ones((10, 3), chunks=(4, 3)), ('x', 'y'))  # {'x': ((0, 4), (4, 8), (8, 10)), 'y': ((0, 3),)}",
+          "expected": "{'x': ((0, 4), (4, 8), (8, 10)), 'y': ((0, 3),)}"
+        },
+        {
+          "code": "block_bounds(__import__('numpy').zeros((2, 5)), ('a', 'b'))  # {'a': ((0, 2),), 'b': ((0, 5),)}",
+          "expected": "{'a': ((0, 2),), 'b': ((0, 5),)}"
+        },
+        {
+          "code": "block_bounds(__import__('dask.array', fromlist=['ones']).ones((0,), chunks=3), ('x',))  # {'x': ((0, 0),)}",
+          "expected": "{'x': ((0, 0),)}"
+        }
+      ],
+      "evidence": [
+        "xarray.namedarray.chunk_planning.plan_chunks",
+        "xarray.namedarray.parallelcompat.guess_chunkmanager",
+        "xarray.namedarray.parallelcompat.list_chunkmanagers",
+        "xarray.namedarray.parallelcompat.get_chunked_array_type",
+        "xarray.coding.common.lazy_elemwise_func",
+        "xarray.namedarray.parallelcompat.ChunkManagerEntrypoint.chunks"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Mapping\nfrom typing import Any\n\nfrom xarray.namedarray.chunk_planning import plan_chunks\nfrom xarray.namedarray.parallelcompat import (\n    get_chunked_array_type,\n    list_chunkmanagers,\n)\nfrom xarray.namedarray.pycompat import is_chunked_array\n\n\ndef manager_layouts(shape, dims, chunks):\n    shape = tuple(int(s) for s in shape)\n    dims = tuple(dims)\n    result = {}\n    for name, chunkmanager in list_chunkmanagers().items():\n        # pass the instance so plan_chunks' guess_chunkmanager passes it through\n        layout = plan_chunks(shape, dims, chunks, manager=chunkmanager)\n        result[str(name)] = tuple(tuple(int(c) for c in axis) for axis in layout)\n    return result\n\n\ndef chunk_mismatch(data, dims, chunks):\n    dims = tuple(dims)\n    shape = tuple(int(s) for s in data.shape)\n    if is_chunked_array(data):\n        chunkmanager = get_chunked_array_type(data)\n        current = chunkmanager.chunks(data)\n    else:\n        current = tuple((s,) for s in shape)\n    current = tuple(tuple(int(c) for c in axis) for axis in current)\n    # omitted dims become the -1 \"whole axis\" sentinel inside plan_chunks\n    planned = plan_chunks(shape, dims, chunks)\n    diff = {}\n    for dim, cur, plan in zip(dims, current, planned):\n        if cur != plan:\n            diff[dim] = (cur, plan)\n    return diff\n\n\ndef block_bounds(data, dims):\n    dims = tuple(dims)\n    if len(dims) != data.ndim:\n        raise ValueError(f\"dims {dims!r} do not match ndim {data.ndim}\")\n    if is_chunked_array(data):\n        chunkmanager = get_chunked_array_type(data)\n        layout = chunkmanager.chunks(data)\n    else:\n        layout = tuple((int(s),) for s in data.shape)\n    result = {}\n    for dim, axis in zip(dims, layout):\n        start = 0\n        spans = []\n        for size in axis:\n            stop = start + int(size)\n            spans.append((start, stop))\n            start = stop\n        result[dim] = tuple(spans)\n    return result\n"
+    },
+    {
+      "index": 3,
+      "module": "xarray.namedarray.chunked_times",
+      "path": "xarray/namedarray/chunked_times.py",
+      "goal": "Add helpers to xarray.coding that check CF time encoding of chunked datetime arrays before writing to disk. One helper encodes a datetime column, chunked or not, through the package's normal CF encoder. It reports the units, the calendar, the materialized numbers, and whether the encoded result's chunk layout differs from a requested one. A second helper checks that the lazy encoder reproduces what the eager encoder produces when it is given the eager encoder's units, calendar and dtype. A third helper reports the default units and dtype that the lazy encoder chooses for each datetime64 resolution.",
+      "functions": [
+        {
+          "name": "encode_time_chunks",
+          "signature": "def encode_time_chunks(values: list[str], dim: str, chunk: int | None, target: int) -> tuple[str, str, list[int], dict[str, tuple[tuple[int, ...], tuple[int, ...]]]]",
+          "returns": "4-tuple (units str, calendar str, encoded numbers as a list of Python ints in array order, dict mapping dim to (current block sizes, planned block sizes) for the encoded array, using the package's existing chunk-mismatch report; empty dict if they match)",
+          "behavior": "Build a datetime64[ns] array from `values`. If `chunk` is not None, wrap it in a dask array with that chunk size. Encode it with the package's CF datetime encoder using its default units, calendar and dtype. Compare the encoded array's layout with the request {dim: target} using the package's mismatch report. Materialize chunked results through their owning chunk manager."
+        },
+        {
+          "name": "eager_lazy_agreement",
+          "signature": "def eager_lazy_agreement(values: list[str], chunk: int, units: str | None = None) -> tuple[str, str, bool]",
+          "returns": "3-tuple (eager units str, eager calendar str, bool that is True only if the lazy units, calendar, dtype and computed values all equal the eager ones)",
+          "behavior": "Encode a datetime64[ns] array from `values` eagerly with the package's eager encoder, passing `units`. Then encode a dask copy chunked by `chunk` through the public CF encoder, passing the eager units, calendar and result dtype. Compute the lazy result through its chunk manager and compare."
+        },
+        {
+          "name": "default_chunked_units",
+          "signature": "def default_chunked_units(codes: list[str], chunk: int) -> dict[str, tuple[str, str, int]]",
+          "returns": "dict mapping each numpy datetime unit code (str) to (units str, encoded dtype name str, encoded value of 2000-01-01 as a Python int); keys in input order",
+          "behavior": "For each code, build the dask array ['2000-01-01', '2000-01-02'] with dtype datetime64[code] and chunk size `chunk`. Encode it with the package's lazy encoder, leaving units, calendar and dtype unprescribed so the encoder applies its own defaults. Compute the result through the chunk manager and report the first value."
+        }
+      ],
+      "requirement": "Add helpers to xarray.coding that check CF time encoding of chunked datetime arrays before writing to disk. One helper encodes a datetime column, chunked or not, through the package's normal CF encoder. It reports the units, the calendar, the materialized numbers, and whether the encoded result's chunk layout differs from a requested one. A second helper checks that the lazy encoder reproduces what the eager encoder produces when it is given the eager encoder's units, calendar and dtype. A third helper reports the default units and dtype that the lazy encoder chooses for each datetime64 resolution.\n\nCreate the file `xarray/namedarray/chunked_times.py`, importable as `xarray.namedarray.chunked_times`, with these functions:\n\n- `def encode_time_chunks(values: list[str], dim: str, chunk: int | None, target: int) -> tuple[str, str, list[int], dict[str, tuple[tuple[int, ...], tuple[int, ...]]]]`\n  Behavior: Build a datetime64[ns] array from `values`. If `chunk` is not None, wrap it in a dask array with that chunk size. Encode it with the package's CF datetime encoder using its default units, calendar and dtype. Compare the encoded array's layout with the request {dim: target} using the package's mismatch report. Materialize chunked results through their owning chunk manager.\n  Returns: 4-tuple (units str, calendar str, encoded numbers as a list of Python ints in array order, dict mapping dim to (current block sizes, planned block sizes) for the encoded array, using the package's existing chunk-mismatch report; empty dict if they match)\n\n- `def eager_lazy_agreement(values: list[str], chunk: int, units: str | None = None) -> tuple[str, str, bool]`\n  Behavior: Encode a datetime64[ns] array from `values` eagerly with the package's eager encoder, passing `units`. Then encode a dask copy chunked by `chunk` through the public CF encoder, passing the eager units, calendar and result dtype. Compute the lazy result through its chunk manager and compare.\n  Returns: 3-tuple (eager units str, eager calendar str, bool that is True only if the lazy units, calendar, dtype and computed values all equal the eager ones)\n\n- `def default_chunked_units(codes: list[str], chunk: int) -> dict[str, tuple[str, str, int]]`\n  Behavior: For each code, build the dask array ['2000-01-01', '2000-01-02'] with dtype datetime64[code] and chunk size `chunk`. Encode it with the package's lazy encoder, leaving units, calendar and dtype unprescribed so the encoder applies its own defaults. Compute the result through the chunk manager and report the first value.\n  Returns: dict mapping each numpy datetime unit code (str) to (units str, encoded dtype name str, encoded value of 2000-01-01 as a Python int); keys in input order",
+      "targets": [
+        {
+          "name": "xarray.coding.times._eagerly_encode_cf_datetime",
+          "kind": "repo",
+          "callees": [
+            "datetime.datetime",
+            "numpy.issubdtype",
+            "numpy.nanmin",
+            "numpy.timedelta64",
+            "pandas.DatetimeIndex",
+            "xarray.coding.times._check_date_is_after_shift",
+            "xarray.coding.times._cleanup_netcdf_time_units",
+            "xarray.coding.times._division",
+            "xarray.coding.times._encode_datetime_with_cftime",
+            "xarray.coding.times._infer_needed_units_cftime",
+            "xarray.coding.times._infer_needed_units_numpy",
+            "xarray.coding.times._is_standard_calendar",
+            "xarray.coding.times._time_units_to_timedelta",
+            "xarray.coding.times._unit_timedelta_numpy",
+            "xarray.coding.times._unpack_time_unit_and_ref_date",
+            "xarray.coding.times._unpack_time_units_and_ref_date_cftime",
+            "xarray.coding.times.cast_to_int_if_safe",
+            "xarray.coding.times.format_cftime_datetime",
+            "xarray.coding.times.infer_calendar_name",
+            "xarray.coding.times.infer_datetime_units",
+            "xarray.core.duck_array_ops.asarray",
+            "xarray.core.duck_array_ops.ravel",
+            "xarray.core.duck_array_ops.reshape",
+            "xarray.core.formatting.format_timestamp",
+            "xarray.core.utils.emit_user_level_warning"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._lazily_encode_cf_datetime",
+          "kind": "repo",
+          "callees": [
+            "numpy.dtype",
+            "xarray.coding.times._numpy_dtype_to_netcdf_timeunit",
+            "xarray.coding.times.infer_calendar_name",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type"
+          ]
+        },
+        {
+          "name": "xarray.coding.times.encode_cf_datetime",
+          "kind": "repo",
+          "callees": [
+            "xarray.coding.times._eagerly_encode_cf_datetime",
+            "xarray.coding.times._lazily_encode_cf_datetime",
+            "xarray.core.duck_array_ops.asarray",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.chunk_inspection.chunk_mismatch",
+          "kind": "self",
+          "callees": [
+            "xarray.namedarray.chunk_planning.plan_chunks",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.parallelcompat.get_chunked_array_type",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.parallelcompat.list_chunkmanagers",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.pycompat.is_chunked_array",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.utils.is_duck_array",
+            "xarray.namedarray.utils.is_duck_dask_array"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1080,
+          "end": 1110,
+          "why": "encode_cf_datetime sends chunked inputs to the lazy encoder and everything else to the eager encoder, so the default units depend on the input type"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1110,
+          "end": 1270,
+          "why": "_eagerly_encode_cf_datetime infers units from the data (infer_datetime_units) when none are given, but cleans units it is given. A coarse unit with dtype=None silently produces float output"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1270,
+          "end": 1340,
+          "why": "_lazily_encode_cf_datetime defaults to '<dtype resolution> since 1970-01-01' with int64, requires units and dtype together, returns the given units unchanged, and keeps chunks through map_blocks"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 100,
+          "end": 140,
+          "why": "_numpy_dtype_to_netcdf_timeunit maps a datetime64 resolution code to a netCDF unit word; this sets the lazy encoder's default units"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 400,
+          "end": 500,
+          "why": "infer_calendar_name returns 'proleptic_gregorian' for datetime64. infer_datetime_units formats the reference date as str(pd.Timestamp), which includes ' 00:00:00'"
+        },
+        {
+          "path": "xarray/namedarray/chunk_inspection.py",
+          "start": 1,
+          "end": 60,
+          "why": "chunk_mismatch treats non-chunked arrays as one block per axis and reports only dimensions that differ, as (current, planned) pairs"
+        },
+        {
+          "path": "xarray/namedarray/chunk_planning.py",
+          "start": 1,
+          "end": 40,
+          "why": "plan_chunks uses the -1 whole-axis sentinel and the manager's normalize_chunks, which caps an oversized chunk at the axis length"
+        },
+        {
+          "path": "xarray/namedarray/parallelcompat.py",
+          "start": 1,
+          "end": 200,
+          "why": "get_chunked_array_type picks the chunk manager whose compute returns a tuple of materialized arrays"
+        }
+      ],
+      "calls": [
+        {
+          "code": "encode_time_chunks(['2000-01-01', '2000-01-02', '2000-01-03'], 'time', 2, 2)  # ('nanoseconds since 1970-01-01', 'proleptic_gregorian', [946684800000000000, 946771200000000000, 946857600000000000], {})",
+          "expected": "('nanoseconds since 1970-01-01', 'proleptic_gregorian', [946684800000000000, 946771200000000000, 946857600000000000], {})"
+        },
+        {
+          "code": "encode_time_chunks(['2000-01-01', '2000-01-02', '2000-01-03'], 'time', 2, 3)  # ('nanoseconds since 1970-01-01', 'proleptic_gregorian', [946684800000000000, 946771200000000000, 946857600000000000], {'time': ((2, 1), (3,))})",
+          "expected": "('nanoseconds since 1970-01-01', 'proleptic_gregorian', [946684800000000000, 946771200000000000, 946857600000000000], {'time': ((2, 1), (3,))})"
+        },
+        {
+          "code": "encode_time_chunks(['2000-01-01', '2000-01-02', '2000-01-03'], 'time', None, 2)  # ('days since 2000-01-01 00:00:00', 'proleptic_gregorian', [0, 1, 2], {'time': ((3,), (2, 1))})",
+          "expected": "('days since 2000-01-01 00:00:00', 'proleptic_gregorian', [0, 1, 2], {'time': ((3,), (2, 1))})"
+        },
+        {
+          "code": "encode_time_chunks(['2000-01-01', '2000-01-02', '2000-01-03'], 'time', None, 3)  # ('days since 2000-01-01 00:00:00', 'proleptic_gregorian', [0, 1, 2], {})",
+          "expected": "('days since 2000-01-01 00:00:00', 'proleptic_gregorian', [0, 1, 2], {})"
+        },
+        {
+          "code": "encode_time_chunks(['2000-01-01', '2000-01-02', '2000-01-03'], 'time', 5, 5)  # ('nanoseconds since 1970-01-01', 'proleptic_gregorian', [946684800000000000, 946771200000000000, 946857600000000000], {})",
+          "expected": "('nanoseconds since 1970-01-01', 'proleptic_gregorian', [946684800000000000, 946771200000000000, 946857600000000000], {})"
+        },
+        {
+          "code": "eager_lazy_agreement(['2000-01-01', '2000-01-02', '2000-01-03'], 2)  # ('days since 2000-01-01 00:00:00', 'proleptic_gregorian', True)",
+          "expected": "('days since 2000-01-01 00:00:00', 'proleptic_gregorian', True)"
+        },
+        {
+          "code": "eager_lazy_agreement(['2000-01-01', '2000-01-02', '2000-01-03'], 1, 'hours since 2000-01-01')  # ('hours since 2000-01-01', 'proleptic_gregorian', True)",
+          "expected": "('hours since 2000-01-01', 'proleptic_gregorian', True)"
+        },
+        {
+          "code": "eager_lazy_agreement(['2000-01-01T00', '2000-01-01T06', '2000-01-01T12'], 2)  # ('hours since 2000-01-01 00:00:00', 'proleptic_gregorian', True)",
+          "expected": "('hours since 2000-01-01 00:00:00', 'proleptic_gregorian', True)"
+        },
+        {
+          "code": "eager_lazy_agreement(['2000-01-01T00', '2000-01-01T12'], 1, 'days since 2000-01-01')  # ('days since 2000-01-01', 'proleptic_gregorian', True)",
+          "expected": "('days since 2000-01-01', 'proleptic_gregorian', True)"
+        },
+        {
+          "code": "default_chunked_units(['s', 'ns'], 1)  # {'s': ('seconds since 1970-01-01', 'int64', 946684800), 'ns': ('nanoseconds since 1970-01-01', 'int64', 946684800000000000)}",
+          "expected": "{'s': ('seconds since 1970-01-01', 'int64', 946684800), 'ns': ('nanoseconds since 1970-01-01', 'int64', 946684800000000000)}"
+        },
+        {
+          "code": "default_chunked_units(['ms', 'us'], 2)  # {'ms': ('milliseconds since 1970-01-01', 'int64', 946684800000), 'us': ('microseconds since 1970-01-01', 'int64', 946684800000000)}",
+          "expected": "{'ms': ('milliseconds since 1970-01-01', 'int64', 946684800000), 'us': ('microseconds since 1970-01-01', 'int64', 946684800000000)}"
+        },
+        {
+          "code": "default_chunked_units([], 1)  # {}",
+          "expected": "{}"
+        }
+      ],
+      "evidence": [
+        "xarray.namedarray.chunk_inspection.chunk_mismatch",
+        "xarray.namedarray.parallelcompat.get_chunked_array_type",
+        "xarray.coding.times._lazily_encode_cf_datetime",
+        "xarray.coding.times.encode_cf_datetime",
+        "xarray.coding.times._eagerly_encode_cf_datetime",
+        "xarray.coding.times.named"
+      ],
+      "reference": "from __future__ import annotations\n\nimport numpy as np\nimport dask.array as da\n\nfrom xarray.coding.times import (\n    _eagerly_encode_cf_datetime,\n    _lazily_encode_cf_datetime,\n    encode_cf_datetime,\n)\nfrom xarray.namedarray.chunk_inspection import chunk_mismatch\nfrom xarray.namedarray.parallelcompat import get_chunked_array_type\nfrom xarray.namedarray.pycompat import is_chunked_array\n\n\ndef encode_time_chunks(values, dim, chunk, target):\n    dates = np.array(values, dtype=\"datetime64[ns]\")\n    if chunk is not None:\n        dates = da.from_array(dates, chunks=(int(chunk),))\n    # chunked input -> lazy path (epoch-based default units); numpy -> eager path (inferred units)\n    num, units, calendar = encode_cf_datetime(dates)\n    mismatch = chunk_mismatch(num, (dim,), {dim: int(target)})\n    if is_chunked_array(num):\n        (num,) = get_chunked_array_type(num).compute(num)\n    numbers = [int(v) for v in np.asarray(num).ravel().tolist()]\n    return (units, calendar, numbers, mismatch)\n\n\ndef eager_lazy_agreement(values, chunk, units=None):\n    dates = np.array(values, dtype=\"datetime64[ns]\")\n    eager_num, eager_units, calendar = _eagerly_encode_cf_datetime(dates, units)\n    eager_num = np.asarray(eager_num)\n    lazy = da.from_array(dates, chunks=(int(chunk),))\n    # lazy path requires units and dtype to be prescribed together\n    lazy_num, lazy_units, lazy_cal = encode_cf_datetime(\n        lazy, eager_units, calendar, eager_num.dtype\n    )\n    (computed,) = get_chunked_array_type(lazy_num).compute(lazy_num)\n    computed = np.asarray(computed)\n    same = (\n        lazy_units == eager_units\n        and lazy_cal == calendar\n        and computed.dtype == eager_num.dtype\n        and bool(np.array_equal(computed, eager_num))\n    )\n    return (eager_units, calendar, bool(same))\n\n\ndef default_chunked_units(codes, chunk):\n    result = {}\n    for code in codes:\n        arr = np.array([\"2000-01-01\", \"2000-01-02\"], dtype=f\"datetime64[{code}]\")\n        lazy = da.from_array(arr, chunks=(int(chunk),))\n        num, units, calendar = _lazily_encode_cf_datetime(lazy)\n        (computed,) = get_chunked_array_type(num).compute(num)\n        first = int(np.asarray(computed).ravel()[0])\n        result[code] = (units, np.dtype(num.dtype).name, first)\n    return result\n"
+    },
+    {
+      "index": 4,
+      "module": "xarray.namedarray.chunked_durations",
+      "path": "xarray/namedarray/chunked_durations.py",
+      "goal": "Add helpers to xarray.namedarray that show how time-like data will be described on disk before a chunked write. One helper encodes a chunked timedelta column with the lazy CF timedelta encoder, using the encoder's own defaults, and reports the units, dtype and materialized numbers. A second helper encodes a datetime column, chunked or not, through the package's existing chunked-time encoding helper. It splits the resulting units into the delta unit and the reference date, and also reports the numbers and whether the chunk layout differs from a request. A third helper breaks CF time-unit strings into their unit and reference-date parts, with ambiguous years normalized the way the package does.",
+      "functions": [
+        {
+          "name": "encode_duration_chunks",
+          "signature": "def encode_duration_chunks(seconds: list[int], code: str, chunk: int) -> tuple[str, str, list[int]]",
+          "returns": "3-tuple (units str, encoded dtype name str, encoded numbers as a list of Python ints in array order)",
+          "behavior": "Build a timedelta64 array from whole `seconds` and cast it to resolution `code` (one of 's', 'ms', 'us', 'ns'). Wrap it in a dask array with chunk size `chunk`. Encode it with the package's lazy CF timedelta encoder, leaving units and dtype unprescribed so the encoder's own defaults apply. Materialize the result through its owning chunk manager."
+        },
+        {
+          "name": "describe_time_encoding",
+          "signature": "def describe_time_encoding(values: list[str], chunk: int | None, target: int) -> tuple[str, str, list[int], bool]",
+          "returns": "4-tuple (delta unit str, reference calendar date str, encoded numbers as a list of Python ints in array order, bool mismatch flag)",
+          "behavior": "Encode `values` along dimension 'time' with the package's existing chunked-time encoding helper, passing `chunk` and `target`. Split the returned units into a delta unit and a reference date as the package's CF units parser does. Keep only the text of the reference date before the first space or 'T'. The flag is True when the helper's mismatch report is non-empty."
+        },
+        {
+          "name": "split_time_units",
+          "signature": "def split_time_units(units: list[str]) -> list[tuple[str, str]]",
+          "returns": "list of 2-tuples (delta unit str, reference date str), one per input string, in input order",
+          "behavior": "Split each CF datetime units string into its delta unit and reference date, with the same pattern and whitespace handling as the package's CF units parser. Normalize the reference date with the package's ambiguous-year rule and suppress the warning that rule emits. Malformed strings raise ValueError, as the package's parser does."
+        }
+      ],
+      "requirement": "Add helpers to xarray.namedarray that show how time-like data will be described on disk before a chunked write. One helper encodes a chunked timedelta column with the lazy CF timedelta encoder, using the encoder's own defaults, and reports the units, dtype and materialized numbers. A second helper encodes a datetime column, chunked or not, through the package's existing chunked-time encoding helper. It splits the resulting units into the delta unit and the reference date, and also reports the numbers and whether the chunk layout differs from a request. A third helper breaks CF time-unit strings into their unit and reference-date parts, with ambiguous years normalized the way the package does.\n\nCreate the file `xarray/namedarray/chunked_durations.py`, importable as `xarray.namedarray.chunked_durations`, with these functions:\n\n- `def encode_duration_chunks(seconds: list[int], code: str, chunk: int) -> tuple[str, str, list[int]]`\n  Behavior: Build a timedelta64 array from whole `seconds` and cast it to resolution `code` (one of 's', 'ms', 'us', 'ns'). Wrap it in a dask array with chunk size `chunk`. Encode it with the package's lazy CF timedelta encoder, leaving units and dtype unprescribed so the encoder's own defaults apply. Materialize the result through its owning chunk manager.\n  Returns: 3-tuple (units str, encoded dtype name str, encoded numbers as a list of Python ints in array order)\n\n- `def describe_time_encoding(values: list[str], chunk: int | None, target: int) -> tuple[str, str, list[int], bool]`\n  Behavior: Encode `values` along dimension 'time' with the package's existing chunked-time encoding helper, passing `chunk` and `target`. Split the returned units into a delta unit and a reference date as the package's CF units parser does. Keep only the text of the reference date before the first space or 'T'. The flag is True when the helper's mismatch report is non-empty.\n  Returns: 4-tuple (delta unit str, reference calendar date str, encoded numbers as a list of Python ints in array order, bool mismatch flag)\n\n- `def split_time_units(units: list[str]) -> list[tuple[str, str]]`\n  Behavior: Split each CF datetime units string into its delta unit and reference date, with the same pattern and whitespace handling as the package's CF units parser. Normalize the reference date with the package's ambiguous-year rule and suppress the warning that rule emits. Malformed strings raise ValueError, as the package's parser does.\n  Returns: list of 2-tuples (delta unit str, reference date str), one per input string, in input order",
+      "targets": [
+        {
+          "name": "xarray.coding.times._ensure_padded_year",
+          "kind": "repo",
+          "callees": [
+            "re.match",
+            "warnings.warn"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._lazily_encode_cf_timedelta",
+          "kind": "repo",
+          "callees": [
+            "numpy.dtype",
+            "xarray.coding.times._numpy_dtype_to_netcdf_timeunit",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._numpy_dtype_to_netcdf_timeunit",
+          "kind": "repo",
+          "callees": [
+            "numpy.datetime_data",
+            "typing.cast",
+            "xarray.coding.times._numpy_to_netcdf_timeunit"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.chunked_times.encode_time_chunks",
+          "kind": "self",
+          "callees": [
+            "dask.array.from_array",
+            "numpy.array",
+            "numpy.asarray",
+            "xarray.coding.times.encode_cf_datetime",
+            "xarray.namedarray.chunk_inspection.chunk_mismatch",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.parallelcompat.get_chunked_array_type",
+          "kind": "repo",
+          "callees": [
+            "xarray.namedarray.parallelcompat.list_chunkmanagers",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1,
+          "end": 140,
+          "why": "_numpy_to_netcdf_timeunit maps numpy codes to netCDF unit names ('ns'->'nanoseconds', 's'->'seconds', ...). _unpack_netcdf_time_units uses the greedy '(.+) since (.+)' pattern, strips both parts and pads ambiguous years. Line range is approximate."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 140,
+          "end": 200,
+          "why": "_ensure_padded_year leaves a reference date alone if it contains any 4-digit run anywhere (so '10-2-3 1200' is unchanged). Otherwise it zero-pads the leading digits to 4 and warns, and raises if the date does not start with a digit. Line range is approximate."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 200,
+          "end": 330,
+          "why": "infer_datetime_units / _infer_time_units_from_diff: the eager path picks the coarsest unit that divides every difference (days, then hours, ...) and uses the first date as the reference. Line range is approximate."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1000,
+          "end": 1200,
+          "why": "encode_cf_datetime sends chunked arrays to _lazily_encode_cf_datetime, whose defaults are '<dtype resolution> since 1970-01-01' and int64, not inferred units. _numpy_dtype_to_netcdf_timeunit is also here. Line range is approximate."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1200,
+          "end": 1400,
+          "why": "_eagerly_encode_cf_timedelta (floor division, safe cast, no unit change inside map_blocks) and _lazily_encode_cf_timedelta, whose default units are the bare dtype resolution with no 'since' and whose default dtype is int64. Line range is approximate."
+        },
+        {
+          "path": "xarray/namedarray/chunked_times.py",
+          "start": 1,
+          "end": 40,
+          "why": "encode_time_chunks builds datetime64[ns]. chunk=None takes the eager path (inferred units); a chunk takes the lazy path (epoch nanoseconds). The mismatch dict comes from chunk_mismatch."
+        },
+        {
+          "path": "xarray/namedarray/chunk_inspection.py",
+          "start": 1,
+          "end": 60,
+          "why": "chunk_mismatch counts unchunked arrays as one block per axis and compares them with plan_chunks. Unchunked eager output therefore never mismatches a full-length target."
+        }
+      ],
+      "calls": [
+        {
+          "code": "encode_duration_chunks([1, 2, 3], 'ns', 2)  # -> ('nanoseconds', 'int64', [1000000000, 2000000000, 3000000000])",
+          "expected": "('nanoseconds', 'int64', [1000000000, 2000000000, 3000000000])"
+        },
+        {
+          "code": "encode_duration_chunks([60, 120], 's', 1)  # -> ('seconds', 'int64', [60, 120])",
+          "expected": "('seconds', 'int64', [60, 120])"
+        },
+        {
+          "code": "encode_duration_chunks([86400], 'ms', 1)  # -> ('milliseconds', 'int64', [86400000])",
+          "expected": "('milliseconds', 'int64', [86400000])"
+        },
+        {
+          "code": "encode_duration_chunks([0, 5], 'us', 2)  # -> ('microseconds', 'int64', [0, 5000000])",
+          "expected": "('microseconds', 'int64', [0, 5000000])"
+        },
+        {
+          "code": "describe_time_encoding(['2000-01-01', '2000-01-02', '2000-01-03'], None, 3)  # -> ('days', '2000-01-01', [0, 1, 2], False)",
+          "expected": "('days', '2000-01-01', [0, 1, 2], False)"
+        },
+        {
+          "code": "describe_time_encoding(['2000-01-01', '2000-01-02', '2000-01-03'], 2, 3)  # -> ('nanoseconds', '1970-01-01', [946684800000000000, 946771200000000000, 946857600000000000], True)",
+          "expected": "('nanoseconds', '1970-01-01', [946684800000000000, 946771200000000000, 946857600000000000], True)"
+        },
+        {
+          "code": "describe_time_encoding(['1970-01-01', '1970-01-01T00:00:01'], 1, 1)  # -> ('nanoseconds', '1970-01-01', [0, 1000000000], False)",
+          "expected": "('nanoseconds', '1970-01-01', [0, 1000000000], False)"
+        },
+        {
+          "code": "describe_time_encoding(['2000-01-01', '2000-01-01T06:00'], None, 2)  # -> ('hours', '2000-01-01', [0, 6], False)",
+          "expected": "('hours', '2000-01-01', [0, 6], False)"
+        },
+        {
+          "code": "split_time_units(['days since 1-1-1'])  # -> [('days', '0001-1-1')]",
+          "expected": "[('days', '0001-1-1')]"
+        },
+        {
+          "code": "split_time_units(['hours since 2000-01-01', 'seconds since 10-2-3 1200'])  # -> [('hours', '2000-01-01'), ('seconds', '10-2-3 1200')]",
+          "expected": "[('hours', '2000-01-01'), ('seconds', '10-2-3 1200')]"
+        },
+        {
+          "code": "split_time_units(['minutes  since  99-12-31 00:00:0.0'])  # -> [('minutes', '0099-12-31 00:00:0.0')]",
+          "expected": "[('minutes', '0099-12-31 00:00:0.0')]"
+        },
+        {
+          "code": "split_time_units([])  # -> []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "xarray.namedarray.chunked_times.encode_time_chunks",
+        "xarray.coding.times.encode_cf_datetime",
+        "xarray.coding.times._lazily_encode_cf_datetime",
+        "xarray.coding.times._numpy_dtype_to_netcdf_timeunit",
+        "xarray.coding.times._lazily_encode_cf_timedelta",
+        "xarray.coding.times._ensure_padded_year"
+      ],
+      "reference": "from __future__ import annotations\n\nimport re\nimport warnings\n\nimport numpy as np\nimport dask.array as da\n\nfrom xarray.coding.times import (\n    _ensure_padded_year,\n    _lazily_encode_cf_timedelta,\n    _numpy_dtype_to_netcdf_timeunit,\n)\nfrom xarray.namedarray.chunked_times import encode_time_chunks\nfrom xarray.namedarray.parallelcompat import get_chunked_array_type\n\n\ndef encode_duration_chunks(seconds, code, chunk):\n    base = np.array([int(s) for s in seconds], dtype=\"timedelta64[s]\")\n    arr = base.astype(f\"timedelta64[{code}]\")\n    lazy = da.from_array(arr, chunks=(int(chunk),))\n    # lazy defaults: units are the dtype's own resolution (no inference), dtype int64\n    num, units = _lazily_encode_cf_timedelta(lazy)\n    assert units == _numpy_dtype_to_netcdf_timeunit(arr.dtype)\n    (computed,) = get_chunked_array_type(num).compute(num)\n    computed = np.asarray(computed)\n    numbers = [int(v) for v in computed.ravel().tolist()]\n    return (str(units), np.dtype(num.dtype).name, numbers)\n\n\ndef describe_time_encoding(values, chunk, target):\n    units, _calendar, numbers, mismatch = encode_time_chunks(\n        values, \"time\", chunk, target\n    )\n    matches = re.match(r\"(.+) since (.+)\", units)\n    if not matches:\n        raise ValueError(f\"invalid time units: {units}\")\n    delta, ref = (s.strip() for s in matches.groups())\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        ref = _ensure_padded_year(ref)\n    ref_date = re.split(r\"[ T]\", ref, maxsplit=1)[0]\n    return (str(delta), ref_date, [int(n) for n in numbers], bool(mismatch))\n\n\ndef split_time_units(units):\n    result = []\n    for text in units:\n        matches = re.match(r\"(.+) since (.+)\", text)\n        if not matches:\n            raise ValueError(f\"invalid time units: {text}\")\n        delta, ref = (s.strip() for s in matches.groups())\n        with warnings.catch_warnings():\n            warnings.simplefilter(\"ignore\")\n            ref = _ensure_padded_year(ref)\n        result.append((delta, ref))\n    return result\n"
+    },
+    {
+      "index": 5,
+      "module": "xarray.namedarray.time_units",
+      "path": "xarray/namedarray/time_units.py",
+      "goal": "Add helpers to xarray.coding for auditing the `units` attributes of a batch of variables before decoding them. One helper should classify each units value the way the decoders decide whether a variable is datetime-like, timedelta-like or neither. A second helper should group the datetime-like units by their normalized reference date. A third should report, for each datetime-like units string, its delta unit, its normalized reference date, and whether the package had to rewrite an ambiguous year to get that date.",
+      "functions": [
+        {
+          "name": "classify_time_units",
+          "signature": "def classify_time_units(units: list[str | None]) -> list[str]",
+          "returns": "list of str, one per input in input order, each exactly 'datetime', 'timedelta' or 'other'",
+          "behavior": "Classify each units value with the same time-like test the package's mask and scale/offset decoders apply to a variable's units attribute, including how it treats None, malformed 'since' strings and near-miss duration names. Report 'other' when that test says not time-like. Suppress any warnings raised while testing."
+        },
+        {
+          "name": "reference_groups",
+          "signature": "def reference_groups(units: list[str]) -> dict[str, list[str]]",
+          "returns": "dict mapping normalized reference date (str) to list of delta-unit strs; keys in order of first appearance, values in input order with duplicates kept; empty dict if nothing qualifies",
+          "behavior": "Keep only the strings the package's time-like test calls datetime-like and skip everything else without raising. Split the kept strings with the package's existing CF time-unit splitter, so the reference date is normalized by the package's ambiguous-year rule, then group the delta units by reference date."
+        },
+        {
+          "name": "padded_references",
+          "signature": "def padded_references(units: list[str]) -> list[tuple[str, str, bool]]",
+          "returns": "list of 3-tuples (delta unit str, normalized reference date str, padded bool), one per datetime-like input, in input order",
+          "behavior": "For each string the package's time-like test calls datetime-like, parse it with the package's CF datetime-units parser. The flag is True exactly when that parser rewrote an ambiguous reference year, detected through the warning it emits. Nothing may leak to the caller. Other strings are omitted."
+        }
+      ],
+      "requirement": "Add helpers to xarray.coding for auditing the `units` attributes of a batch of variables before decoding them. One helper should classify each units value the way the decoders decide whether a variable is datetime-like, timedelta-like or neither. A second helper should group the datetime-like units by their normalized reference date. A third should report, for each datetime-like units string, its delta unit, its normalized reference date, and whether the package had to rewrite an ambiguous year to get that date.\n\nCreate the file `xarray/namedarray/time_units.py`, importable as `xarray.namedarray.time_units`, with these functions:\n\n- `def classify_time_units(units: list[str | None]) -> list[str]`\n  Behavior: Classify each units value with the same time-like test the package's mask and scale/offset decoders apply to a variable's units attribute, including how it treats None, malformed 'since' strings and near-miss duration names. Report 'other' when that test says not time-like. Suppress any warnings raised while testing.\n  Returns: list of str, one per input in input order, each exactly 'datetime', 'timedelta' or 'other'\n\n- `def reference_groups(units: list[str]) -> dict[str, list[str]]`\n  Behavior: Keep only the strings the package's time-like test calls datetime-like and skip everything else without raising. Split the kept strings with the package's existing CF time-unit splitter, so the reference date is normalized by the package's ambiguous-year rule, then group the delta units by reference date.\n  Returns: dict mapping normalized reference date (str) to list of delta-unit strs; keys in order of first appearance, values in input order with duplicates kept; empty dict if nothing qualifies\n\n- `def padded_references(units: list[str]) -> list[tuple[str, str, bool]]`\n  Behavior: For each string the package's time-like test calls datetime-like, parse it with the package's CF datetime-units parser. The flag is True exactly when that parser rewrote an ambiguous reference year, detected through the warning it emits. Nothing may leak to the caller. Other strings are omitted.\n  Returns: list of 3-tuples (delta unit str, normalized reference date str, padded bool), one per datetime-like input, in input order",
+      "targets": [
+        {
+          "name": "xarray.coding.times._unpack_netcdf_time_units",
+          "kind": "repo",
+          "callees": [
+            "re.match",
+            "xarray.coding.times._ensure_padded_year"
+          ]
+        },
+        {
+          "name": "xarray.coding.variables._is_time_like",
+          "kind": "repo",
+          "callees": [
+            "xarray.coding.times._unpack_netcdf_time_units"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.chunked_durations.split_time_units",
+          "kind": "self",
+          "callees": [
+            "re.match",
+            "warnings.catch_warnings",
+            "warnings.simplefilter",
+            "xarray.coding.times._ensure_padded_year"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/variables.py",
+          "start": 1,
+          "end": 120,
+          "why": "_is_time_like: None means not time-like; any string containing 'since' counts as 'datetime' only if the CF parser accepts it, whatever the delta word is; otherwise it must exactly match one of the plural duration names (case- and whitespace-sensitive) to be 'timedelta'; returns False rather than a third label"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 180,
+          "end": 250,
+          "why": "_unpack_netcdf_time_units: greedy '(.+) since (.+)' match needing text on both sides of ' since ', strips both groups, then pads the year; malformed strings raise ValueError, which is how _is_time_like rejects them"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 180,
+          "end": 250,
+          "why": "_ensure_padded_year: a date with four consecutive digits anywhere is returned unchanged (even DMY like 01-01-2000); otherwise the leading digit run is zero-padded to four and the rest is kept verbatim (time suffix included), with an 'Ambiguous reference date' SerializationWarning; no leading digits raises ValueError"
+        },
+        {
+          "path": "xarray/namedarray/chunked_durations.py",
+          "start": 1,
+          "end": 60,
+          "why": "split_time_units: same regex/strip as the CF parser, applies the padded-year rule with warnings suppressed, raises ValueError on malformed input, so non-datetime strings must be filtered out before calling it"
+        }
+      ],
+      "calls": [
+        {
+          "code": "classify_time_units(['days since 2000-01-01', 'seconds', 'days accumulated', None])  # ['datetime', 'timedelta', 'other', 'other']",
+          "expected": "['datetime', 'timedelta', 'other', 'other']"
+        },
+        {
+          "code": "classify_time_units(['furlongs since 2000-01-01', 'Days', 'hours since', 'x since abc'])  # ['datetime', 'other', 'other', 'other']",
+          "expected": "['datetime', 'other', 'other', 'other']"
+        },
+        {
+          "code": "classify_time_units([' seconds', 'milliseconds', 'days since 1-1-1'])  # ['other', 'timedelta', 'datetime']",
+          "expected": "['other', 'timedelta', 'datetime']"
+        },
+        {
+          "code": "classify_time_units([])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "reference_groups(['days since 2000-01-01', 'hours since 2000-01-01', 'seconds since 1-1-1', 'seconds'])  # {'2000-01-01': ['days', 'hours'], '0001-1-1': ['seconds']}",
+          "expected": "{'2000-01-01': ['days', 'hours'], '0001-1-1': ['seconds']}"
+        },
+        {
+          "code": "reference_groups(['  days   since   1970-01-01  ', 'minutes since 1970-01-01', 'days since 1970-01-01'])  # {'1970-01-01': ['days', 'minutes', 'days']}",
+          "expected": "{'1970-01-01': ['days', 'minutes', 'days']}"
+        },
+        {
+          "code": "reference_groups(['days accumulated', 'x since abc', 'hours since'])  # {}",
+          "expected": "{}"
+        },
+        {
+          "code": "reference_groups(['days since 12-3-4 00:00'])  # {'0012-3-4 00:00': ['days']}",
+          "expected": "{'0012-3-4 00:00': ['days']}"
+        },
+        {
+          "code": "padded_references(['days since 1-1-1', 'hours since 2000-01-01'])  # [('days', '0001-1-1', True), ('hours', '2000-01-01', False)]",
+          "expected": "[('days', '0001-1-1', True), ('hours', '2000-01-01', False)]"
+        },
+        {
+          "code": "padded_references(['days since 01-01-2000'])  # [('days', '01-01-2000', False)]",
+          "expected": "[('days', '01-01-2000', False)]"
+        },
+        {
+          "code": "padded_references(['seconds', 'days accumulated', 'x since abc'])  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "padded_references(['days since 10-02-03T00:00', 'hours since 0-1-1'])  # [('days', '0010-02-03T00:00', True), ('hours', '0000-1-1', True)]",
+          "expected": "[('days', '0010-02-03T00:00', True), ('hours', '0000-1-1', True)]"
+        }
+      ],
+      "evidence": [
+        "xarray.namedarray.chunked_durations.split_time_units",
+        "xarray.coding.times._ensure_padded_year",
+        "xarray.coding.times._unpack_netcdf_time_units",
+        "xarray.coding.variables._is_time_like"
+      ],
+      "reference": "from __future__ import annotations\n\nimport warnings\n\nfrom xarray.coding.times import _unpack_netcdf_time_units\nfrom xarray.coding.variables import _is_time_like\nfrom xarray.namedarray.chunked_durations import split_time_units\n\n\ndef classify_time_units(units):\n    result = []\n    for value in units:\n        with warnings.catch_warnings():\n            warnings.simplefilter(\"ignore\")\n            kind = _is_time_like(value)\n        if kind in (\"datetime\", \"timedelta\"):\n            result.append(str(kind))\n        else:\n            result.append(\"other\")\n    return result\n\n\ndef reference_groups(units):\n    selected = []\n    for text in units:\n        with warnings.catch_warnings():\n            warnings.simplefilter(\"ignore\")\n            kind = _is_time_like(text)\n        if kind == \"datetime\":\n            selected.append(text)\n    groups = {}\n    for delta, ref in split_time_units(selected):\n        groups.setdefault(str(ref), []).append(str(delta))\n    return groups\n\n\ndef padded_references(units):\n    result = []\n    for text in units:\n        with warnings.catch_warnings():\n            warnings.simplefilter(\"ignore\")\n            kind = _is_time_like(text)\n        if kind != \"datetime\":\n            continue\n        with warnings.catch_warnings(record=True) as caught:\n            warnings.simplefilter(\"always\")\n            delta, ref = _unpack_netcdf_time_units(text)\n        padded = any(\"Ambiguous reference date\" in str(w.message) for w in caught)\n        result.append((str(delta), str(ref), bool(padded)))\n    return result\n"
+    }
+  ]
+}

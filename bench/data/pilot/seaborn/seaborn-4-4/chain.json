@@ -1,0 +1,908 @@
+{
+  "chain_id": "seaborn-4-4",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 4,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 2,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn.bivariate_levels",
+      "path": "seaborn/bivariate_levels.py",
+      "goal": "Users who build their own bivariate density and histogram figures want to reproduce, without drawing anything, the contour levels, color limits and default colormap that seaborn's bivariate kdeplot and histplot would use. Add a small helper module that turns a density grid and iso-proportion request into the exact density levels kdeplot would contour. It should also report the threshold, color limits and number of visible cells a single-group bivariate histplot would use for a grid of bin heights, and describe the perceptual (HUSL) lightness/saturation profile of the sequential colormap seaborn derives from a seed color.",
+      "functions": [
+        {
+          "name": "iso_proportion_levels",
+          "signature": "iso_proportion_levels(density, levels=10, thresh=0.05)",
+          "returns": "list of float, one per requested level, in the same order the levels are passed to the contour call",
+          "behavior": "Converts a `levels` request (a count or explicit proportions) plus `thresh` into the iso-density values that a single-group bivariate kdeplot would contour for the 2-D `density` grid. Handles thresh, level counts and validation the same way the package does, then applies its proportion-to-level conversion. Each value is a plain Python float."
+        },
+        {
+          "name": "histogram_color_limits",
+          "signature": "histogram_color_limits(heights, thresh=0, pthresh=None, pmax=None)",
+          "returns": "tuple (threshold: float or None, vmin: float, vmax: float, visible: int)",
+          "behavior": "For a 2-D grid of bin heights drawn as a single-group bivariate histplot, returns the transparency threshold, the color norm limits and how many cells stay visible. Precedence between thresh and pthresh, the vmin default, the vmax rule and which cells are masked all follow the package's own rules. Floats are plain Python floats."
+        },
+        {
+          "name": "ramp_profile",
+          "signature": "ramp_profile(color, n=5)",
+          "returns": "list of n tuples (lightness: int, saturation: int), in colormap order starting from the lowest value",
+          "behavior": "Builds the sequential colormap seaborn derives from `color` for hue-less filled bivariate plots. Samples it at n evenly spaced positions from 0 to 1 inclusive and converts each sample to HUSL using the package's bundled converter. Returns the lightness and saturation of each sample, each rounded with round() to an int."
+        }
+      ],
+      "requirement": "Users who build their own bivariate density and histogram figures want to reproduce, without drawing anything, the contour levels, color limits and default colormap that seaborn's bivariate kdeplot and histplot would use. Add a small helper module that turns a density grid and iso-proportion request into the exact density levels kdeplot would contour. It should also report the threshold, color limits and number of visible cells a single-group bivariate histplot would use for a grid of bin heights, and describe the perceptual (HUSL) lightness/saturation profile of the sequential colormap seaborn derives from a seed color.\n\nCreate the file `seaborn/bivariate_levels.py`, importable as `seaborn.bivariate_levels`, with these functions:\n\n- `iso_proportion_levels(density, levels=10, thresh=0.05)`\n  Behavior: Converts a `levels` request (a count or explicit proportions) plus `thresh` into the iso-density values that a single-group bivariate kdeplot would contour for the 2-D `density` grid. Handles thresh, level counts and validation the same way the package does, then applies its proportion-to-level conversion. Each value is a plain Python float.\n  Returns: list of float, one per requested level, in the same order the levels are passed to the contour call\n\n- `histogram_color_limits(heights, thresh=0, pthresh=None, pmax=None)`\n  Behavior: For a 2-D grid of bin heights drawn as a single-group bivariate histplot, returns the transparency threshold, the color norm limits and how many cells stay visible. Precedence between thresh and pthresh, the vmin default, the vmax rule and which cells are masked all follow the package's own rules. Floats are plain Python floats.\n  Returns: tuple (threshold: float or None, vmin: float, vmax: float, visible: int)\n\n- `ramp_profile(color, n=5)`\n  Behavior: Builds the sequential colormap seaborn derives from `color` for hue-less filled bivariate plots. Samples it at n evenly spaced positions from 0 to 1 inclusive and converts each sample to HUSL using the package's bundled converter. Returns the lightness and saturation of each sample, each rounded with round() to an int.\n  Returns: list of n tuples (lightness: int, saturation: int), in colormap order starting from the lowest value",
+      "targets": [
+        {
+          "name": "seaborn.distributions._DistributionPlotter._cmap_from_color",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.colors.ListedColormap",
+            "matplotlib.colors.to_rgba",
+            "numpy.clip",
+            "numpy.cos",
+            "numpy.linspace",
+            "numpy.zeros",
+            "seaborn.external.husl.husl_to_rgb",
+            "seaborn.external.husl.rgb_to_husl"
+          ]
+        },
+        {
+          "name": "seaborn.distributions._DistributionPlotter._quantile_to_level",
+          "kind": "repo",
+          "callees": [
+            "numpy.asarray",
+            "numpy.cumsum",
+            "numpy.ravel",
+            "numpy.searchsorted",
+            "numpy.sort",
+            "numpy.take"
+          ]
+        },
+        {
+          "name": "seaborn.external.husl.rgb_to_husl",
+          "kind": "repo",
+          "callees": [
+            "seaborn.external.husl.lch_to_husl",
+            "seaborn.external.husl.rgb_to_lch"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/distributions.py",
+          "start": 140,
+          "end": 175,
+          "why": "_quantile_to_level: an iso-proportion is the mass *above* the level (it uses 1 - quantile), searching cumulative mass of densities sorted in descending order (side='left'), clipping indices that fall past the end. _cmap_from_color: HUSL ramp with lightness 35\u219280, saturation scaled by cos over a truncated linspace(-1,1,294)[:256], and reversed so the low end is light"
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 740,
+          "end": 900,
+          "why": "plot_bivariate_histogram: pthresh overrides thresh when the color norm is common, vmin defaults to 0, vmax is pmax-quantile or the max height, cells <= thresh are masked (masked_less_equal), and the colormap falls back to _cmap_from_color"
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 1040,
+          "end": 1180,
+          "why": "plot_bivariate_density: thresh None becomes 0, an integer levels count becomes linspace(thresh, 1, levels), explicit levels outside [0,1] raise ValueError, and filled contours with no hue use _cmap_from_color"
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 1380,
+          "end": 1420,
+          "why": "histplot/kdeplot public signatures set the bivariate defaults (histplot thresh=0, pthresh/pmax None; kdeplot levels=10, thresh=.05) that the helpers mirror"
+        },
+        {
+          "path": "seaborn/external/husl.py",
+          "start": 1,
+          "end": 120,
+          "why": "rgb_to_husl/husl_to_rgb argument and return order (h, s, l on 0-100 scales) and the special case that sets saturation to 0 at L\u22480 or L\u2248100, which is why black/white seeds give zero saturation"
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 120,
+          "end": 240,
+          "why": "color_palette(as_cmap=True) is how string cmaps are resolved in the bivariate plotters, as opposed to the seed-color fallback from _cmap_from_color"
+        }
+      ],
+      "calls": [
+        {
+          "code": "iso_proportion_levels([[1, 2], [3, 4]], levels=3, thresh=0) == [1.0, 3.0, 4.0]",
+          "expected": "True"
+        },
+        {
+          "code": "iso_proportion_levels([[1, 2], [3, 4]]) == [1.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 4.0, 4.0]",
+          "expected": "True"
+        },
+        {
+          "code": "iso_proportion_levels([[1, 2], [3, 4]], levels=[0.2, 0.8]) == [2.0, 4.0]",
+          "expected": "True"
+        },
+        {
+          "code": "iso_proportion_levels([[1, 1], [1, 1]], levels=3, thresh=None) == [1.0, 1.0, 1.0]",
+          "expected": "True"
+        },
+        {
+          "code": "histogram_color_limits([[0, 1], [2, 7]]) == (0.0, 0.0, 7.0, 3)",
+          "expected": "True"
+        },
+        {
+          "code": "histogram_color_limits([[0, 1], [2, 7]], pthresh=0.5) == (7.0, 0.0, 7.0, 0)",
+          "expected": "True"
+        },
+        {
+          "code": "histogram_color_limits([[1, 2], [3, 4]], pthresh=0.25, pmax=0.5) == (2.0, 0.0, 3.0, 2)",
+          "expected": "True"
+        },
+        {
+          "code": "histogram_color_limits([[1, 2], [3, 4]], thresh=None) == (None, 0.0, 4.0, 4)",
+          "expected": "True"
+        },
+        {
+          "code": "histogram_color_limits([[0, 0], [0, 5]]) == (0.0, 0.0, 5.0, 1)",
+          "expected": "True"
+        },
+        {
+          "code": "ramp_profile('#ff0000') == [(80, 74), (69, 95), (57, 99), (46, 84), (35, 54)]",
+          "expected": "True"
+        },
+        {
+          "code": "ramp_profile('black', 3) == [(80, 0), (57, 0), (35, 0)]",
+          "expected": "True"
+        },
+        {
+          "code": "ramp_profile('white', 2) == [(80, 0), (35, 0)]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn.distributions._DistributionPlotter._cmap_from_color",
+        "seaborn.distributions._DistributionPlotter.plot_bivariate_density",
+        "seaborn.distributions._DistributionPlotter._quantile_to_level",
+        "seaborn.distributions._DistributionPlotter.plot_bivariate_histogram",
+        "seaborn.palettes.color_palette"
+      ],
+      "reference": "import numbers\n\nimport numpy as np\nfrom matplotlib.colors import to_rgb\n\nfrom seaborn.distributions import _DistributionPlotter\nfrom seaborn.external import husl\n\n\ndef iso_proportion_levels(density, levels=10, thresh=0.05):\n    density = np.asarray(density, dtype=float)\n    if thresh is None:\n        thresh = 0\n    if isinstance(levels, numbers.Number):\n        isoprops = np.linspace(thresh, 1, levels)\n    else:\n        isoprops = np.asarray(levels, dtype=float)\n        if isoprops.min() < 0 or isoprops.max() > 1:\n            raise ValueError(\"levels must be in [0, 1]\")\n    draw = _DistributionPlotter._quantile_to_level(None, density, isoprops)\n    return [float(v) for v in np.atleast_1d(draw)]\n\n\ndef histogram_color_limits(heights, thresh=0, pthresh=None, pmax=None):\n    heights = np.asarray(heights, dtype=float)\n    q2l = _DistributionPlotter._quantile_to_level\n    if pthresh is not None:\n        thresh = q2l(None, [heights], pthresh)\n    vmin = 0.0\n    if pmax is not None:\n        vmax = q2l(None, [heights], pmax)\n    else:\n        vmax = np.max(heights)\n    if thresh is not None:\n        masked = np.ma.masked_less_equal(heights, thresh)\n        visible = int(masked.count())\n        thresh = float(thresh)\n    else:\n        visible = int(heights.size)\n    return (thresh, vmin, float(vmax), visible)\n\n\ndef ramp_profile(color, n=5):\n    cmap = _DistributionPlotter._cmap_from_color(None, color)\n    positions = np.linspace(0, 1, n)\n    samples = cmap(positions)\n    profile = []\n    for rgba in samples:\n        r, g, b = to_rgb(rgba)\n        _, s, l = husl.rgb_to_husl(r, g, b)\n        profile.append((int(round(l)), int(round(s))))\n    return profile\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn.bivariate_norms",
+      "path": "seaborn/bivariate_norms.py",
+      "goal": "People who build their own bivariate density and histogram figures want to check, without drawing anything, what seaborn would show. Add a helper module that reports how much of the total density mass each kdeplot contour encloses. It should also give the per-hue threshold, color upper limit and visible-cell count that a hue-split bivariate histplot would use, and tell whether histplot would bin each axis of an (x, y) pair as discrete by default.",
+      "functions": [
+        {
+          "name": "level_mass_fractions",
+          "signature": "level_mass_fractions(density, levels=10, thresh=0.05)",
+          "returns": "list of float, one per contour level, in the same order the package passes the levels to the contour call",
+          "behavior": "For a 2-D density grid, works out the iso-density values a single-group bivariate kdeplot would contour for this levels/thresh request, using the package's own level computation. For each value, returns the share of the grid's total mass in cells whose density is at least that value, rounded with round(x, 4) to a plain float."
+        },
+        {
+          "name": "layer_color_limits",
+          "signature": "layer_color_limits(layers, thresh=0, pthresh=None, pmax=None, common_norm=True, stat=\"count\")",
+          "returns": "list of 4-tuples (level: str, threshold: float or None, vmax: float or None, visible: int), one per entry of `layers` in the dict's insertion order",
+          "behavior": "`layers` maps a hue level to (heights, n_obs): a raw same-shape 2-D bin-height grid and its observation count. Gives what a hue-split bivariate histplot would use for each layer: the transparency threshold, the color upper limit and the number of unmasked cells. Norm sharing, cross-group scaling, threshold precedence and masking all follow the package. Floats are plain Python floats."
+        },
+        {
+          "name": "discrete_axes",
+          "signature": "discrete_axes(x, y)",
+          "returns": "tuple (discrete_x: bool, discrete_y: bool) of plain Python bools",
+          "behavior": "Takes two equal-length sequences of x and y values. Says whether a bivariate histplot would, by default, treat each axis as discrete when no `discrete` argument is given. Variable-type inference (booleans, all-missing data, mixed objects, strings) follows the package's own rules."
+        }
+      ],
+      "requirement": "People who build their own bivariate density and histogram figures want to check, without drawing anything, what seaborn would show. Add a helper module that reports how much of the total density mass each kdeplot contour encloses. It should also give the per-hue threshold, color upper limit and visible-cell count that a hue-split bivariate histplot would use, and tell whether histplot would bin each axis of an (x, y) pair as discrete by default.\n\nCreate the file `seaborn/bivariate_norms.py`, importable as `seaborn.bivariate_norms`, with these functions:\n\n- `level_mass_fractions(density, levels=10, thresh=0.05)`\n  Behavior: For a 2-D density grid, works out the iso-density values a single-group bivariate kdeplot would contour for this levels/thresh request, using the package's own level computation. For each value, returns the share of the grid's total mass in cells whose density is at least that value, rounded with round(x, 4) to a plain float.\n  Returns: list of float, one per contour level, in the same order the package passes the levels to the contour call\n\n- `layer_color_limits(layers, thresh=0, pthresh=None, pmax=None, common_norm=True, stat=\"count\")`\n  Behavior: `layers` maps a hue level to (heights, n_obs): a raw same-shape 2-D bin-height grid and its observation count. Gives what a hue-split bivariate histplot would use for each layer: the transparency threshold, the color upper limit and the number of unmasked cells. Norm sharing, cross-group scaling, threshold precedence and masking all follow the package. Floats are plain Python floats.\n  Returns: list of 4-tuples (level: str, threshold: float or None, vmax: float or None, visible: int), one per entry of `layers` in the dict's insertion order\n\n- `discrete_axes(x, y)`\n  Behavior: Takes two equal-length sequences of x and y values. Says whether a bivariate histplot would, by default, treat each axis as discrete when no `discrete` argument is given. Variable-type inference (booleans, all-missing data, mixed objects, strings) follows the package's own rules.\n  Returns: tuple (discrete_x: bool, discrete_y: bool) of plain Python bools",
+      "targets": [
+        {
+          "name": "seaborn.bivariate_levels.iso_proportion_levels",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "numpy.atleast_1d",
+            "numpy.linspace",
+            "seaborn.distributions._DistributionPlotter._quantile_to_level"
+          ]
+        },
+        {
+          "name": "seaborn.distributions._DistributionPlotter._default_discrete",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/bivariate_levels.py",
+          "start": 10,
+          "end": 21,
+          "why": "How a levels count or list and thresh become isoproportions: thresh=None means 0, a count is spread with linspace(thresh, 1), and values outside [0, 1] are rejected. The levels come out in ascending density order, so the lowest proportion gives the outermost contour."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 255,
+          "end": 266,
+          "why": "_quantile_to_level sorts the mass in descending order and searches cumulative mass at 1 - quantile using left-side searchsorted with clipping. Calling np.ravel on a list of grids pools every layer, which is how a shared threshold or vmax is computed."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 730,
+          "end": 880,
+          "why": "In plot_bivariate_histogram, color-norm sharing follows common_norm when hue is present. Shared thresh and vmax come from the unscaled pooled heights. Scaling by len(sub)/len(all) is applied only when stat != 'count'. In the shared case pthresh is checked with 'is not None', in the per-layer case by truthiness, and vmax stays None per layer when pmax is None. Masking is masked_less_equal."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 125,
+          "end": 136,
+          "why": "_default_discrete returns an (x, y) tuple for bivariate data, where an axis counts as discrete only if its var_type is 'categorical'."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1500,
+          "end": 1590,
+          "why": "variable_type: all-NaN data is numeric. 0/1 or boolean data maps to boolean_type. Object vectors whose entries are all numbers count as numeric, while mixed or string vectors are categorical."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 640,
+          "end": 700,
+          "why": "VectorPlotter.assign_variables builds var_types with boolean_type='numeric' for x and y, which is why boolean axes are not discrete."
+        }
+      ],
+      "calls": [
+        {
+          "code": "level_mass_fractions([[1, 2], [3, 4]], levels=[0.2, 0.5, 0.8]) == [0.9, 0.7, 0.4]",
+          "expected": "True"
+        },
+        {
+          "code": "level_mass_fractions([[1, 2], [3, 4]], levels=3) == [1.0, 0.7, 0.4]",
+          "expected": "True"
+        },
+        {
+          "code": "level_mass_fractions([[1, 2], [3, 4]], levels=2, thresh=None) == [1.0, 0.4]",
+          "expected": "True"
+        },
+        {
+          "code": "level_mass_fractions([[0, 0, 5], [1, 0, 4]], levels=[0.3]) == [0.9]",
+          "expected": "True"
+        },
+        {
+          "code": "layer_color_limits({'a': ([[1, 2], [3, 4]], 10), 'b': ([[0, 0], [0, 8]], 8)}) == [('a', 0.0, 8.0, 4), ('b', 0.0, 8.0, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "layer_color_limits({'a': ([[1, 2], [3, 4]], 10), 'b': ([[0, 0], [0, 8]], 8)}, pthresh=0.2, pmax=0.5) == [('a', 3.0, 4.0, 1), ('b', 3.0, 4.0, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "layer_color_limits({'a': ([[1, 2], [3, 4]], 10), 'b': ([[0, 0], [0, 8]], 8)}, pthresh=0.2, common_norm=False) == [('a', 2.0, None, 2), ('b', 8.0, None, 0)]",
+          "expected": "True"
+        },
+        {
+          "code": "layer_color_limits({'a': ([[1, 2], [3, 4]], 10), 'b': ([[0, 0], [0, 8]], 8)}, pthresh=0, pmax=0.5, common_norm=False) == [('a', 0.0, 3.0, 4), ('b', 0.0, 8.0, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "layer_color_limits({'a': ([[1, 2], [3, 4]], 10), 'b': ([[0, 0], [0, 8]], 8)}, thresh=2, stat='density') == [('a', 2.0, 8.0, 1), ('b', 2.0, 8.0, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "layer_color_limits({'a': ([[1, 2], [3, 4]], 10), 'b': ([[0, 0], [0, 8]], 8)}, thresh=2) == [('a', 2.0, 8.0, 2), ('b', 2.0, 8.0, 1)]",
+          "expected": "True"
+        },
+        {
+          "code": "layer_color_limits({'a': ([[1, 2], [3, 4]], 10)}, thresh=None) == [('a', None, 4.0, 4)]",
+          "expected": "True"
+        },
+        {
+          "code": "discrete_axes([1, 2, 3], ['a', 'b', 'c']) == (False, True)",
+          "expected": "True"
+        },
+        {
+          "code": "discrete_axes([True, False, True], [0.5, 1.5, 2.5]) == (False, False)",
+          "expected": "True"
+        },
+        {
+          "code": "discrete_axes([1, 'a', 2], [float('nan'), float('nan'), float('nan')]) == (True, False)",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn.bivariate_levels.iso_proportion_levels",
+        "seaborn.distributions._DistributionPlotter._quantile_to_level",
+        "seaborn.distributions._DistributionPlotter._cmap_from_color",
+        "seaborn.distributions._DistributionPlotter.plot_bivariate_histogram",
+        "seaborn.distributions._DistributionPlotter._default_discrete"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\n\nfrom seaborn.bivariate_levels import iso_proportion_levels\nfrom seaborn.distributions import _DistributionPlotter\n\n\ndef level_mass_fractions(density, levels=10, thresh=0.05):\n    grid = np.asarray(density, dtype=float)\n    values = iso_proportion_levels(grid, levels=levels, thresh=thresh)\n    total = grid.sum()\n    fractions = []\n    for value in values:\n        enclosed = grid[grid >= value].sum()\n        fractions.append(round(float(enclosed / total), 4))\n    return fractions\n\n\ndef layer_color_limits(layers, thresh=0, pthresh=None, pmax=None, common_norm=True, stat=\"count\"):\n    q2l = _DistributionPlotter._quantile_to_level\n    items = [(level, np.asarray(h, dtype=float), n) for level, (h, n) in layers.items()]\n    full_heights = [h for _, h, _ in items]\n    total_obs = sum(n for _, _, n in items)\n    if common_norm:\n        if pthresh is not None:\n            thresh = q2l(None, full_heights, pthresh)\n        if pmax is not None:\n            vmax = q2l(None, full_heights, pmax)\n        else:\n            vmax = max(map(np.max, full_heights))\n    else:\n        vmax = None\n    out = []\n    for level, heights, n in items:\n        if stat != \"count\" and common_norm:\n            heights = heights * (n / total_obs)\n        if not common_norm and pmax is not None:\n            vmax = q2l(None, heights, pmax)\n        if not common_norm and pthresh:\n            thresh = q2l(None, heights, pthresh)\n        if thresh is not None:\n            visible = int(np.ma.masked_less_equal(heights, thresh).count())\n        else:\n            visible = int(heights.size)\n        out.append((\n            level,\n            None if thresh is None else float(thresh),\n            None if vmax is None else float(vmax),\n            visible,\n        ))\n    return out\n\n\ndef discrete_axes(x, y):\n    if len(x) != len(y):\n        raise ValueError(\"x and y must have the same length\")\n    frame = pd.DataFrame({\"x\": x, \"y\": y})\n    plotter = _DistributionPlotter(data=frame, variables={\"x\": \"x\", \"y\": \"y\"})\n    discrete_x, discrete_y = plotter._default_discrete()\n    return (bool(discrete_x), bool(discrete_y))\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn.bivariate_bins",
+      "path": "seaborn/bivariate_bins.py",
+      "goal": "People who draw hue-split bivariate histograms themselves want to reproduce seaborn's histplot binning without drawing anything. Add a helper module that returns the shared x and y bin edges a bivariate histplot would compute, including its default discreteness and the way it places categorical axes. Using those shared bins, it should also give the threshold, color upper limit and visible-cell count for each hue layer, and the location and count of each layer's densest cell.",
+      "functions": [
+        {
+          "name": "joint_bin_edges",
+          "signature": "joint_bin_edges(x, y, bins=\"auto\", binwidth=None, binrange=None, discrete=None)",
+          "returns": "tuple of two lists of float (x_edges, y_edges), each in increasing order",
+          "behavior": "Returns the shared bin edges a bivariate histplot would compute for these x/y values. Missing-data handling, the default discreteness, where categorical values sit on the axis, and how scalar or per-axis bins/binwidth/binrange/discrete apply all follow the package. Edges are plain Python floats."
+        },
+        {
+          "name": "hue_layer_limits",
+          "signature": "hue_layer_limits(x, y, hue, bins=\"auto\", binwidth=None, binrange=None, discrete=None, stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True)",
+          "returns": "list of 4-tuples (level, threshold: float or None, vmax: float or None, visible: int), one per hue level in the order the package iterates hue levels",
+          "behavior": "Bins every hue layer on the shared joint bins and computes its histogram with the given stat. Returns the transparency threshold, color upper limit and unmasked-cell count a hue-split bivariate histplot would use for each layer. Row dropping, norm sharing, scaling and masking follow the package. Levels keep their data values; floats are plain Python floats."
+        },
+        {
+          "name": "densest_cells",
+          "signature": "densest_cells(x, y, hue, bins=\"auto\", binwidth=None, binrange=None, discrete=None)",
+          "returns": "list of 4-tuples (level, x_center: float, y_center: float, count: int), one per hue level in the order the package iterates hue levels",
+          "behavior": "For each hue layer's count histogram on the shared joint bins, finds the cell with the highest count and returns its x and y bin centers (midpoints of its edges, in the package's axis coordinates) and its count. If several cells tie, the one first in C-order of the [x_bin, y_bin] grid wins."
+        }
+      ],
+      "requirement": "People who draw hue-split bivariate histograms themselves want to reproduce seaborn's histplot binning without drawing anything. Add a helper module that returns the shared x and y bin edges a bivariate histplot would compute, including its default discreteness and the way it places categorical axes. Using those shared bins, it should also give the threshold, color upper limit and visible-cell count for each hue layer, and the location and count of each layer's densest cell.\n\nCreate the file `seaborn/bivariate_bins.py`, importable as `seaborn.bivariate_bins`, with these functions:\n\n- `joint_bin_edges(x, y, bins=\"auto\", binwidth=None, binrange=None, discrete=None)`\n  Behavior: Returns the shared bin edges a bivariate histplot would compute for these x/y values. Missing-data handling, the default discreteness, where categorical values sit on the axis, and how scalar or per-axis bins/binwidth/binrange/discrete apply all follow the package. Edges are plain Python floats.\n  Returns: tuple of two lists of float (x_edges, y_edges), each in increasing order\n\n- `hue_layer_limits(x, y, hue, bins=\"auto\", binwidth=None, binrange=None, discrete=None, stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True)`\n  Behavior: Bins every hue layer on the shared joint bins and computes its histogram with the given stat. Returns the transparency threshold, color upper limit and unmasked-cell count a hue-split bivariate histplot would use for each layer. Row dropping, norm sharing, scaling and masking follow the package. Levels keep their data values; floats are plain Python floats.\n  Returns: list of 4-tuples (level, threshold: float or None, vmax: float or None, visible: int), one per hue level in the order the package iterates hue levels\n\n- `densest_cells(x, y, hue, bins=\"auto\", binwidth=None, binrange=None, discrete=None)`\n  Behavior: For each hue layer's count histogram on the shared joint bins, finds the cell with the highest count and returns its x and y bin centers (midpoints of its edges, in the package's axis coordinates) and its count. If several cells tie, the one first in C-order of the [x_bin, y_bin] grid wins.\n  Returns: list of 4-tuples (level, x_center: float, y_center: float, count: int), one per hue level in the order the package iterates hue levels",
+      "targets": [
+        {
+          "name": "seaborn._base.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "numpy.sort",
+            "pandas.Series",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn._statistics.Histogram.define_bin_params",
+          "kind": "repo",
+          "callees": [
+            "seaborn._statistics.Histogram._define_bin_edges"
+          ]
+        },
+        {
+          "name": "seaborn.bivariate_norms.discrete_axes",
+          "kind": "self",
+          "callees": [
+            "pandas.DataFrame",
+            "seaborn.distributions._DistributionPlotter",
+            "seaborn.distributions._DistributionPlotter._default_discrete"
+          ]
+        },
+        {
+          "name": "seaborn.bivariate_norms.layer_color_limits",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "numpy.ma.masked_less_equal"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/bivariate_norms.py",
+          "start": 1,
+          "end": 60,
+          "why": "layer_color_limits expects raw heights paired with observation counts and returns level labels unchanged. discrete_axes returns plain bools, which matters because define_bin_params treats a non-bool discrete as per-axis and indexes into it."
+        },
+        {
+          "path": "seaborn/_statistics.py",
+          "start": 245,
+          "end": 330,
+          "why": "Histogram.__init__ defaults, and _define_bin_edges: discrete edges are arange(min-0.5, max+1.5), the binwidth path appends an edge when it falls short of the max, and everything else goes through np.histogram_bin_edges."
+        },
+        {
+          "path": "seaborn/_statistics.py",
+          "start": 330,
+          "end": 420,
+          "why": "define_bin_params decides per axis whether bins, binwidth, binrange and discrete are shared scalars or (x, y) pairs and returns bins as a tuple of edge arrays. _eval_bivariate uses cached bin_kws, returns heights indexed [x_bin, y_bin], and normalises probability per layer."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 130,
+          "end": 150,
+          "why": "_default_discrete: an axis counts as discrete only when its inferred var_type is categorical."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 740,
+          "end": 900,
+          "why": "plot_bivariate_histogram: common bins come from comp_data.dropna(), so x, y and hue are dropped jointly. vmax and pthresh are taken across all layers only when the norm is common, non-count stats are scaled by len(sub)/len(all), and cells at or below the threshold are masked."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 1200,
+          "end": 1215,
+          "why": "_quantile_to_level sorts the values in descending order and uses searchsorted on the cumulative mass at 1 - quantile; this sets the pthresh and pmax levels."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1740,
+          "end": 1790,
+          "why": "categorical_order: non-numeric values keep their order of first appearance and numeric ones are sorted. This sets the integer positions of categorical axes in comp_data and the order hue levels are iterated."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 900,
+          "end": 1090,
+          "why": "VectorPlotter.iter_data and comp_data: categorical x/y values become numeric unit positions before binning, and missing rows are dropped before each group is yielded."
+        }
+      ],
+      "calls": [
+        {
+          "code": "joint_bin_edges([1, 2, 3, 4], [10, 20, 30, 40], bins=3)  # ([1.0, 2.0, 3.0, 4.0], [10.0, 20.0, 30.0, 40.0])",
+          "expected": "([1.0, 2.0, 3.0, 4.0], [10.0, 20.0, 30.0, 40.0])"
+        },
+        {
+          "code": "joint_bin_edges(['a', 'b', 'a', 'c'], [0, 1, 2, 3], bins=3)  # ([-0.5, 0.5, 1.5, 2.5], [0.0, 1.0, 2.0, 3.0])",
+          "expected": "([-0.5, 0.5, 1.5, 2.5], [0.0, 1.0, 2.0, 3.0])"
+        },
+        {
+          "code": "joint_bin_edges([0, 1, 2], [0, 5, 10], binwidth=(1, 5))  # ([0.0, 1.0, 2.0], [0.0, 5.0, 10.0])",
+          "expected": "([0.0, 1.0, 2.0], [0.0, 5.0, 10.0])"
+        },
+        {
+          "code": "joint_bin_edges([1, 2, 3], [1, 2, 3], discrete=True)  # ([0.5, 1.5, 2.5, 3.5], [0.5, 1.5, 2.5, 3.5])",
+          "expected": "([0.5, 1.5, 2.5, 3.5], [0.5, 1.5, 2.5, 3.5])"
+        },
+        {
+          "code": "joint_bin_edges([1, 2], [1, 2], bins=2, binrange=((0, 4), (0, 2)))  # ([0.0, 2.0, 4.0], [0.0, 1.0, 2.0])",
+          "expected": "([0.0, 2.0, 4.0], [0.0, 1.0, 2.0])"
+        },
+        {
+          "code": "joint_bin_edges([1, None, 3], [1, 9, 3], bins=2)  # ([1.0, 2.0, 3.0], [1.0, 2.0, 3.0])",
+          "expected": "([1.0, 2.0, 3.0], [1.0, 2.0, 3.0])"
+        },
+        {
+          "code": "hue_layer_limits([0, 0, 1, 1, 1], [0, 0, 0, 1, 1], ['a', 'a', 'b', 'b', 'b'], bins=2)  # [('a', 0.0, 2.0, 1), ('b', 0.0, 2.0, 2)]",
+          "expected": "[('a', 0.0, 2.0, 1), ('b', 0.0, 2.0, 2)]"
+        },
+        {
+          "code": "hue_layer_limits([0, 0, 1, 1, 1], [0, 0, 0, 1, 1], ['a', 'a', 'b', 'b', 'b'], bins=2, stat='probability')  # [('a', 0.0, 1.0, 1), ('b', 0.0, 1.0, 2)]",
+          "expected": "[('a', 0.0, 1.0, 1), ('b', 0.0, 1.0, 2)]"
+        },
+        {
+          "code": "hue_layer_limits([0, 0, 1, 1, 1], [0, 0, 0, 1, 1], ['a', 'a', 'b', 'b', 'b'], bins=2, pthresh=0.1)  # [('a', 1.0, 2.0, 1), ('b', 1.0, 2.0, 1)]",
+          "expected": "[('a', 1.0, 2.0, 1), ('b', 1.0, 2.0, 1)]"
+        },
+        {
+          "code": "hue_layer_limits([0, 0, 1, 1, 1], [0, 0, 0, 1, 1], ['a', 'a', 'b', 'b', 'b'], bins=2, pthresh=0.5, common_norm=False)  # [('a', 2.0, None, 0), ('b', 2.0, None, 0)]",
+          "expected": "[('a', 2.0, None, 0), ('b', 2.0, None, 0)]"
+        },
+        {
+          "code": "hue_layer_limits([0, 0, 1, 1, 1, 9], [0, 0, 0, 1, 1, 9], ['b', 'b', 'a', 'a', 'a', None], bins=2)  # [('b', 0.0, 2.0, 1), ('a', 0.0, 2.0, 2)]",
+          "expected": "[('b', 0.0, 2.0, 1), ('a', 0.0, 2.0, 2)]"
+        },
+        {
+          "code": "densest_cells([0, 1, 1, 1], [5, 5, 5, 6], ['a', 'a', 'a', 'a'], bins=2)  # [('a', 0.75, 5.25, 2)]",
+          "expected": "[('a', 0.75, 5.25, 2)]"
+        },
+        {
+          "code": "densest_cells([0, 0, 1, 1, 1], [0, 0, 0, 1, 1], ['a', 'a', 'b', 'b', 'b'], bins=2)  # [('a', 0.25, 0.25, 2), ('b', 0.75, 0.75, 2)]",
+          "expected": "[('a', 0.25, 0.25, 2), ('b', 0.75, 0.75, 2)]"
+        },
+        {
+          "code": "densest_cells(['v', 'u', 'u', 'u'], [0, 0, 0, 1], ['h', 'h', 'h', 'h'], bins=2)  # [('h', 1.0, 0.25, 2)]",
+          "expected": "[('h', 1.0, 0.25, 2)]"
+        }
+      ],
+      "evidence": [
+        "seaborn.bivariate_norms.discrete_axes",
+        "seaborn.distributions._DistributionPlotter._default_discrete",
+        "seaborn.distributions._DistributionPlotter._quantile_to_level",
+        "seaborn.distributions._DistributionPlotter.plot_bivariate_histogram",
+        "seaborn._statistics.Histogram.define_bin_params",
+        "seaborn._statistics.KDE.define_support"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\n\nfrom seaborn._base import categorical_order\nfrom seaborn._statistics import Histogram\nfrom seaborn.bivariate_norms import discrete_axes, layer_color_limits\n\n\ndef joint_bin_edges(x, y, bins=\"auto\", binwidth=None, binrange=None, discrete=None):\n    frame = pd.DataFrame({\"x\": x, \"y\": y}).dropna()\n    categorical = discrete_axes(frame[\"x\"].tolist(), frame[\"y\"].tolist())\n    if discrete is None:\n        discrete = categorical\n    elif not isinstance(discrete, bool):\n        discrete = tuple(bool(d) for d in discrete)\n    columns = []\n    for axis, is_cat in zip([\"x\", \"y\"], categorical):\n        values = frame[axis]\n        if is_cat:\n            order = categorical_order(values)\n            values = values.map({level: i for i, level in enumerate(order)})\n        columns.append(values.to_numpy(dtype=float))\n    estimator = Histogram(bins=bins, binwidth=binwidth, binrange=binrange, discrete=discrete)\n    bin_kws = estimator.define_bin_params(columns[0], columns[1], cache=False)\n    x_edges, y_edges = bin_kws[\"bins\"]\n    return ([float(v) for v in x_edges], [float(v) for v in y_edges])\n\n\ndef hue_layer_limits(x, y, hue, bins=\"auto\", binwidth=None, binrange=None, discrete=None,\n                     stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True):\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue}).dropna()\n    xs, ys = frame[\"x\"].tolist(), frame[\"y\"].tolist()\n    x_edges, y_edges = joint_bin_edges(xs, ys, bins=bins, binwidth=binwidth,\n                                       binrange=binrange, discrete=discrete)\n    coords = {}\n    for axis, is_cat in zip([\"x\", \"y\"], discrete_axes(xs, ys)):\n        values = frame[axis]\n        if is_cat:\n            order = categorical_order(values)\n            values = values.map({level: i for i, level in enumerate(order)})\n        coords[axis] = values.to_numpy(dtype=float)\n    estimator = Histogram(stat=stat)\n    estimator.bin_kws = dict(bins=(np.asarray(x_edges), np.asarray(y_edges)))\n    layers = {}\n    for level in categorical_order(frame[\"hue\"]):\n        mask = (frame[\"hue\"] == level).to_numpy()\n        heights, _ = estimator(coords[\"x\"][mask], coords[\"y\"][mask])\n        layers[level] = (heights, int(mask.sum()))\n    return layer_color_limits(layers, thresh=thresh, pthresh=pthresh, pmax=pmax,\n                              common_norm=common_norm, stat=stat)\n\n\ndef densest_cells(x, y, hue, bins=\"auto\", binwidth=None, binrange=None, discrete=None):\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue}).dropna()\n    xs, ys = frame[\"x\"].tolist(), frame[\"y\"].tolist()\n    x_edges, y_edges = joint_bin_edges(xs, ys, bins=bins, binwidth=binwidth,\n                                       binrange=binrange, discrete=discrete)\n    coords = {}\n    for axis, is_cat in zip([\"x\", \"y\"], discrete_axes(xs, ys)):\n        values = frame[axis]\n        if is_cat:\n            order = categorical_order(values)\n            values = values.map({level: i for i, level in enumerate(order)})\n        coords[axis] = values.to_numpy(dtype=float)\n    estimator = Histogram(stat=\"count\")\n    estimator.bin_kws = dict(bins=(np.asarray(x_edges), np.asarray(y_edges)))\n    out = []\n    for level in categorical_order(frame[\"hue\"]):\n        mask = (frame[\"hue\"] == level).to_numpy()\n        heights, (ex, ey) = estimator(coords[\"x\"][mask], coords[\"y\"][mask])\n        i, j = np.unravel_index(int(np.argmax(heights)), heights.shape)\n        x_center = float((ex[i] + ex[i + 1]) / 2)\n        y_center = float((ey[j] + ey[j + 1]) / 2)\n        out.append((level, x_center, y_center, int(heights[i, j])))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn.bivariate_hues",
+      "path": "seaborn/bivariate_hues.py",
+      "goal": "People who draw hue-split bivariate histograms themselves want seaborn's colouring decisions without rendering a figure. Add a helper module that lists the legend entries a hue-split bivariate histplot would show, with the label and swatch colour of each. It should also give, for each layer that actually gets drawn, its palette colour together with its transparency threshold, colour upper limit and visible-cell count. Finally, for one layer, it should return the grid of which cells stay visible, in the orientation seaborn passes to the mesh call.",
+      "functions": [
+        {
+          "name": "hue_legend_entries",
+          "signature": "hue_legend_entries(x, y, hue, palette=None, order=None)",
+          "returns": "list of 2-tuples (label: str, color: str lowercase '#rrggbb' hex), one per legend entry, in the order the package's legend lists hue levels",
+          "behavior": "Maps hue the way histplot does with these palette and order arguments. Returns each legend label as the text matplotlib would display, plus its patch facecolor as a hex string. Which levels get an entry, how levels are ordered, and how palettes are resolved, cycled or defaulted all follow the package."
+        },
+        {
+          "name": "hue_layer_styles",
+          "signature": "hue_layer_styles(x, y, hue, palette=None, bins=\"auto\", binwidth=None, binrange=None, discrete=None, stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True)",
+          "returns": "list of 5-tuples (level, color: str lowercase hex, threshold: float or None, vmax: float or None, visible: int), one per drawn hue layer, in the order the package's layer-limit helper reports layers",
+          "behavior": "For every hue layer that gets a histogram, combines the colour the hue mapping assigns to it with the threshold, colour upper limit and unmasked-cell count the package's existing per-layer limit computation produces for the same arguments. Colour assignment and row dropping follow the package's own rules."
+        },
+        {
+          "name": "layer_visibility_grid",
+          "signature": "layer_visibility_grid(x, y, hue, level, bins=\"auto\", binwidth=None, binrange=None, discrete=None, thresh=0, pthresh=None, pmax=None, common_norm=True)",
+          "returns": "list of lists of plain Python bool; outer list follows the row order of the array the package hands to pcolormesh, inner lists its column order",
+          "behavior": "Computes the count histogram of one hue layer on the shared joint bins. Applies the threshold the package's per-layer limit computation gives that layer and its own masking rule. Returns True for every cell that remains visible, laid out exactly as the array the package draws. Raises KeyError for a level that isn't drawn."
+        }
+      ],
+      "requirement": "People who draw hue-split bivariate histograms themselves want seaborn's colouring decisions without rendering a figure. Add a helper module that lists the legend entries a hue-split bivariate histplot would show, with the label and swatch colour of each. It should also give, for each layer that actually gets drawn, its palette colour together with its transparency threshold, colour upper limit and visible-cell count. Finally, for one layer, it should return the grid of which cells stay visible, in the orientation seaborn passes to the mesh call.\n\nCreate the file `seaborn/bivariate_hues.py`, importable as `seaborn.bivariate_hues`, with these functions:\n\n- `hue_legend_entries(x, y, hue, palette=None, order=None)`\n  Behavior: Maps hue the way histplot does with these palette and order arguments. Returns each legend label as the text matplotlib would display, plus its patch facecolor as a hex string. Which levels get an entry, how levels are ordered, and how palettes are resolved, cycled or defaulted all follow the package.\n  Returns: list of 2-tuples (label: str, color: str lowercase '#rrggbb' hex), one per legend entry, in the order the package's legend lists hue levels\n\n- `hue_layer_styles(x, y, hue, palette=None, bins=\"auto\", binwidth=None, binrange=None, discrete=None, stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True)`\n  Behavior: For every hue layer that gets a histogram, combines the colour the hue mapping assigns to it with the threshold, colour upper limit and unmasked-cell count the package's existing per-layer limit computation produces for the same arguments. Colour assignment and row dropping follow the package's own rules.\n  Returns: list of 5-tuples (level, color: str lowercase hex, threshold: float or None, vmax: float or None, visible: int), one per drawn hue layer, in the order the package's layer-limit helper reports layers\n\n- `layer_visibility_grid(x, y, hue, level, bins=\"auto\", binwidth=None, binrange=None, discrete=None, thresh=0, pthresh=None, pmax=None, common_norm=True)`\n  Behavior: Computes the count histogram of one hue layer on the shared joint bins. Applies the threshold the package's per-layer limit computation gives that layer and its own masking rule. Returns True for every cell that remains visible, laid out exactly as the array the package draws. Raises KeyError for a level that isn't drawn.\n  Returns: list of lists of plain Python bool; outer list follows the row order of the array the package hands to pcolormesh, inner lists its column order",
+      "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter.map_hue",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.HueMapping"
+          ]
+        },
+        {
+          "name": "seaborn._base.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "numpy.sort",
+            "pandas.Series",
+            "seaborn._base.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn.bivariate_bins.hue_layer_limits",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "pandas.DataFrame",
+            "seaborn._base.categorical_order",
+            "seaborn._statistics.Histogram",
+            "seaborn.bivariate_bins.joint_bin_edges",
+            "seaborn.bivariate_norms.discrete_axes",
+            "seaborn.bivariate_norms.layer_color_limits"
+          ]
+        },
+        {
+          "name": "seaborn.bivariate_bins.joint_bin_edges",
+          "kind": "self",
+          "callees": [
+            "pandas.DataFrame",
+            "seaborn._base.categorical_order",
+            "seaborn._statistics.Histogram",
+            "seaborn._statistics.Histogram.define_bin_params",
+            "seaborn.bivariate_norms.discrete_axes"
+          ]
+        },
+        {
+          "name": "seaborn.bivariate_norms.discrete_axes",
+          "kind": "self",
+          "callees": [
+            "pandas.DataFrame",
+            "seaborn.distributions._DistributionPlotter",
+            "seaborn.distributions._DistributionPlotter._default_discrete"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/bivariate_bins.py",
+          "start": 28,
+          "end": 50,
+          "why": "hue_layer_limits: drops rows missing x, y or hue before binning, then reports layers in categorical_order of the remaining hue values. Levels whose rows were all dropped get no layer."
+        },
+        {
+          "path": "seaborn/bivariate_norms.py",
+          "start": 20,
+          "end": 55,
+          "why": "layer_color_limits: pthresh overrides thresh only under common_norm, and vmax is None when common_norm is off and pmax is None. Thresholds are stored as plain floats, or None."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 205,
+          "end": 216,
+          "why": "_quantile_to_level: sorts heights from largest to smallest, takes the normalized cumulative sum, then does a left searchsorted on 1 - quantile. This decides which height becomes the threshold or vmax."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 735,
+          "end": 880,
+          "why": "plot_bivariate_histogram: cells <= thresh are masked with masked_less_equal, pcolormesh receives heights.T (rows are y bins, columns are x bins), and each layer's colour comes from self._hue_map(level)."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 110,
+          "end": 175,
+          "why": "_add_legend and _artist_kws: the legend loops over every hue_map.levels entry, not just the drawn layers. Each patch's facecolor is to_rgba(color, alpha) with alpha 1 for bivariate plots."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 92,
+          "end": 175,
+          "why": "HueMapping.__init__: the hue levels come from the full plot_data, before any dropna. A qualitative palette name forces a categorical mapping even when hue is numeric."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 245,
+          "end": 285,
+          "why": "HueMapping.categorical_mapping: with palette=None it uses the colour cycle if the levels fit, otherwise husl. A list palette goes through _check_list_length, and a dict palette must cover every level."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 40,
+          "end": 75,
+          "why": "SemanticMapping._check_list_length: a palette list that is too short is cycled with a warning instead of raising an error."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1745,
+          "end": 1790,
+          "why": "categorical_order: string levels keep their order of first appearance, numeric levels are sorted, and nulls are filtered out."
+        },
+        {
+          "path": "seaborn/palettes.py",
+          "start": 120,
+          "end": 260,
+          "why": "color_palette: palette=None reads the current colour cycle, named seaborn palettes map to fixed hex lists, and the output is cycled to n_colors as RGB tuples."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 360,
+          "end": 380,
+          "why": "get_color_cycle: reads axes.prop_cycle from rcParams (matplotlib's tab10 unless a theme is set) and falls back to ['.5'] when the cycle has no colours."
+        }
+      ],
+      "calls": [
+        {
+          "code": "hue_legend_entries([0, 1, 1], [0, 0, 1], ['a', 'a', 'b'], palette='deep')  # [('a', '#4c72b0'), ('b', '#dd8452')]",
+          "expected": "[('a', '#4c72b0'), ('b', '#dd8452')]"
+        },
+        {
+          "code": "hue_legend_entries([0, None, 1], [0, 1, 1], ['a', 'c', 'b'], palette='deep')  # [('a', '#4c72b0'), ('c', '#dd8452'), ('b', '#55a868')]",
+          "expected": "[('a', '#4c72b0'), ('c', '#dd8452'), ('b', '#55a868')]"
+        },
+        {
+          "code": "hue_legend_entries([0, 1, 2], [0, 0, 0], ['a', 'c', 'b'], palette=['red', 'blue'])  # [('a', '#ff0000'), ('c', '#0000ff'), ('b', '#ff0000')]",
+          "expected": "[('a', '#ff0000'), ('c', '#0000ff'), ('b', '#ff0000')]"
+        },
+        {
+          "code": "hue_legend_entries([0, 1, 2, 3], [0, 0, 0, 0], [3, 1, 3, 2], palette='deep')  # [('1', '#4c72b0'), ('2', '#dd8452'), ('3', '#55a868')]",
+          "expected": "[('1', '#4c72b0'), ('2', '#dd8452'), ('3', '#55a868')]"
+        },
+        {
+          "code": "hue_legend_entries([0, 1, 2], [0, 0, 0], ['a', 'a', 'b'], palette='deep', order=['b', 'a'])  # [('b', '#4c72b0'), ('a', '#dd8452')]",
+          "expected": "[('b', '#4c72b0'), ('a', '#dd8452')]"
+        },
+        {
+          "code": "hue_legend_entries([0, 1], [0, 1], ['x', 'y'])  # [('x', '#1f77b4'), ('y', '#ff7f0e')]",
+          "expected": "[('x', '#1f77b4'), ('y', '#ff7f0e')]"
+        },
+        {
+          "code": "hue_layer_styles([0, 0, 0, 1, 1, 2, 0, 2, 2], [0, 0, 0, 1, 1, 0, 1, 1, 1], ['p', 'p', 'p', 'p', 'p', 'p', 'q', 'q', 'q'], palette='deep', discrete=True)  # [('p', '#4c72b0', 0.0, 3.0, 3), ('q', '#dd8452', 0.0, 3.0, 2)]",
+          "expected": "[('p', '#4c72b0', 0.0, 3.0, 3), ('q', '#dd8452', 0.0, 3.0, 2)]"
+        },
+        {
+          "code": "hue_layer_styles([0, 0, 0, 1, 1, 2, 0, 2, 2], [0, 0, 0, 1, 1, 0, 1, 1, 1], ['p', 'p', 'p', 'p', 'p', 'p', 'q', 'q', 'q'], palette='deep', discrete=True, pthresh=0.2)  # [('p', '#4c72b0', 1.0, 3.0, 2), ('q', '#dd8452', 1.0, 3.0, 1)]",
+          "expected": "[('p', '#4c72b0', 1.0, 3.0, 2), ('q', '#dd8452', 1.0, 3.0, 1)]"
+        },
+        {
+          "code": "hue_layer_styles([0, 0, 0, 1, 1, 2, 0, 2, 2], [0, 0, 0, 1, 1, 0, 1, 1, 1], ['p', 'p', 'p', 'p', 'p', 'p', 'q', 'q', 'q'], palette='deep', discrete=True, common_norm=False, pmax=0.5)  # [('p', '#4c72b0', 0.0, 3.0, 3), ('q', '#dd8452', 0.0, 2.0, 2)]",
+          "expected": "[('p', '#4c72b0', 0.0, 3.0, 3), ('q', '#dd8452', 0.0, 2.0, 2)]"
+        },
+        {
+          "code": "hue_layer_styles([0, 0, 0, 1, 1, 2, 0, 2, 2], [0, 0, 0, 1, 1, 0, 1, 1, 1], ['p', 'p', 'p', 'p', 'p', 'p', 'q', 'q', 'q'], palette='deep', discrete=True, thresh=None)  # [('p', '#4c72b0', None, 3.0, 6), ('q', '#dd8452', None, 3.0, 6)]",
+          "expected": "[('p', '#4c72b0', None, 3.0, 6), ('q', '#dd8452', None, 3.0, 6)]"
+        },
+        {
+          "code": "hue_layer_styles([0, None, 1], [0, 1, 1], ['a', 'c', 'b'], palette='deep', discrete=True)  # [('a', '#4c72b0', 0.0, 1.0, 1), ('b', '#55a868', 0.0, 1.0, 1)]",
+          "expected": "[('a', '#4c72b0', 0.0, 1.0, 1), ('b', '#55a868', 0.0, 1.0, 1)]"
+        },
+        {
+          "code": "layer_visibility_grid([0, 0, 0, 1, 1, 2, 0, 2, 2], [0, 0, 0, 1, 1, 0, 1, 1, 1], ['p', 'p', 'p', 'p', 'p', 'p', 'q', 'q', 'q'], 'p', discrete=True)  # [[True, False, True], [False, True, False]]",
+          "expected": "[[True, False, True], [False, True, False]]"
+        },
+        {
+          "code": "layer_visibility_grid([0, 0, 0, 1, 1, 2, 0, 2, 2], [0, 0, 0, 1, 1, 0, 1, 1, 1], ['p', 'p', 'p', 'p', 'p', 'p', 'q', 'q', 'q'], 'q', discrete=True)  # [[False, False, False], [True, False, True]]",
+          "expected": "[[False, False, False], [True, False, True]]"
+        },
+        {
+          "code": "layer_visibility_grid([0, 0, 0, 1, 1, 2, 0, 2, 2], [0, 0, 0, 1, 1, 0, 1, 1, 1], ['p', 'p', 'p', 'p', 'p', 'p', 'q', 'q', 'q'], 'p', discrete=True, pthresh=0.2)  # [[True, False, False], [False, True, False]]",
+          "expected": "[[True, False, False], [False, True, False]]"
+        }
+      ],
+      "evidence": [
+        "seaborn.bivariate_bins.hue_layer_limits",
+        "seaborn._base.categorical_order",
+        "seaborn._base.HueMapping.categorical_mapping",
+        "seaborn.palettes.color_palette",
+        "seaborn.distributions._DistributionPlotter.plot_bivariate_histogram",
+        "seaborn._base.HueMapping.__init__"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nfrom matplotlib.colors import to_hex, to_rgba\n\nfrom seaborn._base import categorical_order\nfrom seaborn._statistics import Histogram\nfrom seaborn.bivariate_bins import hue_layer_limits, joint_bin_edges\nfrom seaborn.bivariate_norms import discrete_axes\nfrom seaborn.distributions import _DistributionPlotter\n\n\ndef hue_legend_entries(x, y, hue, palette=None, order=None):\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue})\n    plotter = _DistributionPlotter(data=frame, variables={\"x\": \"x\", \"y\": \"y\", \"hue\": \"hue\"})\n    plotter.map_hue(palette=palette, order=order)\n    hue_map = plotter._hue_map\n    entries = []\n    for level in hue_map.levels:\n        facecolor = to_rgba(hue_map(level), 1)\n        entries.append((str(level), to_hex(facecolor)))\n    return entries\n\n\ndef hue_layer_styles(x, y, hue, palette=None, bins=\"auto\", binwidth=None, binrange=None,\n                     discrete=None, stat=\"count\", thresh=0, pthresh=None, pmax=None,\n                     common_norm=True):\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue})\n    plotter = _DistributionPlotter(data=frame, variables={\"x\": \"x\", \"y\": \"y\", \"hue\": \"hue\"})\n    plotter.map_hue(palette=palette)\n    limits = hue_layer_limits(x, y, hue, bins=bins, binwidth=binwidth, binrange=binrange,\n                              discrete=discrete, stat=stat, thresh=thresh, pthresh=pthresh,\n                              pmax=pmax, common_norm=common_norm)\n    styles = []\n    for level, threshold, vmax, visible in limits:\n        color = to_hex(plotter._hue_map(level))\n        styles.append((level, color, threshold, vmax, visible))\n    return styles\n\n\ndef layer_visibility_grid(x, y, hue, level, bins=\"auto\", binwidth=None, binrange=None,\n                          discrete=None, thresh=0, pthresh=None, pmax=None, common_norm=True):\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue}).dropna()\n    xs, ys, hs = frame[\"x\"].tolist(), frame[\"y\"].tolist(), frame[\"hue\"].tolist()\n    limits = {\n        lvl: thr for lvl, thr, _, _ in hue_layer_limits(\n            xs, ys, hs, bins=bins, binwidth=binwidth, binrange=binrange, discrete=discrete,\n            stat=\"count\", thresh=thresh, pthresh=pthresh, pmax=pmax, common_norm=common_norm,\n        )\n    }\n    if level not in limits:\n        raise KeyError(level)\n    x_edges, y_edges = joint_bin_edges(xs, ys, bins=bins, binwidth=binwidth,\n                                       binrange=binrange, discrete=discrete)\n    coords = []\n    for axis, is_cat in zip([\"x\", \"y\"], discrete_axes(xs, ys)):\n        values = frame[axis]\n        if is_cat:\n            order = categorical_order(values)\n            values = values.map({lvl: i for i, lvl in enumerate(order)})\n        coords.append(values.to_numpy(dtype=float))\n    estimator = Histogram(stat=\"count\")\n    estimator.bin_kws = dict(bins=(np.asarray(x_edges), np.asarray(y_edges)))\n    mask = (frame[\"hue\"] == level).to_numpy()\n    heights, _ = estimator(coords[0][mask], coords[1][mask])\n    threshold = limits[level]\n    if threshold is None:\n        visible = np.ones(heights.shape, dtype=bool)\n    else:\n        visible = ~np.ma.getmaskarray(np.ma.masked_less_equal(heights, threshold))\n    return [[bool(v) for v in row] for row in visible.T]\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn.bivariate_layers",
+      "path": "seaborn/bivariate_layers.py",
+      "goal": "People who rebuild hue-split bivariate histograms by hand want to know exactly which pcolormesh layers seaborn would draw, without rendering a figure. Add a helper module that lists the layers histplot would actually draw, in drawing order, with each layer's legend label and swatch colour. It should also give each drawn layer's transparency threshold, colour upper limit and number of visible cells, using exactly the rules histplot uses. Finally, for one layer, it should list the data-space centres of its visible cells in the order of the array seaborn passes to the mesh call.",
+      "functions": [
+        {
+          "name": "drawn_hue_layers",
+          "signature": "drawn_hue_layers(x, y, hue, palette=None, order=None)",
+          "returns": "list of 2-tuples (label: str, color: str lowercase '#rrggbb'), one per layer that gets a pcolormesh, in the order the package draws them",
+          "behavior": "Lists the hue layers a bivariate histplot with these palette and order arguments would actually draw a mesh for. Each label and colour must be the same as the matching legend entry. Which legend levels have no mesh, and the drawing order, follow the package's own data iteration."
+        },
+        {
+          "name": "layer_norm_limits",
+          "signature": "layer_norm_limits(x, y, hue, order=None, binwidth=None, binrange=None, discrete=None, stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True)",
+          "returns": "list of 4-tuples (label: str, threshold: float or None, vmax: float or None, visible: int), one per drawn layer, in drawing order",
+          "behavior": "Uses shared bins across all data and reproduces, for each drawn layer, the threshold, colour upper limit and unmasked-cell count that plot_bivariate_histogram applies. Which data the shared limits come from, cross-layer scaling, threshold precedence and masking all follow that method. Labels match the legend; floats are plain Python floats."
+        },
+        {
+          "name": "visible_cell_centers",
+          "signature": "visible_cell_centers(x, y, hue, level, order=None, binwidth=None, binrange=None, discrete=None, thresh=0, log_scale=None)",
+          "returns": "list of 2-tuples (x_center: float, y_center: float), one per visible cell, ordered row by row then column by column through the array handed to pcolormesh",
+          "behavior": "`level` is a legend label. Computes that layer's count histogram on the shared bins, applies `thresh` with the package's masking rule, and returns the midpoint of each visible cell's edges after the package maps the edges back to data units. Returns [] for a legend level with no mesh. Raises KeyError for an unknown label."
+        }
+      ],
+      "requirement": "People who rebuild hue-split bivariate histograms by hand want to know exactly which pcolormesh layers seaborn would draw, without rendering a figure. Add a helper module that lists the layers histplot would actually draw, in drawing order, with each layer's legend label and swatch colour. It should also give each drawn layer's transparency threshold, colour upper limit and number of visible cells, using exactly the rules histplot uses. Finally, for one layer, it should list the data-space centres of its visible cells in the order of the array seaborn passes to the mesh call.\n\nCreate the file `seaborn/bivariate_layers.py`, importable as `seaborn.bivariate_layers`, with these functions:\n\n- `drawn_hue_layers(x, y, hue, palette=None, order=None)`\n  Behavior: Lists the hue layers a bivariate histplot with these palette and order arguments would actually draw a mesh for. Each label and colour must be the same as the matching legend entry. Which legend levels have no mesh, and the drawing order, follow the package's own data iteration.\n  Returns: list of 2-tuples (label: str, color: str lowercase '#rrggbb'), one per layer that gets a pcolormesh, in the order the package draws them\n\n- `layer_norm_limits(x, y, hue, order=None, binwidth=None, binrange=None, discrete=None, stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True)`\n  Behavior: Uses shared bins across all data and reproduces, for each drawn layer, the threshold, colour upper limit and unmasked-cell count that plot_bivariate_histogram applies. Which data the shared limits come from, cross-layer scaling, threshold precedence and masking all follow that method. Labels match the legend; floats are plain Python floats.\n  Returns: list of 4-tuples (label: str, threshold: float or None, vmax: float or None, visible: int), one per drawn layer, in drawing order\n\n- `visible_cell_centers(x, y, hue, level, order=None, binwidth=None, binrange=None, discrete=None, thresh=0, log_scale=None)`\n  Behavior: `level` is a legend label. Computes that layer's count histogram on the shared bins, applies `thresh` with the package's masking rule, and returns the midpoint of each visible cell's edges after the package maps the edges back to data units. Returns [] for a legend level with no mesh. Raises KeyError for an unknown label.\n  Returns: list of 2-tuples (x_center: float, y_center: float), one per visible cell, ordered row by row then column by column through the array handed to pcolormesh",
+      "targets": [
+        {
+          "name": "seaborn._base.VectorPlotter._attach",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series",
+            "seaborn._base.VectorPlotter._get_axes",
+            "seaborn._base.VectorPlotter.iter_data",
+            "seaborn._base.categorical_order"
+          ]
+        },
+        {
+          "name": "seaborn._base.VectorPlotter.iter_data",
+          "kind": "repo",
+          "callees": [
+            "itertools.product",
+            "numpy.sort",
+            "seaborn.utils._version_predates"
+          ]
+        },
+        {
+          "name": "seaborn._base.VectorPlotter.map_hue",
+          "kind": "repo",
+          "callees": [
+            "seaborn._base.HueMapping"
+          ]
+        },
+        {
+          "name": "seaborn._statistics.Histogram.define_bin_params",
+          "kind": "repo",
+          "callees": [
+            "seaborn._statistics.Histogram._define_bin_edges"
+          ]
+        },
+        {
+          "name": "seaborn.bivariate_hues.hue_legend_entries",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "matplotlib.colors.to_rgba",
+            "pandas.DataFrame",
+            "seaborn._base.VectorPlotter.map_hue",
+            "seaborn.distributions._DistributionPlotter"
+          ]
+        },
+        {
+          "name": "seaborn.distributions._DistributionPlotter._default_discrete",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "seaborn.utils._get_transform_functions",
+          "kind": "repo",
+          "callees": []
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/bivariate_hues.py",
+          "start": 12,
+          "end": 22,
+          "why": "Legend label = str(level) and swatch hex come from hue_map.levels, which include ordered levels that have no data; drawn layers must reuse these labels and colours."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 720,
+          "end": 880,
+          "why": "plot_bivariate_histogram: vmax/pthresh come from the pooled no-hue iter_data histogram (not per-layer maxima), pthresh is tested with 'is not None' in the shared case but for truthiness per layer, scaling uses len(sub)/len(all_data), cells with heights <= thresh are masked, edges are inverse-transformed, and heights.T is what goes to pcolormesh."
+        },
+        {
+          "path": "seaborn/distributions.py",
+          "start": 130,
+          "end": 230,
+          "why": "_add_legend iterates _hue_map.levels (every level, including undrawn ones); _quantile_to_level ravels the list of arrays and does a descending cumsum searchsorted; _default_discrete returns a per-axis tuple based on categorical var types."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 960,
+          "end": 1120,
+          "why": "iter_data: no grouping vars yields the whole pooled frame; with 'hue' it walks var_levels (hue_map.levels order), dropna includes the hue column, and empty groups are skipped. comp_data drops inf/NaN and applies the axis scale transform (log10) to x/y."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 1120,
+          "end": 1260,
+          "why": "_attach: tuple log_scale sets per-axis log scales and attaches the axis converters that comp_data needs; comp_data cannot be built until this runs."
+        },
+        {
+          "path": "seaborn/_base.py",
+          "start": 60,
+          "end": 260,
+          "why": "HueMapping categorical mapping: levels follow categorical_order(data, order), the default palette is the current colour cycle when it has enough colours, and dict palettes are looked up by level."
+        },
+        {
+          "path": "seaborn/_statistics.py",
+          "start": 260,
+          "end": 400,
+          "why": "Histogram: define_bin_params caches shared bins; per-axis binrange/binwidth/discrete resolution; discrete edges are arange(min-.5, max+1.5); binwidth edges come from arange(start, stop+step, step); probability normalises by the layer's own total."
+        },
+        {
+          "path": "seaborn/utils.py",
+          "start": 840,
+          "end": 880,
+          "why": "_get_transform_functions returns the forward/inverse axis-scale transforms used to map histogram edges back to data units (10**edge on a log axis)."
+        }
+      ],
+      "calls": [
+        {
+          "code": "drawn_hue_layers([0, 1, 1, 2], [0, 0, 1, 1], [\"b\", \"a\", \"b\", \"a\"])  # [('b', '#1f77b4'), ('a', '#ff7f0e')]",
+          "expected": "[('b', '#1f77b4'), ('a', '#ff7f0e')]"
+        },
+        {
+          "code": "drawn_hue_layers([0, 1, 1, 2], [0, 0, 1, 1], [\"b\", \"a\", \"b\", \"a\"], order=[\"a\", \"c\", \"b\"])  # [('a', '#1f77b4'), ('b', '#2ca02c')]",
+          "expected": "[('a', '#1f77b4'), ('b', '#2ca02c')]"
+        },
+        {
+          "code": "drawn_hue_layers([0, None, 2], [0, 1, 1], [\"a\", \"b\", \"a\"])  # [('a', '#1f77b4')]",
+          "expected": "[('a', '#1f77b4')]"
+        },
+        {
+          "code": "drawn_hue_layers([0, 1, 1, 2], [0, 0, 1, 1], [\"b\", \"a\", \"b\", \"a\"], palette={\"a\": \"red\", \"b\": \"blue\"})  # [('b', '#0000ff'), ('a', '#ff0000')]",
+          "expected": "[('b', '#0000ff'), ('a', '#ff0000')]"
+        },
+        {
+          "code": "layer_norm_limits([0, 0, 0, 1], [0, 0, 0, 0], [\"a\", \"a\", \"b\", \"b\"], discrete=True)  # [('a', 0.0, 3.0, 1), ('b', 0.0, 3.0, 2)]",
+          "expected": "[('a', 0.0, 3.0, 1), ('b', 0.0, 3.0, 2)]"
+        },
+        {
+          "code": "layer_norm_limits([0, 0, 0, 1], [0, 0, 0, 0], [\"a\", \"a\", \"b\", \"b\"], discrete=True, common_norm=False)  # [('a', 0.0, None, 1), ('b', 0.0, None, 2)]",
+          "expected": "[('a', 0.0, None, 1), ('b', 0.0, None, 2)]"
+        },
+        {
+          "code": "layer_norm_limits([0, 0, 0, 1], [0, 0, 0, 0], [\"a\", \"a\", \"b\", \"b\"], discrete=True, pthresh=0.2)  # [('a', 1.0, 3.0, 1), ('b', 1.0, 3.0, 0)]",
+          "expected": "[('a', 1.0, 3.0, 1), ('b', 1.0, 3.0, 0)]"
+        },
+        {
+          "code": "layer_norm_limits([0, 0, 0, 1], [0, 0, 0, 0], [\"a\", \"a\", \"b\", \"b\"], discrete=True, stat=\"probability\")  # [('a', 0.0, 0.75, 1), ('b', 0.0, 0.75, 2)]",
+          "expected": "[('a', 0.0, 0.75, 1), ('b', 0.0, 0.75, 2)]"
+        },
+        {
+          "code": "layer_norm_limits([0, 0, 0, 1], [0, 0, 0, 0], [\"a\", \"a\", \"b\", \"b\"], discrete=True, order=[\"b\"])  # [('b', 0.0, 3.0, 2)]",
+          "expected": "[('b', 0.0, 3.0, 2)]"
+        },
+        {
+          "code": "visible_cell_centers([1, 0, 2], [0, 1, 1], [\"a\", \"a\", \"b\"], \"a\", discrete=True)  # [(1.0, 0.0), (0.0, 1.0)]",
+          "expected": "[(1.0, 0.0), (0.0, 1.0)]"
+        },
+        {
+          "code": "visible_cell_centers([1, 0, 2], [0, 1, 1], [\"a\", \"a\", \"b\"], \"b\", discrete=True)  # [(2.0, 1.0)]",
+          "expected": "[(2.0, 1.0)]"
+        },
+        {
+          "code": "visible_cell_centers([0, 1, 1, 2], [0, 0, 1, 1], [\"b\", \"a\", \"b\", \"a\"], \"c\", order=[\"a\", \"c\", \"b\"], discrete=True)  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "visible_cell_centers([1, 10, 50], [0, 0, 1], [\"a\", \"a\", \"a\"], \"a\", binwidth=1, binrange=((0, 2), (0, 1)), log_scale=(True, False))  # [(5.5, 0.5), (55.0, 0.5)]",
+          "expected": "[(5.500000000000001, 0.5), (55.00000000000002, 0.5)]"
+        },
+        {
+          "code": "visible_cell_centers([1, 10, 50], [0, 0, 1], [\"a\", \"a\", \"a\"], \"a\", binwidth=1, binrange=((0, 2), (0, 1)), log_scale=(True, False), thresh=1)  # [(55.0, 0.5)]",
+          "expected": "[(55.00000000000002, 0.5)]"
+        }
+      ],
+      "evidence": [
+        "seaborn.bivariate_hues.hue_legend_entries",
+        "seaborn._base.VectorPlotter.map_hue",
+        "seaborn.distributions.displot",
+        "seaborn.distributions._DistributionPlotter.plot_bivariate_histogram",
+        "seaborn.categorical.boxenplot"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nfrom matplotlib.figure import Figure\n\nfrom seaborn._statistics import Histogram\nfrom seaborn.bivariate_hues import hue_legend_entries\nfrom seaborn.distributions import _DistributionPlotter\nfrom seaborn.utils import _get_transform_functions\n\n\ndef drawn_hue_layers(x, y, hue, palette=None, order=None):\n    entries = hue_legend_entries(x, y, hue, palette=palette, order=order)\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue})\n    plotter = _DistributionPlotter(data=frame, variables={\"x\": \"x\", \"y\": \"y\", \"hue\": \"hue\"})\n    plotter.map_hue(palette=palette, order=order)\n    plotter._attach(Figure().add_subplot())\n    swatches = dict(zip(plotter._hue_map.levels, entries))\n    drawn = []\n    for sub_vars, sub_data in plotter.iter_data(\"hue\", from_comp_data=True):\n        if sub_data.empty:\n            continue\n        drawn.append(swatches[sub_vars[\"hue\"]])\n    return drawn\n\n\ndef layer_norm_limits(x, y, hue, order=None, binwidth=None, binrange=None, discrete=None,\n                      stat=\"count\", thresh=0, pthresh=None, pmax=None, common_norm=True):\n    entries = hue_legend_entries(x, y, hue, order=order)\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue})\n    plotter = _DistributionPlotter(data=frame, variables={\"x\": \"x\", \"y\": \"y\", \"hue\": \"hue\"})\n    plotter.map_hue(order=order)\n    plotter._attach(Figure().add_subplot())\n    labels = {lvl: label for lvl, (label, _) in zip(plotter._hue_map.levels, entries)}\n    if discrete is None:\n        discrete = plotter._default_discrete()\n    estimator = Histogram(stat=stat, binwidth=binwidth, binrange=binrange, discrete=discrete)\n    all_data = plotter.comp_data.dropna()\n    estimator.define_bin_params(all_data[\"x\"], all_data[\"y\"])\n    full_heights = [estimator(d[\"x\"], d[\"y\"])[0] for _, d in plotter.iter_data(from_comp_data=True)]\n    q2l = plotter._quantile_to_level\n    if pthresh is not None and common_norm:\n        thresh = q2l(full_heights, pthresh)\n    if common_norm:\n        vmax = q2l(full_heights, pmax) if pmax is not None else max(map(np.max, full_heights))\n    else:\n        vmax = None\n    out = []\n    for sub_vars, sub_data in plotter.iter_data(\"hue\", from_comp_data=True):\n        if sub_data.empty:\n            continue\n        heights, _ = estimator(sub_data[\"x\"], sub_data[\"y\"])\n        if estimator.stat != \"count\" and common_norm:\n            heights = heights * (len(sub_data) / len(all_data))\n        if not common_norm and pmax is not None:\n            vmax = q2l(heights, pmax)\n        if not common_norm and pthresh:\n            thresh = q2l(heights, pthresh)\n        if thresh is not None:\n            visible = int(np.ma.masked_less_equal(heights, thresh).count())\n        else:\n            visible = int(heights.size)\n        out.append((\n            labels[sub_vars[\"hue\"]],\n            None if thresh is None else float(thresh),\n            None if vmax is None else float(vmax),\n            visible,\n        ))\n    return out\n\n\ndef visible_cell_centers(x, y, hue, level, order=None, binwidth=None, binrange=None,\n                         discrete=None, thresh=0, log_scale=None):\n    entries = hue_legend_entries(x, y, hue, order=order)\n    frame = pd.DataFrame({\"x\": x, \"y\": y, \"hue\": hue})\n    plotter = _DistributionPlotter(data=frame, variables={\"x\": \"x\", \"y\": \"y\", \"hue\": \"hue\"})\n    plotter.map_hue(order=order)\n    ax = Figure().add_subplot()\n    plotter._attach(ax, log_scale=log_scale)\n    by_label = {label: lvl for lvl, (label, _) in zip(plotter._hue_map.levels, entries)}\n    if level not in by_label:\n        raise KeyError(level)\n    if discrete is None:\n        discrete = plotter._default_discrete()\n    estimator = Histogram(stat=\"count\", binwidth=binwidth, binrange=binrange, discrete=discrete)\n    all_data = plotter.comp_data.dropna()\n    estimator.define_bin_params(all_data[\"x\"], all_data[\"y\"])\n    _, inv_x = _get_transform_functions(ax, \"x\")\n    _, inv_y = _get_transform_functions(ax, \"y\")\n    centers = []\n    for sub_vars, sub_data in plotter.iter_data(\"hue\", from_comp_data=True):\n        if sub_data.empty or sub_vars[\"hue\"] != by_label[level]:\n            continue\n        heights, (x_edges, y_edges) = estimator(sub_data[\"x\"], sub_data[\"y\"])\n        x_edges = np.asarray(inv_x(x_edges), dtype=float)\n        y_edges = np.asarray(inv_y(y_edges), dtype=float)\n        if thresh is None:\n            shown = np.ones(heights.shape, dtype=bool)\n        else:\n            shown = ~np.ma.getmaskarray(np.ma.masked_less_equal(heights, thresh))\n        for j, row in enumerate(shown.T):\n            for i, keep in enumerate(row):\n                if keep:\n                    centers.append((\n                        float((x_edges[i] + x_edges[i + 1]) / 2),\n                        float((y_edges[j] + y_edges[j + 1]) / 2),\n                    ))\n    return centers\n"
+    }
+  ]
+}

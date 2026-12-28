@@ -3,3 +3,8 @@ __pycache__/
 .DS_Store
 *.egg-info/
 .hypothesis/
+bench/data/runs/
+bench/data/cache/
+bench/data/repos/
+bench/data/work/
+bench/data/pilot/*/build_log*.jsonl

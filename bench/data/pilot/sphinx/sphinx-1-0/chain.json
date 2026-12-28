@@ -1,0 +1,925 @@
+{
+  "chain_id": "sphinx-1-0",
+  "repo": "sphinx",
+  "sha": "479428338eb86b6fe2984ef22eee1f73269f9cb4",
+  "seed": 1,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "sphinx.domains.python.signature_xrefs",
+      "path": "sphinx/domains/python/signature_xrefs.py",
+      "goal": "We need a small inspection helper for the Python domain that shows how Sphinx would render a signature without building a project. Given an annotation string, it should list the cross-references Sphinx would create for it. Given an argument list, it should give the visible text of each rendered parameter slot. Given a single type target, it should report the reference metadata and the text shown when the reference resolves and when it does not, with and without unqualified type names.",
+      "functions": [
+        {
+          "name": "annotation_xrefs",
+          "signature": "def annotation_xrefs(annotation: str, short_literals: bool = False) -> list[tuple[str, str, str]]",
+          "returns": "list of (reftype: str, reftarget: str, displayed_text: str) tuples, one per cross-reference node, in the order the Python domain emits them for the annotation",
+          "behavior": "Renders the annotation the way the Python domain renders parameter annotations (qualified type names; `short_literals` sets the domain's short-literal display option) and returns one tuple for each pending cross-reference it produces. Reference type, target, title, prefix handling and the fallback for unparsable input all follow the domain's own rules."
+        },
+        {
+          "name": "signature_outline",
+          "signature": "def signature_outline(arglist: str) -> list[str]",
+          "returns": "list of str, the plain text of each child of the rendered parameter list in rendering order (separator slots included)",
+          "behavior": "Renders the comma-separated argument list (without parentheses) the way the Python domain does for a callable signature, using qualified type names and long literal display, and returns each rendered slot's plain text. Spacing, separator insertion and annotation rewriting are whatever the domain produces."
+        },
+        {
+          "name": "type_reference_summary",
+          "signature": "def type_reference_summary(target: str, unqualified: bool = False) -> tuple[str, str, bool, str, str]",
+          "returns": "tuple (reftype: str, reftarget: str, refspecific: bool, resolved_text: str, fallback_text: str)",
+          "behavior": "Builds the domain's cross-reference for one type target string, with `unqualified` setting the unqualified-type-names option. Returns the node's reference attributes, the text shown if the reference resolves, and the text shown otherwise. Both texts are the same when the node has no resolution-dependent content."
+        }
+      ],
+      "requirement": "We need a small inspection helper for the Python domain that shows how Sphinx would render a signature without building a project. Given an annotation string, it should list the cross-references Sphinx would create for it. Given an argument list, it should give the visible text of each rendered parameter slot. Given a single type target, it should report the reference metadata and the text shown when the reference resolves and when it does not, with and without unqualified type names.\n\nCreate the file `sphinx/domains/python/signature_xrefs.py`, importable as `sphinx.domains.python.signature_xrefs`, with these functions:\n\n- `def annotation_xrefs(annotation: str, short_literals: bool = False) -> list[tuple[str, str, str]]`\n  Behavior: Renders the annotation the way the Python domain renders parameter annotations (qualified type names; `short_literals` sets the domain's short-literal display option) and returns one tuple for each pending cross-reference it produces. Reference type, target, title, prefix handling and the fallback for unparsable input all follow the domain's own rules.\n  Returns: list of (reftype: str, reftarget: str, displayed_text: str) tuples, one per cross-reference node, in the order the Python domain emits them for the annotation\n\n- `def signature_outline(arglist: str) -> list[str]`\n  Behavior: Renders the comma-separated argument list (without parentheses) the way the Python domain does for a callable signature, using qualified type names and long literal display, and returns each rendered slot's plain text. Spacing, separator insertion and annotation rewriting are whatever the domain produces.\n  Returns: list of str, the plain text of each child of the rendered parameter list in rendering order (separator slots included)\n\n- `def type_reference_summary(target: str, unqualified: bool = False) -> tuple[str, str, bool, str, str]`\n  Behavior: Builds the domain's cross-reference for one type target string, with `unqualified` setting the unqualified-type-names option. Returns the node's reference attributes, the text shown if the reference resolves, and the text shown otherwise. Both texts are the same when the node has no resolution-dependent content.\n  Returns: tuple (reftype: str, reftarget: str, refspecific: bool, resolved_text: str, fallback_text: str)",
+      "targets": [
+        {
+          "name": "sphinx.domains.python._annotations._parse_annotation",
+          "kind": "repo",
+          "callees": [
+            "ast.BitOr",
+            "ast.parse",
+            "docutils.nodes.Text",
+            "docutils.nodes.literal",
+            "functools.reduce",
+            "sphinx.addnodes.desc_sig_keyword",
+            "sphinx.addnodes.desc_sig_literal_number",
+            "sphinx.addnodes.desc_sig_literal_string",
+            "sphinx.addnodes.desc_sig_name",
+            "sphinx.addnodes.desc_sig_operator",
+            "sphinx.addnodes.desc_sig_punctuation",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.domains.python._annotations.type_to_xref"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._annotations._parse_arglist",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.inline",
+            "sphinx.addnodes.desc_parameter",
+            "sphinx.addnodes.desc_parameterlist",
+            "sphinx.addnodes.desc_sig_name",
+            "sphinx.addnodes.desc_sig_operator",
+            "sphinx.addnodes.desc_sig_punctuation",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.domains.python._annotations._keyword_only_separator",
+            "sphinx.domains.python._annotations._parse_annotation",
+            "sphinx.domains.python._annotations._positional_only_separator",
+            "sphinx.util.inspect.signature_from_str"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._annotations.type_to_xref",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.Text",
+            "sphinx.addnodes.pending_xref",
+            "sphinx.addnodes.pending_xref_condition",
+            "sphinx.domains.python._annotations.parse_reftarget"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 1,
+          "end": 120,
+          "why": "parse_reftarget/type_to_xref: '.', '~' and 'typing.' prefix stripping; 'None' and typing.* become reftype 'obj'; refspecific flag; unqualified mode emits resolved/'*' pending_xref_condition children instead of a Text node"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 120,
+          "end": 330,
+          "why": "_parse_annotation: Optional/Union flattened to ' | ' with a trailing None text; Literal contents wrapped in literal nodes so they skip xref; short-literal mode drops the Literal head; '~' punctuation popped to switch on suppress_prefix; SyntaxError falls back to a single xref of the raw string"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 330,
+          "end": 460,
+          "why": "_parse_arglist plus _positional_only_separator/_keyword_only_separator: where '/' and '*' slots are inserted relative to parameter kinds, and ' = ' vs '=' default spacing depending on whether an annotation exists"
+        },
+        {
+          "path": "sphinx/util/inspect.py",
+          "start": 1,
+          "end": 1000,
+          "why": "signature_from_str/signature_from_ast: annotations and defaults come back as source-text strings (DefaultValue), which is what the rendered default slot shows"
+        },
+        {
+          "path": "sphinx/addnodes.py",
+          "start": 1,
+          "end": 700,
+          "why": "desc_sig_space defaults its text to a single space; pending_xref_condition carries the 'condition' attribute used to tell resolved text from fallback text"
+        },
+        {
+          "path": "sphinx/domains/python/_object.py",
+          "start": 1,
+          "end": 120,
+          "why": "PyXrefMixin.make_xref repeats the same parse_reftarget title rules and the resolved/'*' condition layout for field cross-references, so the same display conventions apply there"
+        }
+      ],
+      "calls": [
+        {
+          "code": "annotation_xrefs('Optional[int]')  # [('class', 'int', 'int'), ('obj', 'None', 'None')]",
+          "expected": "[('class', 'int', 'int'), ('obj', 'None', 'None')]"
+        },
+        {
+          "code": "annotation_xrefs('typing.List[str]')  # [('obj', 'typing.List', 'List'), ('class', 'str', 'str')]",
+          "expected": "[('obj', 'typing.List', 'List'), ('class', 'str', 'str')]"
+        },
+        {
+          "code": "annotation_xrefs('~collections.OrderedDict')  # [('class', 'collections.OrderedDict', 'OrderedDict')]",
+          "expected": "[('class', 'collections.OrderedDict', 'OrderedDict')]"
+        },
+        {
+          "code": "annotation_xrefs(\"Literal['a', 1]\")  # [('class', 'Literal', 'Literal')]",
+          "expected": "[('class', 'Literal', 'Literal')]"
+        },
+        {
+          "code": "annotation_xrefs(\"Literal['a', 1]\", short_literals=True)  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "annotation_xrefs('foo bar')  # [('class', 'foo bar', 'foo bar')]",
+          "expected": "[('class', 'foo bar', 'foo bar')]"
+        },
+        {
+          "code": "signature_outline('a, b=1, *args, c: int = 2, **kw')  # ['a', 'b=1', '*args', 'c: int = 2', '**kw']",
+          "expected": "['a', 'b=1', '*args', 'c: int = 2', '**kw']"
+        },
+        {
+          "code": "signature_outline('a, /, b, *, c')  # ['a', '/', 'b', '*', 'c']",
+          "expected": "['a', '/', 'b', '*', 'c']"
+        },
+        {
+          "code": "signature_outline('x: Optional[str] = None')  # ['x: str | None = None']",
+          "expected": "['x: str | None = None']"
+        },
+        {
+          "code": "signature_outline('')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "type_reference_summary('pkg.mod.Thing', unqualified=True)  # ('class', 'pkg.mod.Thing', False, 'Thing', 'pkg.mod.Thing')",
+          "expected": "('class', 'pkg.mod.Thing', False, 'Thing', 'pkg.mod.Thing')"
+        },
+        {
+          "code": "type_reference_summary('~pkg.mod.Thing')  # ('class', 'pkg.mod.Thing', False, 'Thing', 'Thing')",
+          "expected": "('class', 'pkg.mod.Thing', False, 'Thing', 'Thing')"
+        },
+        {
+          "code": "type_reference_summary('.Thing', unqualified=True)  # ('class', 'Thing', True, 'Thing', 'Thing')",
+          "expected": "('class', 'Thing', True, 'Thing', 'Thing')"
+        },
+        {
+          "code": "type_reference_summary('typing.Any')  # ('obj', 'typing.Any', False, 'Any', 'Any')",
+          "expected": "('obj', 'typing.Any', False, 'Any', 'Any')"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python._object.PyXrefMixin.make_xref",
+        "sphinx.domains.python._annotations.parse_reftarget",
+        "sphinx.domains.python._annotations.type_to_xref",
+        "sphinx.domains.python._annotations._parse_annotation",
+        "sphinx.domains.python._annotations._parse_arglist"
+      ],
+      "reference": "from types import SimpleNamespace\n\nfrom sphinx import addnodes\nfrom sphinx.domains.python._annotations import (\n    _parse_annotation,\n    _parse_arglist,\n    type_to_xref,\n)\n\n\ndef annotation_xrefs(annotation: str, short_literals: bool = False) -> list[tuple[str, str, str]]:\n    env = SimpleNamespace(\n        ref_context={},\n        config=SimpleNamespace(\n            python_use_unqualified_type_names=False,\n            python_display_short_literal_types=short_literals,\n        ),\n    )\n    out: list[tuple[str, str, str]] = []\n    for node in _parse_annotation(annotation, env):\n        if not isinstance(node, addnodes.pending_xref):\n            continue\n        out.append((node['reftype'], node['reftarget'], node.astext()))\n    return out\n\n\ndef signature_outline(arglist: str) -> list[str]:\n    env = SimpleNamespace(\n        ref_context={},\n        config=SimpleNamespace(\n            python_use_unqualified_type_names=False,\n            python_display_short_literal_types=False,\n        ),\n    )\n    params = _parse_arglist(arglist, env) if arglist.strip() else addnodes.desc_parameterlist()\n    texts: list[str] = []\n    for child in params.children:\n        texts.append(child.astext())\n    return texts\n\n\ndef type_reference_summary(target: str, unqualified: bool = False) -> tuple[str, str, bool, str, str]:\n    env = SimpleNamespace(\n        ref_context={},\n        config=SimpleNamespace(\n            python_use_unqualified_type_names=unqualified,\n            python_display_short_literal_types=False,\n        ),\n    )\n    node = type_to_xref(target, env)\n    resolved = fallback = None\n    for child in node.children:\n        if isinstance(child, addnodes.pending_xref_condition):\n            if child['condition'] == 'resolved':\n                resolved = child.astext()\n            elif child['condition'] == '*':\n                fallback = child.astext()\n    if resolved is None:\n        resolved = fallback = node.astext()\n    return (node['reftype'], node['reftarget'], bool(node['refspecific']), resolved, fallback)\n"
+    },
+    {
+      "index": 2,
+      "module": "sphinx.domains.python.type_param_outline",
+      "path": "sphinx/domains/python/type_param_outline.py",
+      "goal": "We need an inspection helper for PEP 695 generics in the Python domain that shows what Sphinx makes of a type-parameter list without building a project. Given a type-parameter list, it should report each parameter's name, kind, bound or constraints, and default as the domain normalises them, and list the cross-references Sphinx would create for the bounds. Given a type-parameter list and an argument list together, it should produce the plain one-line text of the rendered generic signature.",
+      "functions": [
+        {
+          "name": "type_param_specs",
+          "signature": "def type_param_specs(tp_list: str) -> list[tuple[str, str, str | None, str | None]]",
+          "returns": "list of (name: str, kind: str, bound: str | None, default: str | None) tuples, one per type parameter, in the order they appear in tp_list; [] for a blank list",
+          "behavior": "Parses the type-parameter list (contents of the brackets, no brackets) with the Python domain's own type-parameter parser. kind is the name of the inspect parameter kind it assigns; bound and default are the text the parser normalises them to, or None when absent. Errors the parser raises propagate."
+        },
+        {
+          "name": "bound_xrefs",
+          "signature": "def bound_xrefs(tp_list: str, short_literals: bool = False) -> list[tuple[str, str, str, str]]",
+          "returns": "flat list of (param_name: str, reftype: str, reftarget: str, displayed_text: str) tuples; parameters in declaration order, and within each parameter the cross-references in the order the domain emits them; [] for a blank list",
+          "behavior": "For every type parameter with a bound or constraint (as the domain's type-parameter parser extracts it), lists the pending cross-references the Python domain creates when rendering that bound as an annotation, with short_literals setting the short-literal display option. Parameters without a bound contribute nothing."
+        },
+        {
+          "name": "generic_signature_text",
+          "signature": "def generic_signature_text(tp_list: str, arglist: str) -> str",
+          "returns": "str of the form '[<slot>, <slot>](<slot>, <slot>)', bracket section omitted entirely when tp_list is blank, '()' when arglist is blank",
+          "behavior": "Renders the type-parameter list and argument list the way the Python domain does for a generic callable (qualified type names, long literals) and joins the plain text of each rendered slot with ', ', type-parameter slots inside square brackets followed by parameter slots inside parentheses. Slot text, separators and annotation rewriting are the domain's."
+        }
+      ],
+      "requirement": "We need an inspection helper for PEP 695 generics in the Python domain that shows what Sphinx makes of a type-parameter list without building a project. Given a type-parameter list, it should report each parameter's name, kind, bound or constraints, and default as the domain normalises them, and list the cross-references Sphinx would create for the bounds. Given a type-parameter list and an argument list together, it should produce the plain one-line text of the rendered generic signature.\n\nCreate the file `sphinx/domains/python/type_param_outline.py`, importable as `sphinx.domains.python.type_param_outline`, with these functions:\n\n- `def type_param_specs(tp_list: str) -> list[tuple[str, str, str | None, str | None]]`\n  Behavior: Parses the type-parameter list (contents of the brackets, no brackets) with the Python domain's own type-parameter parser. kind is the name of the inspect parameter kind it assigns; bound and default are the text the parser normalises them to, or None when absent. Errors the parser raises propagate.\n  Returns: list of (name: str, kind: str, bound: str | None, default: str | None) tuples, one per type parameter, in the order they appear in tp_list; [] for a blank list\n\n- `def bound_xrefs(tp_list: str, short_literals: bool = False) -> list[tuple[str, str, str, str]]`\n  Behavior: For every type parameter with a bound or constraint (as the domain's type-parameter parser extracts it), lists the pending cross-references the Python domain creates when rendering that bound as an annotation, with short_literals setting the short-literal display option. Parameters without a bound contribute nothing.\n  Returns: flat list of (param_name: str, reftype: str, reftarget: str, displayed_text: str) tuples; parameters in declaration order, and within each parameter the cross-references in the order the domain emits them; [] for a blank list\n\n- `def generic_signature_text(tp_list: str, arglist: str) -> str`\n  Behavior: Renders the type-parameter list and argument list the way the Python domain does for a generic callable (qualified type names, long literals) and joins the plain text of each rendered slot with ', ', type-parameter slots inside square brackets followed by parameter slots inside parentheses. Slot text, separators and annotation rewriting are the domain's.\n  Returns: str of the form '[<slot>, <slot>](<slot>, <slot>)', bracket section omitted entirely when tp_list is blank, '()' when arglist is blank",
+      "targets": [
+        {
+          "name": "sphinx.domains.python._annotations._TypeParameterListParser.parse",
+          "kind": "repo",
+          "callees": [
+            "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+            "sphinx.domains.python._annotations._TypeParameterListParser.fetch_type_param_spec",
+            "sphinx.pycode.parser.TokenProcessor.fetch_token"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._annotations._parse_arglist",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.inline",
+            "sphinx.addnodes.desc_parameter",
+            "sphinx.addnodes.desc_parameterlist",
+            "sphinx.addnodes.desc_sig_name",
+            "sphinx.addnodes.desc_sig_operator",
+            "sphinx.addnodes.desc_sig_punctuation",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.domains.python._annotations._keyword_only_separator",
+            "sphinx.domains.python._annotations._parse_annotation",
+            "sphinx.domains.python._annotations._positional_only_separator",
+            "sphinx.util.inspect.signature_from_str"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._annotations._parse_type_list",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.inline",
+            "sphinx.addnodes.desc_sig_name",
+            "sphinx.addnodes.desc_sig_operator",
+            "sphinx.addnodes.desc_sig_punctuation",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.addnodes.desc_type_parameter",
+            "sphinx.addnodes.desc_type_parameter_list",
+            "sphinx.domains.python._annotations._TypeParameterListParser",
+            "sphinx.domains.python._annotations._TypeParameterListParser.parse",
+            "sphinx.domains.python._annotations._parse_annotation"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.signature_xrefs.annotation_xrefs",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python._annotations._parse_annotation",
+            "types.SimpleNamespace"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 290,
+          "end": 445,
+          "why": "_TypeParameterListParser: __init__ strips newlines and seeds TokenProcessor; parse() stores tuples as (name, kind, default, annotation) \u2014 default BEFORE bound \u2014 uses inspect.Parameter.empty as the absent sentinel, derives VAR_POSITIONAL/VAR_KEYWORD from the preceding '*'/'**' token, and _build_identifier/_pformat_token re-space tokens (' | ', ', ', unpack '*' kept tight)"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 445,
+          "end": 520,
+          "why": "_parse_type_list: per-slot rendering of type params \u2014 '*'/'**' prefixes, bounds run through _parse_annotation, parenthesised constraints re-wrapped because the tuple parse drops the parens, and defaults always surrounded by ' = '"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 50,
+          "end": 130,
+          "why": "parse_reftarget/type_to_xref: 'None' and 'typing.*' targets become reftype 'obj' (others 'class'), 'typing.' prefix stripped from the title, '~'/suppress_prefix shows only the last dotted component"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 130,
+          "end": 290,
+          "why": "_parse_annotation: Optional/Union flattened to PEP 604 with a synthetic None xref, short-literal mode turns Literal[...] into bare literal nodes (no xref for Literal), '~' punctuation folded into the following xref, only nodes.Text become pending_xref"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 520,
+          "end": 620,
+          "why": "_parse_arglist and _positional_only_separator/_keyword_only_separator: '/' and '*' are emitted as their own desc_parameter slots; '=' unspaced without annotation, spaced with one"
+        },
+        {
+          "path": "sphinx/domains/python/signature_xrefs.py",
+          "start": 1,
+          "end": 70,
+          "why": "annotation_xrefs: existing helper that builds the stub env and yields (reftype, reftarget, astext) per pending_xref in emission order; short_literals maps to python_display_short_literal_types"
+        },
+        {
+          "path": "sphinx/pycode/parser.py",
+          "start": 90,
+          "end": 175,
+          "why": "Token equality/match semantics (int compares kind, list compares [kind, value]) and TokenProcessor.fetch_token/fetch_until bracket-balancing that the type-parameter parser relies on"
+        },
+        {
+          "path": "sphinx/util/inspect.py",
+          "start": 780,
+          "end": 900,
+          "why": "signature_from_str/signature_from_ast: annotations and defaults are kept as unparsed source strings (DefaultValue) which become the rendered slot text"
+        }
+      ],
+      "calls": [
+        {
+          "code": "type_param_specs('T, *Ts, **P')  # -> [('T', 'POSITIONAL_OR_KEYWORD', None, None), ('Ts', 'VAR_POSITIONAL', None, None), ('P', 'VAR_KEYWORD', None, None)]",
+          "expected": "[('T', 'POSITIONAL_OR_KEYWORD', None, None), ('Ts', 'VAR_POSITIONAL', None, None), ('P', 'VAR_KEYWORD', None, None)]"
+        },
+        {
+          "code": "type_param_specs('T: int|str = int')  # -> [('T', 'POSITIONAL_OR_KEYWORD', 'int | str', 'int')]",
+          "expected": "[('T', 'POSITIONAL_OR_KEYWORD', 'int | str', 'int')]"
+        },
+        {
+          "code": "type_param_specs('K: (int, str), V=list[K]')  # -> [('K', 'POSITIONAL_OR_KEYWORD', '(int, str)', None), ('V', 'POSITIONAL_OR_KEYWORD', None, 'list[K]')]",
+          "expected": "[('K', 'POSITIONAL_OR_KEYWORD', '(int, str)', None), ('V', 'POSITIONAL_OR_KEYWORD', None, 'list[K]')]"
+        },
+        {
+          "code": "type_param_specs('**P = [int, str]')  # -> [('P', 'VAR_KEYWORD', None, '[int, str]')]",
+          "expected": "[('P', 'VAR_KEYWORD', None, '[int, str]')]"
+        },
+        {
+          "code": "type_param_specs('   ')  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "bound_xrefs('T: typing.Hashable, U, V: Optional[int]')  # -> [('T', 'obj', 'typing.Hashable', 'Hashable'), ('V', 'class', 'int', 'int'), ('V', 'obj', 'None', 'None')]",
+          "expected": "[('T', 'obj', 'typing.Hashable', 'Hashable'), ('V', 'class', 'int', 'int'), ('V', 'obj', 'None', 'None')]"
+        },
+        {
+          "code": "bound_xrefs('T: ~collections.abc.Hashable')  # -> [('T', 'class', 'collections.abc.Hashable', 'Hashable')]",
+          "expected": "[('T', 'class', 'collections.abc.Hashable', 'Hashable')]"
+        },
+        {
+          "code": "bound_xrefs('T: Literal[\"a\", \"b\"]')  # -> [('T', 'class', 'Literal', 'Literal')]",
+          "expected": "[('T', 'class', 'Literal', 'Literal')]"
+        },
+        {
+          "code": "bound_xrefs('T: Literal[\"a\", \"b\"]', short_literals=True)  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "bound_xrefs('T, *Ts')  # -> []",
+          "expected": "[]"
+        },
+        {
+          "code": "generic_signature_text('T: typing.Hashable, *Ts', 'a: Optional[T], /, b=1, *, c: int')  # -> '[T: Hashable, *Ts](a: T | None, /, b=1, *, c: int)'",
+          "expected": "'[T: Hashable, *Ts](a: T | None, /, b=1, *, c: int)'"
+        },
+        {
+          "code": "generic_signature_text('K: (int, str), V = list[K]', '')  # -> '[K: (int, str), V = list[K]]()'",
+          "expected": "'[K: (int, str), V = list[K]]()'"
+        },
+        {
+          "code": "generic_signature_text('', 'x')  # -> '(x)'",
+          "expected": "'(x)'"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python.signature_xrefs.annotation_xrefs",
+        "sphinx.domains.python._annotations._parse_annotation",
+        "sphinx.domains.python._annotations.type_to_xref",
+        "sphinx.domains.python._annotations._parse_arglist",
+        "sphinx.domains.python._annotations._TypeParameterListParser.__init__"
+      ],
+      "reference": "from inspect import Parameter\nfrom types import SimpleNamespace\n\nfrom sphinx.domains.python._annotations import (\n    _parse_arglist,\n    _parse_type_list,\n    _TypeParameterListParser,\n)\nfrom sphinx.domains.python.signature_xrefs import annotation_xrefs\n\n\ndef type_param_specs(tp_list: str) -> list[tuple[str, str, str | None, str | None]]:\n    if not tp_list.strip():\n        return []\n    parser = _TypeParameterListParser(tp_list)\n    parser.parse()\n    specs: list[tuple[str, str, str | None, str | None]] = []\n    # parser stores (name, kind, default, annotation) -- note default before bound\n    for name, kind, default, bound in parser.type_params:\n        bound_text = None if bound is Parameter.empty else str(bound)\n        default_text = None if default is Parameter.empty else str(default)\n        specs.append((name, kind.name, bound_text, default_text))\n    return specs\n\n\ndef bound_xrefs(tp_list: str, short_literals: bool = False) -> list[tuple[str, str, str, str]]:\n    if not tp_list.strip():\n        return []\n    parser = _TypeParameterListParser(tp_list)\n    parser.parse()\n    out: list[tuple[str, str, str, str]] = []\n    for name, _kind, _default, bound in parser.type_params:\n        if bound is Parameter.empty:\n            continue\n        for reftype, target, text in annotation_xrefs(bound, short_literals):\n            out.append((name, reftype, target, text))\n    return out\n\n\ndef generic_signature_text(tp_list: str, arglist: str) -> str:\n    env = SimpleNamespace(\n        ref_context={},\n        config=SimpleNamespace(\n            python_use_unqualified_type_names=False,\n            python_display_short_literal_types=False,\n        ),\n    )\n    head = ''\n    if tp_list.strip():\n        tparams = _parse_type_list(tp_list, env)\n        head = '[' + ', '.join(child.astext() for child in tparams.children) + ']'\n    slots: list[str] = []\n    if arglist.strip():\n        params = _parse_arglist(arglist, env)\n        slots = [child.astext() for child in params.children]\n    return f\"{head}({', '.join(slots)})\"\n"
+    },
+    {
+      "index": 3,
+      "module": "sphinx.domains.python.type_param_segments",
+      "path": "sphinx/domains/python/type_param_segments.py",
+      "goal": "We need a low-level inspection helper for PEP 695 declarations in the Python domain. It should show how the domain's type-parameter tokenizer cuts a raw declaration into segments and the normalised text it gives each one. It should also take a subscripted type expression and return the normalised text of each top-level subscript argument. Finally, for every bounded type parameter, it should report the individual constraint members and the cross-reference targets Sphinx creates for that bound.",
+      "functions": [
+        {
+          "name": "spec_segments",
+          "signature": "def spec_segments(tp_list: str) -> list[str]",
+          "returns": "list of str, one normalised segment per span the type-parameter parser treats as a single spec, in source order; [] for blank input",
+          "behavior": "Cuts tp_list (bracket contents, no brackets) at exactly the separators the domain's type-parameter spec fetcher stops on, and normalises each span the way that parser builds bound/default text (spacing, unpack handling, bracket handling all as the parser does it). Segments that normalise to empty text are dropped."
+        },
+        {
+          "name": "subscript_arguments",
+          "signature": "def subscript_arguments(expr: str) -> list[str]",
+          "returns": "list of str, the normalised text of each top-level argument inside the first subscript bracket of expr, left to right; [] when expr is blank or has no subscript",
+          "behavior": "Finds the first '[' in expr, collects its contents with the repository's nesting-aware token fetching, splits at commas that are not inside nested brackets, and normalises each argument exactly as the type-parameter parser normalises bound text. Empty arguments (e.g. from a trailing comma) are dropped."
+        },
+        {
+          "name": "constraint_breakdown",
+          "signature": "def constraint_breakdown(tp_list: str) -> list[tuple[str, tuple[str, ...], tuple[str, ...]]]",
+          "returns": "list of (param_name: str, members: tuple[str, ...], reftargets: tuple[str, ...]) tuples, bounded parameters only, in declaration order; [] for blank input",
+          "behavior": "For each type parameter with a bound as the domain's parser extracts it: members are the normalised top-level elements when the bound is a single parenthesised constraint group, otherwise a 1-tuple of the bound text. reftargets are the targets of the bound's cross-references, in the order the package's bound cross-reference helper lists them."
+        }
+      ],
+      "requirement": "We need a low-level inspection helper for PEP 695 declarations in the Python domain. It should show how the domain's type-parameter tokenizer cuts a raw declaration into segments and the normalised text it gives each one. It should also take a subscripted type expression and return the normalised text of each top-level subscript argument. Finally, for every bounded type parameter, it should report the individual constraint members and the cross-reference targets Sphinx creates for that bound.\n\nCreate the file `sphinx/domains/python/type_param_segments.py`, importable as `sphinx.domains.python.type_param_segments`, with these functions:\n\n- `def spec_segments(tp_list: str) -> list[str]`\n  Behavior: Cuts tp_list (bracket contents, no brackets) at exactly the separators the domain's type-parameter spec fetcher stops on, and normalises each span the way that parser builds bound/default text (spacing, unpack handling, bracket handling all as the parser does it). Segments that normalise to empty text are dropped.\n  Returns: list of str, one normalised segment per span the type-parameter parser treats as a single spec, in source order; [] for blank input\n\n- `def subscript_arguments(expr: str) -> list[str]`\n  Behavior: Finds the first '[' in expr, collects its contents with the repository's nesting-aware token fetching, splits at commas that are not inside nested brackets, and normalises each argument exactly as the type-parameter parser normalises bound text. Empty arguments (e.g. from a trailing comma) are dropped.\n  Returns: list of str, the normalised text of each top-level argument inside the first subscript bracket of expr, left to right; [] when expr is blank or has no subscript\n\n- `def constraint_breakdown(tp_list: str) -> list[tuple[str, tuple[str, ...], tuple[str, ...]]]`\n  Behavior: For each type parameter with a bound as the domain's parser extracts it: members are the normalised top-level elements when the bound is a single parenthesised constraint group, otherwise a 1-tuple of the bound text. reftargets are the targets of the bound's cross-references, in the order the package's bound cross-reference helper lists them.\n  Returns: list of (param_name: str, members: tuple[str, ...], reftargets: tuple[str, ...]) tuples, bounded parameters only, in declaration order; [] for blank input",
+      "targets": [
+        {
+          "name": "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+          "kind": "repo",
+          "callees": [
+            "itertools.chain",
+            "sphinx.domains.python._annotations._TypeParameterListParser._pformat_token",
+            "sphinx.domains.python._annotations._triplewise",
+            "sphinx.pycode.parser.Token"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._annotations._TypeParameterListParser.fetch_type_param_spec",
+          "kind": "repo",
+          "callees": [
+            "sphinx.pycode.parser.TokenProcessor.fetch_token",
+            "sphinx.pycode.parser.TokenProcessor.fetch_until"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python._annotations._TypeParameterListParser.parse",
+          "kind": "repo",
+          "callees": [
+            "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+            "sphinx.domains.python._annotations._TypeParameterListParser.fetch_type_param_spec",
+            "sphinx.pycode.parser.TokenProcessor.fetch_token"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.type_param_outline.bound_xrefs",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python._annotations._TypeParameterListParser",
+            "sphinx.domains.python._annotations._TypeParameterListParser.parse",
+            "sphinx.domains.python.signature_xrefs.annotation_xrefs"
+          ]
+        },
+        {
+          "name": "sphinx.pycode.parser.TokenProcessor.fetch_token",
+          "kind": "repo",
+          "callees": [
+            "sphinx.pycode.parser.Token"
+          ]
+        },
+        {
+          "name": "sphinx.pycode.parser.TokenProcessor.fetch_until",
+          "kind": "repo",
+          "callees": [
+            "sphinx.pycode.parser.TokenProcessor.fetch_token"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 300,
+          "end": 360,
+          "why": "_TypeParameterListParser.__init__/parse: the type_params tuple order is (name, kind, default, bound), not (name, kind, bound, default); newlines are stripped and the string is fed to TokenProcessor as a single buffer"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 360,
+          "end": 380,
+          "why": "fetch_type_param_spec: the only top-level separators are ':', '=' and ','; the separator is popped but left in parser.current, and the trailing NEWLINE/ENDMARKER tokens stay in the returned list"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 420,
+          "end": 470,
+          "why": "_build_identifier: leading opening brackets are emitted verbatim; '*' counts as unpack only when it is not between two operands; the leading-token check compares against [OP, ['**']], so a leading '**' is never treated as unpack and gets spaced; the result is stripped"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 470,
+          "end": 510,
+          "why": "_pformat_token: NEWLINE/ENDMARKER render as ''; ':' and ',' get a trailing space; arithmetic and comparison operators (including unary '-') get spaces on both sides, so '-1' comes out as '- 1'"
+        },
+        {
+          "path": "sphinx/pycode/parser.py",
+          "start": 110,
+          "end": 160,
+          "why": "Token.__eq__/match: comparison works against an int kind, a str value or a [kind, value] list; a list value inside the pair, as in ['**'], never matches"
+        },
+        {
+          "path": "sphinx/pycode/parser.py",
+          "start": 160,
+          "end": 220,
+          "why": "TokenProcessor.fetch_token/fetch_until: current and previous are updated on every fetch, current becomes None at exhaustion, and fetch_until recurses into nested brackets and includes the closing delimiter in its result"
+        },
+        {
+          "path": "sphinx/domains/python/type_param_outline.py",
+          "start": 1,
+          "end": 60,
+          "why": "bound_xrefs: returns flat (param_name, reftype, reftarget, text) tuples and skips unbounded params using the default/bound slot order"
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 100,
+          "end": 300,
+          "why": "_parse_annotation/type_to_xref: tuples, subscripts and BinOp '|' produce one xref per Name; None becomes Text and then an 'obj' xref"
+        }
+      ],
+      "calls": [
+        {
+          "code": "spec_segments('T: int|str=str')  # ['T', 'int | str', 'str']",
+          "expected": "['T', 'int | str', 'str']"
+        },
+        {
+          "code": "spec_segments('K, V: dict[str,int]')  # ['K', 'V', 'dict[str, int]']",
+          "expected": "['K', 'V', 'dict[str, int]']"
+        },
+        {
+          "code": "spec_segments('*Ts, **P')  # ['*Ts', '** P']",
+          "expected": "['*Ts', '** P']"
+        },
+        {
+          "code": "spec_segments('T = tuple[ *Ts ]')  # ['T', 'tuple[*Ts]']",
+          "expected": "['T', 'tuple[*Ts]']"
+        },
+        {
+          "code": "spec_segments('N = -1')  # ['N', '- 1']",
+          "expected": "['N', '- 1']"
+        },
+        {
+          "code": "spec_segments('T,')  # ['T']",
+          "expected": "['T']"
+        },
+        {
+          "code": "spec_segments('   ')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "subscript_arguments('dict[str,list[int]]')  # ['str', 'list[int]']",
+          "expected": "['str', 'list[int]']"
+        },
+        {
+          "code": "subscript_arguments('Callable[[int,str],bool]')  # ['[int, str]', 'bool']",
+          "expected": "['[int, str]', 'bool']"
+        },
+        {
+          "code": "subscript_arguments('Literal[-1, \"a\"]')  # ['- 1', '\"a\"']",
+          "expected": "['- 1', '\"a\"']"
+        },
+        {
+          "code": "subscript_arguments('tuple[int,]')  # ['int']",
+          "expected": "['int']"
+        },
+        {
+          "code": "subscript_arguments('int')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "constraint_breakdown('T: (int, list[str]), U, V: int | None')  # [('T', ('int', 'list[str]'), ('int', 'list', 'str')), ('V', ('int | None',), ('int', 'None'))]",
+          "expected": "[('T', ('int', 'list[str]'), ('int', 'list', 'str')), ('V', ('int | None',), ('int', 'None'))]"
+        },
+        {
+          "code": "constraint_breakdown('S: (str, bytes) = str')  # [('S', ('str', 'bytes'), ('str', 'bytes'))]",
+          "expected": "[('S', ('str', 'bytes'), ('str', 'bytes'))]"
+        },
+        {
+          "code": "constraint_breakdown('T, *Ts')  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python.type_param_outline.bound_xrefs",
+        "sphinx.domains.python._annotations._TypeParameterListParser.parse",
+        "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+        "sphinx.domains.python._annotations._TypeParameterListParser.fetch_type_param_spec",
+        "sphinx.domains.python._annotations._TypeParameterListParser._pformat_token",
+        "sphinx.pycode.parser.TokenProcessor.fetch_until"
+      ],
+      "reference": "from inspect import Parameter\nimport token\n\nfrom sphinx.domains.python._annotations import _TypeParameterListParser\nfrom sphinx.domains.python.type_param_outline import bound_xrefs\n\n\ndef spec_segments(tp_list: str) -> list[str]:\n    if not tp_list.strip():\n        return []\n    parser = _TypeParameterListParser(tp_list)\n    segments: list[str] = []\n    while True:\n        tokens = parser.fetch_type_param_spec()\n        text = parser._build_identifier(tokens) if tokens else ''\n        if text:\n            segments.append(text)\n        if parser.current is None:\n            break\n    return segments\n\n\ndef subscript_arguments(expr: str) -> list[str]:\n    if not expr.strip():\n        return []\n    parser = _TypeParameterListParser(expr)\n    tok = parser.fetch_token()\n    while tok is not None and tok != [token.OP, '[']:\n        tok = parser.fetch_token()\n    if tok is None:\n        return []\n    inner = parser.fetch_until([token.OP, ']'])\n    if inner and inner[-1] == [token.OP, ']']:\n        inner = inner[:-1]\n    groups: list[list] = [[]]\n    depth = 0\n    for t in inner:\n        if t.match([token.OP, '('], [token.OP, '['], [token.OP, '{']):\n            depth += 1\n        elif t.match([token.OP, ')'], [token.OP, ']'], [token.OP, '}']):\n            depth -= 1\n        elif depth == 0 and t == [token.OP, ',']:\n            groups.append([])\n            continue\n        groups[-1].append(t)\n    return [parser._build_identifier(g) for g in groups if g]\n\n\ndef constraint_breakdown(tp_list: str) -> list[tuple[str, tuple[str, ...], tuple[str, ...]]]:\n    if not tp_list.strip():\n        return []\n    parser = _TypeParameterListParser(tp_list)\n    parser.parse()\n    xrefs = bound_xrefs(tp_list)\n    out: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = []\n    # parser stores (name, kind, default, bound)\n    for name, _kind, _default, bound in parser.type_params:\n        if bound is Parameter.empty:\n            continue\n        members: tuple[str, ...] = (bound,)\n        sub = _TypeParameterListParser(bound)\n        first = sub.fetch_token()\n        if first is not None and first == [token.OP, '(']:\n            inner = sub.fetch_until([token.OP, ')'])\n            rest = []\n            while (t := sub.fetch_token()) is not None:\n                if not t.match(token.NEWLINE, token.ENDMARKER):\n                    rest.append(t)\n            if not rest and inner and inner[-1] == [token.OP, ')']:\n                inner = inner[:-1]\n                groups: list[list] = [[]]\n                depth = 0\n                for t in inner:\n                    if t.match([token.OP, '('], [token.OP, '['], [token.OP, '{']):\n                        depth += 1\n                    elif t.match([token.OP, ')'], [token.OP, ']'], [token.OP, '}']):\n                        depth -= 1\n                    elif depth == 0 and t == [token.OP, ',']:\n                        groups.append([])\n                        continue\n                    groups[-1].append(t)\n                members = tuple(sub._build_identifier(g) for g in groups if g)\n        targets = tuple(target for n, _r, target, _x in xrefs if n == name)\n        out.append((name, members, targets))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "sphinx.domains.python.signature_layout",
+      "path": "sphinx/domains/python/signature_layout.py",
+      "goal": "We need a small inspection helper for the Python domain's fallback and normalising code paths. Given a raw argument list in the legacy bracket notation, it should report each parameter slot Sphinx renders and how deeply it sits inside optional groups, including what happens when the brackets don't balance. Given an expression, it should report how the type-parameter normaliser spaces each operator it contains. For every bounded type parameter, it should report how many constraint members the domain finds and which operators inside them get padded with spaces.",
+      "functions": [
+        {
+          "name": "optional_parameter_depths",
+          "signature": "def optional_parameter_depths(arglist: str) -> list[tuple[str, int]]",
+          "returns": "list of (slot_text: str, depth: int) tuples, one per rendered parameter node, in document order; depth is an int >= 0; [] when nothing is rendered",
+          "behavior": "Renders arglist with the Python domain's pseudo-parser for argument lists that are not valid Python (qualified type names, long literals) and reports each rendered parameter's plain text and how many optional-group nodes contain it. Splitting, bracket handling, slot text and the give-up fallback all follow the domain's own behaviour."
+        },
+        {
+          "name": "operator_spacing",
+          "signature": "def operator_spacing(expr: str) -> list[tuple[str, str]]",
+          "returns": "list of (operator: str, style: str) tuples, style one of 'both', 'after', 'none'; each distinct operator token once, in order of first appearance in expr; [] for blank input",
+          "behavior": "Tokenises expr with the type-parameter parser. For each distinct operator-kind token, classifies how that parser's token formatter renders it when not treated as unpacking: 'both' if padded on each side, 'after' if only a trailing space is added, else 'none'. Which tokens count as operators is decided by the tokenizer."
+        },
+        {
+          "name": "constraint_operator_report",
+          "signature": "def constraint_operator_report(tp_list: str) -> list[tuple[str, int, tuple[str, ...]]]",
+          "returns": "list of (param_name: str, member_count: int, padded_ops: tuple[str, ...]) tuples, bounded parameters only, in declaration order; padded_ops deduplicated in first-appearance order across the members; [] for blank input",
+          "behavior": "For each bounded type parameter, uses the package's existing constraint breakdown of its bound. Reports how many members it has and which operator tokens inside those members the type-parameter parser's formatter pads on both sides. The member split and which parameters count as bounded follow the package's existing behaviour."
+        }
+      ],
+      "requirement": "We need a small inspection helper for the Python domain's fallback and normalising code paths. Given a raw argument list in the legacy bracket notation, it should report each parameter slot Sphinx renders and how deeply it sits inside optional groups, including what happens when the brackets don't balance. Given an expression, it should report how the type-parameter normaliser spaces each operator it contains. For every bounded type parameter, it should report how many constraint members the domain finds and which operators inside them get padded with spaces.\n\nCreate the file `sphinx/domains/python/signature_layout.py`, importable as `sphinx.domains.python.signature_layout`, with these functions:\n\n- `def optional_parameter_depths(arglist: str) -> list[tuple[str, int]]`\n  Behavior: Renders arglist with the Python domain's pseudo-parser for argument lists that are not valid Python (qualified type names, long literals) and reports each rendered parameter's plain text and how many optional-group nodes contain it. Splitting, bracket handling, slot text and the give-up fallback all follow the domain's own behaviour.\n  Returns: list of (slot_text: str, depth: int) tuples, one per rendered parameter node, in document order; depth is an int >= 0; [] when nothing is rendered\n\n- `def operator_spacing(expr: str) -> list[tuple[str, str]]`\n  Behavior: Tokenises expr with the type-parameter parser. For each distinct operator-kind token, classifies how that parser's token formatter renders it when not treated as unpacking: 'both' if padded on each side, 'after' if only a trailing space is added, else 'none'. Which tokens count as operators is decided by the tokenizer.\n  Returns: list of (operator: str, style: str) tuples, style one of 'both', 'after', 'none'; each distinct operator token once, in order of first appearance in expr; [] for blank input\n\n- `def constraint_operator_report(tp_list: str) -> list[tuple[str, int, tuple[str, ...]]]`\n  Behavior: For each bounded type parameter, uses the package's existing constraint breakdown of its bound. Reports how many members it has and which operator tokens inside those members the type-parameter parser's formatter pads on both sides. The member split and which parameters count as bounded follow the package's existing behaviour.\n  Returns: list of (param_name: str, member_count: int, padded_ops: tuple[str, ...]) tuples, bounded parameters only, in declaration order; padded_ops deduplicated in first-appearance order across the members; [] for blank input",
+      "targets": [
+        {
+          "name": "sphinx.domains.python._annotations._TypeParameterListParser._pformat_token",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "sphinx.domains.python._annotations._pseudo_parse_arglist",
+          "kind": "repo",
+          "callees": [
+            "docutils.nodes.inline",
+            "sphinx.addnodes.desc_optional",
+            "sphinx.addnodes.desc_parameter",
+            "sphinx.addnodes.desc_parameterlist",
+            "sphinx.addnodes.desc_sig_name",
+            "sphinx.addnodes.desc_sig_operator",
+            "sphinx.addnodes.desc_sig_punctuation",
+            "sphinx.addnodes.desc_sig_space",
+            "sphinx.domains.python._annotations._parse_annotation"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.type_param_segments.constraint_breakdown",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python._annotations._TypeParameterListParser",
+            "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+            "sphinx.domains.python._annotations._TypeParameterListParser.parse",
+            "sphinx.domains.python.type_param_outline.bound_xrefs",
+            "sphinx.pycode.parser.TokenProcessor.fetch_token",
+            "sphinx.pycode.parser.TokenProcessor.fetch_until"
+          ]
+        },
+        {
+          "name": "sphinx.pycode.parser.TokenProcessor.fetch_token",
+          "kind": "repo",
+          "callees": [
+            "sphinx.pycode.parser.Token"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 560,
+          "end": 640,
+          "why": "_pseudo_parse_arglist: splits on every comma, even inside brackets. Leading '[' opens desc_optional nodes and trailing ']' closes them, except when the text ends in '[]'. On a stack imbalance it throws away the partial tree and emits one desc_parameter holding the raw arglist. Slot text is 'name: ann = default' with an annotation and 'name=default' without one."
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 120,
+          "end": 200,
+          "why": "_parse_annotation: if the annotation isn't valid Python (e.g. a 'list[int' left over after the pseudo-parser strips ']'), it falls back to a single type_to_xref instead of raising."
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 420,
+          "end": 470,
+          "why": "_TypeParameterListParser._pformat_token: the fixed table of operators padded on both sides, the ':' ',' '#' operators that only get a trailing space, NEWLINE/ENDMARKER rendered as '', and native=True skipping all spacing."
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 330,
+          "end": 420,
+          "why": "_TypeParameterListParser.__init__/parse/fetch_type_param_spec: the source is stripped and newlines removed before tokenizing; a bound ends at a top-level ':' '=' or ','; type_params stores tuples as (name, kind, default, bound)."
+        },
+        {
+          "path": "sphinx/pycode/parser.py",
+          "start": 60,
+          "end": 140,
+          "why": "Token/TokenProcessor: tokens carry the generic tokenize type (OP, not the exact type) in .kind; == and match() compare against [kind, value] lists; fetch_token returns None once the stream is exhausted; fetch_until is nesting-aware and includes the closing token."
+        },
+        {
+          "path": "sphinx/domains/python/type_param_segments.py",
+          "start": 1,
+          "end": 80,
+          "why": "constraint_breakdown: a bound is split into members only when the whole bound is one parenthesised group; '(int, str) | None' stays a single member; parameters with no bound are skipped."
+        }
+      ],
+      "calls": [
+        {
+          "code": "optional_parameter_depths('a, [b, [c]]')  # [('a', 0), ('b', 1), ('c', 2)]",
+          "expected": "[('a', 0), ('b', 1), ('c', 2)]"
+        },
+        {
+          "code": "optional_parameter_depths('x: int = 1, y=2')  # [('x: int = 1', 0), ('y=2', 0)]",
+          "expected": "[('x: int = 1', 0), ('y=2', 0)]"
+        },
+        {
+          "code": "optional_parameter_depths('default=[]')  # [('default=[]', 0)]",
+          "expected": "[('default=[]', 0)]"
+        },
+        {
+          "code": "optional_parameter_depths('items: list[int]')  # [('items: list[int]', 0)]",
+          "expected": "[('items: list[int]', 0)]"
+        },
+        {
+          "code": "optional_parameter_depths('a]')  # [('a]', 0)]",
+          "expected": "[('a]', 0)]"
+        },
+        {
+          "code": "optional_parameter_depths('')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "operator_spacing('dict[str, int | None] = {}')  # [('[', 'none'), (',', 'after'), ('|', 'both'), (']', 'none'), ('=', 'both'), ('{', 'none'), ('}', 'none')]",
+          "expected": "[('[', 'none'), (',', 'after'), ('|', 'both'), (']', 'none'), ('=', 'both'), ('{', 'none'), ('}', 'none')]"
+        },
+        {
+          "code": "operator_spacing('(x := 1) <= y')  # [('(', 'none'), (':=', 'none'), (')', 'none'), ('<=', 'both')]",
+          "expected": "[('(', 'none'), (':=', 'none'), (')', 'none'), ('<=', 'both')]"
+        },
+        {
+          "code": "operator_spacing('a -> b ... c')  # [('->', 'none'), ('...', 'none')]",
+          "expected": "[('->', 'none'), ('...', 'none')]"
+        },
+        {
+          "code": "operator_spacing('   ')  # []",
+          "expected": "[]"
+        },
+        {
+          "code": "constraint_operator_report('T: (int | None, str), U, V: list[int]')  # [('T', 2, ('|',)), ('V', 1, ())]",
+          "expected": "[('T', 2, ('|',)), ('V', 1, ())]"
+        },
+        {
+          "code": "constraint_operator_report('K: A & B ^ C = int | str')  # [('K', 1, ('&', '^'))]",
+          "expected": "[('K', 1, ('&', '^'))]"
+        },
+        {
+          "code": "constraint_operator_report('T: (int, str) | None')  # [('T', 1, ('|',))]",
+          "expected": "[('T', 1, ('|',))]"
+        },
+        {
+          "code": "constraint_operator_report('T, *Ts')  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python.type_param_segments.constraint_breakdown",
+        "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+        "sphinx.domains.python._annotations._TypeParameterListParser._pformat_token",
+        "sphinx.domains.python._annotations._TypeParameterListParser.fetch_type_param_spec",
+        "sphinx.pycode.parser.TokenProcessor.fetch_until",
+        "sphinx.domains.python._annotations._pseudo_parse_arglist"
+      ],
+      "reference": "import token\nfrom types import SimpleNamespace\n\nfrom sphinx import addnodes\nfrom sphinx.domains.python._annotations import (\n    _pseudo_parse_arglist,\n    _TypeParameterListParser,\n)\nfrom sphinx.domains.python.type_param_segments import constraint_breakdown\n\n\ndef optional_parameter_depths(arglist: str) -> list[tuple[str, int]]:\n    env = SimpleNamespace(\n        ref_context={},\n        config=SimpleNamespace(\n            python_use_unqualified_type_names=False,\n            python_display_short_literal_types=False,\n        ),\n    )\n    signode = addnodes.desc_signature('', '')\n    _pseudo_parse_arglist(signode, arglist, env=env)\n    out: list[tuple[str, int]] = []\n    for param in signode.findall(addnodes.desc_parameter):\n        depth = 0\n        parent = param.parent\n        while parent is not None:\n            if isinstance(parent, addnodes.desc_optional):\n                depth += 1\n            parent = parent.parent\n        out.append((param.astext(), depth))\n    return out\n\n\ndef operator_spacing(expr: str) -> list[tuple[str, str]]:\n    if not expr.strip():\n        return []\n    parser = _TypeParameterListParser(expr)\n    seen: dict[str, str] = {}\n    while (tok := parser.fetch_token()) is not None:\n        if tok.kind != token.OP or tok.value in seen:\n            continue\n        rendered = parser._pformat_token(tok)\n        if rendered == f' {tok.value} ':\n            style = 'both'\n        elif rendered == f'{tok.value} ':\n            style = 'after'\n        else:\n            style = 'none'\n        seen[tok.value] = style\n    return list(seen.items())\n\n\ndef constraint_operator_report(tp_list: str) -> list[tuple[str, int, tuple[str, ...]]]:\n    out: list[tuple[str, int, tuple[str, ...]]] = []\n    for name, members, _targets in constraint_breakdown(tp_list):\n        ops: list[str] = []\n        for member in members:\n            sub = _TypeParameterListParser(member)\n            while (tok := sub.fetch_token()) is not None:\n                if tok.kind != token.OP or tok.value in ops:\n                    continue\n                if sub._pformat_token(tok) == f' {tok.value} ':\n                    ops.append(tok.value)\n        out.append((name, len(members), tuple(ops)))\n    return out\n"
+    },
+    {
+      "index": 5,
+      "module": "sphinx.domains.python.type_param_docblock",
+      "path": "sphinx/domains/python/type_param_docblock.py",
+      "goal": "Some docstrings list PEP 695 type-parameter declarations in an indented block, one per line, and we need a helper in the Python domain to inspect those blocks the way Sphinx would read them. It should dedent the block exactly as the pycode parser dedents docstrings, then give each declaration line's position, its indentation and the spec segments the type-parameter tokenizer cuts it into. It should also report, line by line, how each operator gets spaced, and give the normalised text the type-parameter parser builds for each line, along with whether that text differs from what was written.",
+      "functions": [
+        {
+          "name": "declaration_outline",
+          "signature": "def declaration_outline(doc: str) -> list[tuple[int, int, list[str]]]",
+          "returns": "list of (lineno: int, indent: int, segments: list[str]) tuples, one per non-blank line of the dedented text, in line order; lineno is 1-based within the dedented text; [] when the dedented text is empty",
+          "behavior": "Dedents doc the way the package's pycode parser dedents docstrings and splits the result on '\\n'. For each line that is not whitespace-only it reports the line number, the count of leading spaces left in that line after dedenting, and the line's segments as the package's existing spec-segment helper cuts and normalises them."
+        },
+        {
+          "name": "operator_styles_by_line",
+          "signature": "def operator_styles_by_line(doc: str) -> list[tuple[int, str, str]]",
+          "returns": "flat list of (lineno: int, operator: str, style: str) tuples; lines in order, and within each line the entries in the order the package's existing operator-spacing helper gives them; [] when the dedented text is empty",
+          "behavior": "Dedents doc as the pycode parser dedents docstrings. For each line that is not whitespace-only, runs the package's existing operator-spacing classification on it and tags every entry with that line's 1-based line number in the dedented text. Operators are deduplicated within a line only, so the same operator can appear again on a later line."
+        },
+        {
+          "name": "normalised_declarations",
+          "signature": "def normalised_declarations(doc: str) -> list[tuple[int, str, bool]]",
+          "returns": "list of (lineno: int, normalised: str, changed: bool) tuples, one per non-blank line of the dedented text, in line order; [] when the dedented text is empty",
+          "behavior": "Dedents doc as the pycode parser dedents docstrings. For each line that is not whitespace-only, takes every token the type-parameter parser's tokenizer yields for the line and builds one identifier from them with that parser's identifier builder. changed is True when the result differs from the line with its surrounding whitespace stripped."
+        }
+      ],
+      "requirement": "Some docstrings list PEP 695 type-parameter declarations in an indented block, one per line, and we need a helper in the Python domain to inspect those blocks the way Sphinx would read them. It should dedent the block exactly as the pycode parser dedents docstrings, then give each declaration line's position, its indentation and the spec segments the type-parameter tokenizer cuts it into. It should also report, line by line, how each operator gets spaced, and give the normalised text the type-parameter parser builds for each line, along with whether that text differs from what was written.\n\nCreate the file `sphinx/domains/python/type_param_docblock.py`, importable as `sphinx.domains.python.type_param_docblock`, with these functions:\n\n- `def declaration_outline(doc: str) -> list[tuple[int, int, list[str]]]`\n  Behavior: Dedents doc the way the package's pycode parser dedents docstrings and splits the result on '\\n'. For each line that is not whitespace-only it reports the line number, the count of leading spaces left in that line after dedenting, and the line's segments as the package's existing spec-segment helper cuts and normalises them.\n  Returns: list of (lineno: int, indent: int, segments: list[str]) tuples, one per non-blank line of the dedented text, in line order; lineno is 1-based within the dedented text; [] when the dedented text is empty\n\n- `def operator_styles_by_line(doc: str) -> list[tuple[int, str, str]]`\n  Behavior: Dedents doc as the pycode parser dedents docstrings. For each line that is not whitespace-only, runs the package's existing operator-spacing classification on it and tags every entry with that line's 1-based line number in the dedented text. Operators are deduplicated within a line only, so the same operator can appear again on a later line.\n  Returns: flat list of (lineno: int, operator: str, style: str) tuples; lines in order, and within each line the entries in the order the package's existing operator-spacing helper gives them; [] when the dedented text is empty\n\n- `def normalised_declarations(doc: str) -> list[tuple[int, str, bool]]`\n  Behavior: Dedents doc as the pycode parser dedents docstrings. For each line that is not whitespace-only, takes every token the type-parameter parser's tokenizer yields for the line and builds one identifier from them with that parser's identifier builder. changed is True when the result differs from the line with its surrounding whitespace stripped.\n  Returns: list of (lineno: int, normalised: str, changed: bool) tuples, one per non-blank line of the dedented text, in line order; [] when the dedented text is empty",
+      "targets": [
+        {
+          "name": "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+          "kind": "repo",
+          "callees": [
+            "itertools.chain",
+            "sphinx.domains.python._annotations._TypeParameterListParser._pformat_token",
+            "sphinx.domains.python._annotations._triplewise",
+            "sphinx.pycode.parser.Token"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.signature_layout.operator_spacing",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python._annotations._TypeParameterListParser",
+            "sphinx.domains.python._annotations._TypeParameterListParser._pformat_token",
+            "sphinx.pycode.parser.TokenProcessor.fetch_token"
+          ]
+        },
+        {
+          "name": "sphinx.domains.python.type_param_segments.spec_segments",
+          "kind": "self",
+          "callees": [
+            "sphinx.domains.python._annotations._TypeParameterListParser",
+            "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+            "sphinx.domains.python._annotations._TypeParameterListParser.fetch_type_param_spec"
+          ]
+        },
+        {
+          "name": "sphinx.pycode.parser.TokenProcessor.fetch_token",
+          "kind": "repo",
+          "callees": [
+            "sphinx.pycode.parser.Token"
+          ]
+        },
+        {
+          "name": "sphinx.pycode.parser.dedent_docstring",
+          "kind": "repo",
+          "callees": [
+            "inspect.getdoc"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "sphinx/pycode/parser.py",
+          "start": 80,
+          "end": 100,
+          "why": "dedent_docstring goes through inspect.getdoc/cleandoc. That means tabs are expanded to 8 columns, the first line's indent is dropped and left out of the margin, leading and trailing blank lines are removed (which moves line numbers), whitespace-only middle lines can survive as spaces, and empty input returns ''."
+        },
+        {
+          "path": "sphinx/pycode/parser.py",
+          "start": 100,
+          "end": 175,
+          "why": "Token.__eq__ compares lists as [kind, value], so [OP, ['**']] never matches. TokenProcessor.fetch_token returns None at the end of the stream, and fetch_until collects nested bracket tokens, including the closing one."
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 275,
+          "end": 300,
+          "why": "_triplewise is a sliding window of three over the remaining tokens plus two sentinels. It decides which token's neighbours are used for unpack detection."
+        },
+        {
+          "path": "sphinx/domains/python/_annotations.py",
+          "start": 300,
+          "end": 500,
+          "why": "_TypeParameterListParser: __init__ strips the input and removes newlines. fetch_type_param_spec stops on and drops ':', '=' and ','. _build_identifier keeps a leading '*' bare but pads a leading '**' (list-match quirk) and pads a binary '*'. _pformat_token adds a trailing space after ':' and ',', pads arithmetic and comparison operators on both sides, and renders NEWLINE/ENDMARKER as ''."
+        },
+        {
+          "path": "sphinx/domains/python/signature_layout.py",
+          "start": 30,
+          "end": 55,
+          "why": "operator_spacing keeps OP-kind tokens only, deduplicates per call in first-appearance order, and classifies non-unpack formatting as 'both', 'after' or 'none', so a leading '*' still counts as 'both'."
+        },
+        {
+          "path": "sphinx/domains/python/type_param_segments.py",
+          "start": 1,
+          "end": 25,
+          "why": "spec_segments loops fetch_type_param_spec until parser.current is None, normalises each span with _build_identifier, and drops spans that come out empty (trailing NEWLINE/ENDMARKER, trailing comma)."
+        }
+      ],
+      "calls": [
+        {
+          "code": "declaration_outline('') == []",
+          "expected": "True"
+        },
+        {
+          "code": "declaration_outline('T: int = str') == [(1, 0, ['T', 'int', 'str'])]",
+          "expected": "True"
+        },
+        {
+          "code": "declaration_outline('    T: int\\n    U = str\\n\\t*Ts') == [(1, 0, ['T', 'int']), (2, 0, ['U', 'str']), (3, 4, ['*Ts'])]",
+          "expected": "True"
+        },
+        {
+          "code": "declaration_outline('\\n\\n  K: (int, str)\\n\\n  V = list[K]\\n') == [(1, 0, ['K', '(int, str)']), (3, 0, ['V', 'list[K]'])]",
+          "expected": "True"
+        },
+        {
+          "code": "declaration_outline('T: int, *Ts, **P') == [(1, 0, ['T', 'int', '*Ts', '** P'])]",
+          "expected": "True"
+        },
+        {
+          "code": "declaration_outline('N = A*B, M = *Ts') == [(1, 0, ['N', 'A * B', 'M', '*Ts'])]",
+          "expected": "True"
+        },
+        {
+          "code": "operator_styles_by_line('T: int | str = None\\nU: (int, str)') == [(1, ':', 'after'), (1, '|', 'both'), (1, '=', 'both'), (2, ':', 'after'), (2, '(', 'none'), (2, ',', 'after'), (2, ')', 'none')]",
+          "expected": "True"
+        },
+        {
+          "code": "operator_styles_by_line('   \\n') == []",
+          "expected": "True"
+        },
+        {
+          "code": "operator_styles_by_line('*Ts\\nT = Callable[..., int]') == [(1, '*', 'both'), (2, '=', 'both'), (2, '[', 'none'), (2, '...', 'none'), (2, ',', 'after'), (2, ']', 'none')]",
+          "expected": "True"
+        },
+        {
+          "code": "normalised_declarations('T:int|str\\n  *Ts\\n**P') == [(1, 'T: int | str', True), (2, '*Ts', False), (3, '** P', True)]",
+          "expected": "True"
+        },
+        {
+          "code": "normalised_declarations('N = A*B, M = *Ts') == [(1, 'N = A * B, M = *Ts', True)]",
+          "expected": "True"
+        },
+        {
+          "code": "normalised_declarations('A=int\\n      \\nB = str') == [(1, 'A = int', True), (3, 'B = str', False)]",
+          "expected": "True"
+        },
+        {
+          "code": "normalised_declarations('\\n\\n') == []",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "sphinx.domains.python.signature_layout.operator_spacing",
+        "sphinx.domains.python._annotations._TypeParameterListParser._pformat_token",
+        "sphinx.domains.python._annotations._TypeParameterListParser._build_identifier",
+        "sphinx.domains.python._annotations._TypeParameterListParser.fetch_type_param_spec",
+        "sphinx.pycode.parser.TokenProcessor.fetch_until",
+        "sphinx.pycode.parser.dedent_docstring"
+      ],
+      "reference": "import token\n\nfrom sphinx.domains.python._annotations import _TypeParameterListParser\nfrom sphinx.domains.python.signature_layout import operator_spacing\nfrom sphinx.domains.python.type_param_segments import spec_segments\nfrom sphinx.pycode.parser import dedent_docstring\n\n\ndef declaration_outline(doc: str) -> list[tuple[int, int, list[str]]]:\n    text = dedent_docstring(doc)\n    if not text:\n        return []\n    out: list[tuple[int, int, list[str]]] = []\n    for lineno, line in enumerate(text.split('\\n'), start=1):\n        if not line.strip():\n            continue\n        indent = len(line) - len(line.lstrip(' '))\n        out.append((lineno, indent, spec_segments(line)))\n    return out\n\n\ndef operator_styles_by_line(doc: str) -> list[tuple[int, str, str]]:\n    text = dedent_docstring(doc)\n    if not text:\n        return []\n    out: list[tuple[int, str, str]] = []\n    for lineno, line in enumerate(text.split('\\n'), start=1):\n        if not line.strip():\n            continue\n        for op, style in operator_spacing(line):\n            out.append((lineno, op, style))\n    return out\n\n\ndef normalised_declarations(doc: str) -> list[tuple[int, str, bool]]:\n    text = dedent_docstring(doc)\n    if not text:\n        return []\n    out: list[tuple[int, str, bool]] = []\n    for lineno, line in enumerate(text.split('\\n'), start=1):\n        source = line.strip()\n        if not source:\n            continue\n        parser = _TypeParameterListParser(source)\n        tokens = []\n        while (tok := parser.fetch_token()) is not None:\n            tokens.append(tok)\n        normalised = parser._build_identifier(tokens) if tokens else ''\n        out.append((lineno, normalised, normalised != source))\n    return out\n"
+    }
+  ]
+}

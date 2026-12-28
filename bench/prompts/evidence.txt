@@ -1,0 +1,16 @@
+You are assembling an *evidence pack*: a small set of repository symbols that a programming task will be built on top of. You are walking a call graph, one hop at a time, like a developer clicking through cross-references.
+Repository: {repo_name}
+{round_ctx}
+## Symbols collected so far
+{collected}
+## Current position
+{current_block}
+## Menu – you may expand ONE of these, or stop
+{menu}
+## Your goal
+Collect {lo}-{hi} symbols that could plausibly be combined into ONE coherent programming task (a small script with a few functions). Prefer symbols that genuinely belong together in a real workflow over symbols that are merely adjacent in the graph.
+Reply with STRICT JSON only:
+{{"action": "expand" | "stop",
+ "choice": <menu number, required iff action=expand>,
+ "reason": "<one sentence: why this symbol belongs with the ones collected>",
+ "task_sketch": "<if stop: one sentence describing the task these symbols support>"}}

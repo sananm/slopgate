@@ -1,0 +1,868 @@
+{
+  "chain_id": "xarray-1-1",
+  "repo": "xarray",
+  "sha": "2f3339b20e6ea0e856a0b89a2c75b00ad275f080",
+  "seed": 1,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "xarray.coding.timedelta_resolution",
+      "path": "xarray/coding/timedelta_resolution.py",
+      "goal": "When we look at a CF variable stored as numbers with units like 'hours' or 'milliseconds', we want to know ahead of time what timedelta64 resolution xarray will decode it to, what the decoded values will be, and which entries will come out as missing. Add a small helper module under xarray.coding that answers these three questions. It must give the same answers as xarray's own timedelta decoding, including how it handles unit spelling, floats with fractional parts and missing-value sentinels.",
+      "functions": [
+        {
+          "name": "fitting_resolution",
+          "signature": "fitting_resolution(values, units: str) -> str",
+          "returns": "str: one of 's', 'ms', 'us', 'ns'",
+          "behavior": "Returns the timedelta64 unit code that xarray's numeric-timedelta conversion settles on for these values before any target unit is applied. Unit-string parsing, the coarsest allowed resolution, how far fractional floats get refined and when that stops all follow the package's CF timedelta decoding. The caller's input must not be changed."
+        },
+        {
+          "name": "decode_timedelta_counts",
+          "signature": "decode_timedelta_counts(values, units: str, time_unit: str = 'ns') -> tuple[str, list[int | None]]",
+          "returns": "tuple (dtype string such as 'timedelta64[s]', list of Python ints in flattened C order, None where the decoded value is NaT)",
+          "behavior": "Decodes the numbers exactly as xarray's CF timedelta decoder does with the given time_unit. Returns the resulting dtype's str() and each element's integer count in that dtype's unit. Any change of resolution, warning or NaT result follows the package's decoder; nothing is re-implemented."
+        },
+        {
+          "name": "missing_timedelta_positions",
+          "signature": "missing_timedelta_positions(values, units: str) -> list[int]",
+          "returns": "list[int]: ascending flat (C-order) indices",
+          "behavior": "Returns the flat indices of the entries that xarray's numeric-to-timedelta conversion turns into NaT. Which input values count as missing for each dtype kind is whatever the package's conversion decides. Precision warnings must be suppressed. Empty input gives []."
+        }
+      ],
+      "requirement": "When we look at a CF variable stored as numbers with units like 'hours' or 'milliseconds', we want to know ahead of time what timedelta64 resolution xarray will decode it to, what the decoded values will be, and which entries will come out as missing. Add a small helper module under xarray.coding that answers these three questions. It must give the same answers as xarray's own timedelta decoding, including how it handles unit spelling, floats with fractional parts and missing-value sentinels.\n\nCreate the file `xarray/coding/timedelta_resolution.py`, importable as `xarray.coding.timedelta_resolution`, with these functions:\n\n- `fitting_resolution(values, units: str) -> str`\n  Behavior: Returns the timedelta64 unit code that xarray's numeric-timedelta conversion settles on for these values before any target unit is applied. Unit-string parsing, the coarsest allowed resolution, how far fractional floats get refined and when that stops all follow the package's CF timedelta decoding. The caller's input must not be changed.\n  Returns: str: one of 's', 'ms', 'us', 'ns'\n\n- `decode_timedelta_counts(values, units: str, time_unit: str = 'ns') -> tuple[str, list[int | None]]`\n  Behavior: Decodes the numbers exactly as xarray's CF timedelta decoder does with the given time_unit. Returns the resulting dtype's str() and each element's integer count in that dtype's unit. Any change of resolution, warning or NaT result follows the package's decoder; nothing is re-implemented.\n  Returns: tuple (dtype string such as 'timedelta64[s]', list of Python ints in flattened C order, None where the decoded value is NaT)\n\n- `missing_timedelta_positions(values, units: str) -> list[int]`\n  Behavior: Returns the flat indices of the entries that xarray's numeric-to-timedelta conversion turns into NaT. Which input values count as missing for each dtype kind is whatever the package's conversion decides. Precision warnings must be suppressed. Empty input gives [].\n  Returns: list[int]: ascending flat (C-order) indices",
+      "targets": [
+        {
+          "name": "xarray.coding.times._check_higher_resolution",
+          "kind": "repo",
+          "callees": [
+            "numpy.unique"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._netcdf_to_numpy_timeunit",
+          "kind": "repo",
+          "callees": [
+            "typing.cast"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._numbers_to_timedelta",
+          "kind": "repo",
+          "callees": [
+            "numpy.asarray",
+            "numpy.broadcast_to",
+            "numpy.iinfo",
+            "numpy.int64",
+            "numpy.isnan",
+            "numpy.timedelta64",
+            "typing.cast",
+            "warnings.catch_warnings",
+            "warnings.simplefilter",
+            "xarray.coding.times._check_higher_resolution",
+            "xarray.core.utils.emit_user_level_warning"
+          ]
+        },
+        {
+          "name": "xarray.coding.times.decode_cf_timedelta",
+          "kind": "repo",
+          "callees": [
+            "numpy.isnat",
+            "numpy.nanmax",
+            "numpy.nanmin",
+            "numpy.timedelta64",
+            "pandas.to_timedelta",
+            "warnings.catch_warnings",
+            "warnings.filterwarnings",
+            "xarray.coding.times._check_timedelta_range",
+            "xarray.coding.times._netcdf_to_numpy_timeunit",
+            "xarray.coding.times._numbers_to_timedelta",
+            "xarray.core.duck_array_ops.ravel",
+            "xarray.core.duck_array_ops.reshape",
+            "xarray.namedarray.pycompat.to_numpy"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/times.py",
+          "start": 75,
+          "end": 100,
+          "why": "_NS_PER_TIME_DELTA (nanoseconds per numpy unit) and _ORDERED_PANDAS_TIME_RESOLUTIONS: only 's','ms','us','ns' are allowed, coarse to fine, so 'm'/'h'/'D' must be rescaled to seconds before refining"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 105,
+          "end": 130,
+          "why": "_netcdf_to_numpy_timeunit lowercases the units string, adds a plural 's' and maps it to numpy codes ('D', 'h', 'm', ...)"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 460,
+          "end": 480,
+          "why": "_check_higher_resolution multiplies the array by 1000 in place at each step, ignores NaN (nan % 1 > 0 is False) and stops at 'ns' even if fractions remain"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 600,
+          "end": 690,
+          "why": "_numbers_to_timedelta: NaN is missing for floats, int64.min is missing for ints, uints are never missing; units coarser than ref_unit 's' are rescaled; it warns when it moves to a finer unit; the cast to int64 happens before the NaT mask is restored; _check_timedelta_range does the bounds checks"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 690,
+          "end": 740,
+          "why": "decode_cf_timedelta: if the decoded data is finer than the requested time_unit, the finer unit is kept; all-NaT input keeps the requested unit; empty input takes the unit pandas infers; the output is reshaped to the input shape"
+        }
+      ],
+      "calls": [
+        {
+          "code": "fitting_resolution([1.5, 2.0], 'hours') == 's'",
+          "expected": "True"
+        },
+        {
+          "code": "fitting_resolution([0.25], 'seconds') == 'ms'",
+          "expected": "True"
+        },
+        {
+          "code": "fitting_resolution([1.5], 'milliseconds') == 'us'",
+          "expected": "True"
+        },
+        {
+          "code": "fitting_resolution([1e-10], 'seconds') == 'ns'",
+          "expected": "True"
+        },
+        {
+          "code": "fitting_resolution([3], 'Day') == 's'",
+          "expected": "True"
+        },
+        {
+          "code": "fitting_resolution([0.5], 'nanoseconds') == 'ns'",
+          "expected": "True"
+        },
+        {
+          "code": "decode_timedelta_counts([1.5, float('nan')], 'hours', time_unit='s') == ('timedelta64[s]', [5400, None])",
+          "expected": "True"
+        },
+        {
+          "code": "decode_timedelta_counts([0.25], 'seconds', time_unit='s') == ('timedelta64[ms]', [250])",
+          "expected": "True"
+        },
+        {
+          "code": "decode_timedelta_counts([3], 'milliseconds', time_unit='s') == ('timedelta64[ms]', [3])",
+          "expected": "True"
+        },
+        {
+          "code": "decode_timedelta_counts([1, 2], 'days') == ('timedelta64[ns]', [86400000000000, 172800000000000])",
+          "expected": "True"
+        },
+        {
+          "code": "decode_timedelta_counts([float('nan')], 'hours', time_unit='s') == ('timedelta64[s]', [None])",
+          "expected": "True"
+        },
+        {
+          "code": "missing_timedelta_positions([1.0, float('nan'), 3.0, float('nan')], 'days') == [1, 3]",
+          "expected": "True"
+        },
+        {
+          "code": "missing_timedelta_positions([5, -9223372036854775808], 'minutes') == [1]",
+          "expected": "True"
+        },
+        {
+          "code": "missing_timedelta_positions([], 'hours') == []",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.coding.times._check_higher_resolution",
+        "xarray.coding.times._numbers_to_timedelta",
+        "xarray.coding.times.decode_cf_timedelta",
+        "xarray.coding.times._netcdf_to_numpy_timeunit"
+      ],
+      "reference": "import warnings\n\nimport numpy as np\n\nfrom xarray.coding.times import (\n    _NS_PER_TIME_DELTA,\n    _check_higher_resolution,\n    _netcdf_to_numpy_timeunit,\n    _numbers_to_timedelta,\n    decode_cf_timedelta,\n)\n\n\ndef fitting_resolution(values, units: str) -> str:\n    arr = np.array(values, copy=True)\n    unit = _netcdf_to_numpy_timeunit(units)\n    if _NS_PER_TIME_DELTA[unit] > _NS_PER_TIME_DELTA[\"s\"]:\n        arr = np.asarray(arr * np.int64(_NS_PER_TIME_DELTA[unit] / _NS_PER_TIME_DELTA[\"s\"]))\n        unit = \"s\"\n    if arr.dtype.kind == \"f\" and unit != \"ns\":\n        _, unit = _check_higher_resolution(arr.astype(np.float64, copy=True), unit)\n    return str(unit)\n\n\ndef decode_timedelta_counts(values, units: str, time_unit: str = \"ns\") -> tuple:\n    arr = np.asarray(values)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        decoded = decode_cf_timedelta(arr, units, time_unit=time_unit)\n    flat = np.ravel(decoded)\n    mask = np.isnat(flat)\n    ints = flat.view(\"int64\")\n    counts = [None if m else int(i) for i, m in zip(ints, mask)]\n    return (str(decoded.dtype), counts)\n\n\ndef missing_timedelta_positions(values, units: str) -> list:\n    arr = np.ravel(np.asarray(values))\n    if arr.size == 0:\n        return []\n    unit = _netcdf_to_numpy_timeunit(units)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        converted = _numbers_to_timedelta(arr, unit, \"s\", \"timedeltas\")\n    mask = np.isnat(np.ravel(converted))\n    return [int(i) for i in np.flatnonzero(mask)]\n"
+    },
+    {
+      "index": 2,
+      "module": "xarray.coding.timedelta_inspection",
+      "path": "xarray/coding/timedelta_inspection.py",
+      "goal": "We often get CF duration data in different containers (plain lists, numpy arrays, pandas Series, DataArrays) and need to look at it the way xarray will decode it, without actually opening a dataset. Add a module under xarray.coding with three functions. One returns decoded counts with the input's shape kept. One returns durations as float seconds. One reports where two encodings, possibly in different units, decode to different durations. All results must match xarray's own CF timedelta decoding, and the caller's input objects must never be changed.",
+      "functions": [
+        {
+          "name": "nested_timedelta_counts",
+          "signature": "nested_timedelta_counts(data, units: str, time_unit: str = 'ns') -> tuple",
+          "returns": "tuple (str dtype such as 'timedelta64[ms]', counts), where counts is nested Python lists of int|None with the same shape as the input array (a bare int|None for 0-d input, [] for empty input)",
+          "behavior": "Converts any duck array or array-like to numpy the way the package does, decodes it the way the package's CF timedelta decoder does with time_unit, and returns the resulting dtype string and each element's integer count in that dtype's unit, nested to match the input's shape. Missing values become None, following the package's decoder. The input is left unchanged."
+        },
+        {
+          "name": "durations_in_seconds",
+          "signature": "durations_in_seconds(data, units: str, time_unit: str = 'ns') -> list",
+          "returns": "list[float | None] in flattened C order; each float is the decoded count divided (true division, no rounding) by the number of ticks per second of the decoded dtype's unit; None for NaT",
+          "behavior": "Decodes the data the way the package's CF timedelta decoder does with time_unit, accepting any duck array the package can convert to numpy, and expresses each decoded value as Python float seconds. The resolution used and which values come out missing follow the package's decoder. The input is left unchanged."
+        },
+        {
+          "name": "aligned_duration_mismatches",
+          "signature": "aligned_duration_mismatches(a, units_a: str, b: str_or_array, units_b: str) -> list",
+          "returns": "list[int]: ascending flat (C-order) indices where the two decoded durations differ; [] when they all agree",
+          "behavior": "Decodes both inputs as the package's CF timedelta decoder does with time_unit='s', rescales both sets of counts to the finer of the two resolutions the decoder actually produced, and lists the positions where they differ. NaT equals only NaT. Raises ValueError if the array shapes differ. Inputs are left unchanged."
+        }
+      ],
+      "requirement": "We often get CF duration data in different containers (plain lists, numpy arrays, pandas Series, DataArrays) and need to look at it the way xarray will decode it, without actually opening a dataset. Add a module under xarray.coding with three functions. One returns decoded counts with the input's shape kept. One returns durations as float seconds. One reports where two encodings, possibly in different units, decode to different durations. All results must match xarray's own CF timedelta decoding, and the caller's input objects must never be changed.\n\nCreate the file `xarray/coding/timedelta_inspection.py`, importable as `xarray.coding.timedelta_inspection`, with these functions:\n\n- `nested_timedelta_counts(data, units: str, time_unit: str = 'ns') -> tuple`\n  Behavior: Converts any duck array or array-like to numpy the way the package does, decodes it the way the package's CF timedelta decoder does with time_unit, and returns the resulting dtype string and each element's integer count in that dtype's unit, nested to match the input's shape. Missing values become None, following the package's decoder. The input is left unchanged.\n  Returns: tuple (str dtype such as 'timedelta64[ms]', counts), where counts is nested Python lists of int|None with the same shape as the input array (a bare int|None for 0-d input, [] for empty input)\n\n- `durations_in_seconds(data, units: str, time_unit: str = 'ns') -> list`\n  Behavior: Decodes the data the way the package's CF timedelta decoder does with time_unit, accepting any duck array the package can convert to numpy, and expresses each decoded value as Python float seconds. The resolution used and which values come out missing follow the package's decoder. The input is left unchanged.\n  Returns: list[float | None] in flattened C order; each float is the decoded count divided (true division, no rounding) by the number of ticks per second of the decoded dtype's unit; None for NaT\n\n- `aligned_duration_mismatches(a, units_a: str, b: str_or_array, units_b: str) -> list`\n  Behavior: Decodes both inputs as the package's CF timedelta decoder does with time_unit='s', rescales both sets of counts to the finer of the two resolutions the decoder actually produced, and lists the positions where they differ. NaT equals only NaT. Raises ValueError if the array shapes differ. Inputs are left unchanged.\n  Returns: list[int]: ascending flat (C-order) indices where the two decoded durations differ; [] when they all agree",
+      "targets": [
+        {
+          "name": "xarray.coding.timedelta_resolution.decode_timedelta_counts",
+          "kind": "self",
+          "callees": [
+            "numpy.asarray",
+            "numpy.isnat",
+            "numpy.ravel",
+            "warnings.catch_warnings",
+            "warnings.simplefilter",
+            "xarray.coding.times.decode_cf_timedelta"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.pycompat.to_numpy",
+          "kind": "repo",
+          "callees": [
+            "numpy.asarray",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type",
+            "xarray.namedarray.pycompat.array_type",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/timedelta_resolution.py",
+          "start": 1,
+          "end": 50,
+          "why": "decode_timedelta_counts returns (str(dtype), flat C-order int list) with None for NaT. Its counts are in the decoded dtype's unit, which can differ from the requested time_unit. It calls np.asarray on its input and does not copy it."
+        },
+        {
+          "path": "xarray/namedarray/pycompat.py",
+          "start": 100,
+          "end": 160,
+          "why": "to_numpy prefers the object's own .to_numpy() (DataArray, pandas). Otherwise it uses np.asarray, which returns an existing ndarray as the same object, so the result can share the caller's buffer."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 100,
+          "end": 135,
+          "why": "_netcdf_to_numpy_timeunit lower-cases the unit and adds a missing plural 's' ('Second' -> 'seconds'), then maps it to a numpy code that includes coarse 'm', 'h' and 'D'."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 420,
+          "end": 460,
+          "why": "_check_higher_resolution steps through s->ms->us->ns while fractional parts remain. It multiplies the float array by 1000 IN PLACE, which mutates the caller's array. NaN fractions do not trigger refinement."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 600,
+          "end": 720,
+          "why": "_numbers_to_timedelta rescales units coarser than 's' to seconds and builds the NaN / int64-min NaT mask. decode_cf_timedelta upgrades time_unit to the finer empirical unit, keeps time_unit when every value is NaT, and uses the empirical unit for empty input."
+        }
+      ],
+      "calls": [
+        {
+          "code": "nested_timedelta_counts([[1, 2], [3, 4]], 'minutes', 's')  # ('timedelta64[s]', [[60, 120], [180, 240]])",
+          "expected": "('timedelta64[s]', [[60, 120], [180, 240]])"
+        },
+        {
+          "code": "nested_timedelta_counts([0.5, 0.25], 'seconds', 's')  # ('timedelta64[ms]', [500, 250])",
+          "expected": "('timedelta64[ms]', [500, 250])"
+        },
+        {
+          "code": "nested_timedelta_counts(2, 'days', 's')  # ('timedelta64[s]', 172800)",
+          "expected": "('timedelta64[s]', 172800)"
+        },
+        {
+          "code": "nested_timedelta_counts([], 'hours')  # ('timedelta64[s]', [])",
+          "expected": "('timedelta64[s]', [])"
+        },
+        {
+          "code": "nested_timedelta_counts([float('nan'), float('nan')], 'days', 's')  # ('timedelta64[s]', [None, None])",
+          "expected": "('timedelta64[s]', [None, None])"
+        },
+        {
+          "code": "nested_timedelta_counts(__import__('xarray').DataArray([[0.5], [0.25]]), 'seconds', 's')  # ('timedelta64[ms]', [[500], [250]])",
+          "expected": "('timedelta64[ms]', [[500], [250]])"
+        },
+        {
+          "code": "durations_in_seconds([1, 2], 'hours')  # [3600.0, 7200.0]",
+          "expected": "[3600.0, 7200.0]"
+        },
+        {
+          "code": "durations_in_seconds([1.0, float('nan')], 'hours')  # [3600.0, None]",
+          "expected": "[3600.0, None]"
+        },
+        {
+          "code": "durations_in_seconds([1.5], 'Second', 's')  # [1.5]",
+          "expected": "[1.5]"
+        },
+        {
+          "code": "durations_in_seconds(__import__('pandas').Series([90, 30]), 'minutes', 's')  # [5400.0, 1800.0]",
+          "expected": "[5400.0, 1800.0]"
+        },
+        {
+          "code": "(lambda a: (durations_in_seconds(a, 'seconds', 's'), a.tolist()))(__import__('numpy').array([1.5, 2.0]))  # ([1.5, 2.0], [1.5, 2.0])",
+          "expected": "([1.5, 2.0], [1.5, 2.0])"
+        },
+        {
+          "code": "aligned_duration_mismatches([1, 2], 'seconds', [1000, 2500], 'milliseconds')  # [1]",
+          "expected": "[1]"
+        },
+        {
+          "code": "aligned_duration_mismatches([0.5, 0.25], 'seconds', [500, 251], 'milliseconds')  # [1]",
+          "expected": "[1]"
+        },
+        {
+          "code": "aligned_duration_mismatches([1.0, float('nan'), float('nan')], 'minutes', [60, 60, float('nan')], 'seconds')  # [1]",
+          "expected": "[1]"
+        }
+      ],
+      "evidence": [
+        "xarray.coding.timedelta_resolution.decode_timedelta_counts",
+        "xarray.coding.times.decode_cf_timedelta",
+        "xarray.coding.times._numbers_to_timedelta",
+        "xarray.coding.times._check_higher_resolution",
+        "xarray.coding.times._netcdf_to_numpy_timeunit",
+        "xarray.namedarray.pycompat.to_numpy"
+      ],
+      "reference": "import numpy as np\n\nfrom xarray.coding.timedelta_resolution import decode_timedelta_counts\nfrom xarray.namedarray.pycompat import to_numpy\n\n\ndef nested_timedelta_counts(data, units: str, time_unit: str = \"ns\") -> tuple:\n    # to_numpy may hand back the caller's own buffer (ndarray / DataArray),\n    # and the decoder refines float resolution in place -> copy first.\n    arr = np.array(to_numpy(data), copy=True)\n    dtype_str, flat = decode_timedelta_counts(arr, units, time_unit)\n    if len(flat) != arr.size:\n        raise ValueError(\"decoded size does not match input size\")\n    holder = np.empty(len(flat), dtype=object)\n    for i, value in enumerate(flat):\n        holder[i] = value\n    nested = holder.reshape(arr.shape).tolist()\n    return (dtype_str, nested)\n\n\ndef durations_in_seconds(data, units: str, time_unit: str = \"ns\") -> list:\n    arr = np.array(to_numpy(data), copy=True)\n    dtype_str, flat = decode_timedelta_counts(arr, units, time_unit)\n    unit, _ = np.datetime_data(np.dtype(dtype_str))\n    per_second = int(np.timedelta64(1, \"s\") // np.timedelta64(1, unit))\n    out = []\n    for count in flat:\n        out.append(None if count is None else count / per_second)\n    return out\n\n\ndef aligned_duration_mismatches(a, units_a: str, b, units_b: str) -> list:\n    arr_a = np.array(to_numpy(a), copy=True)\n    arr_b = np.array(to_numpy(b), copy=True)\n    if arr_a.shape != arr_b.shape:\n        raise ValueError(f\"shape mismatch: {arr_a.shape} vs {arr_b.shape}\")\n    dt_a, flat_a = decode_timedelta_counts(arr_a, units_a, \"s\")\n    dt_b, flat_b = decode_timedelta_counts(arr_b, units_b, \"s\")\n    step_a = np.timedelta64(1, np.datetime_data(np.dtype(dt_a))[0])\n    step_b = np.timedelta64(1, np.datetime_data(np.dtype(dt_b))[0])\n    finest = step_a if step_a <= step_b else step_b\n    scale_a = int(step_a // finest)\n    scale_b = int(step_b // finest)\n    mismatches = []\n    for i, (x, y) in enumerate(zip(flat_a, flat_b)):\n        xs = None if x is None else x * scale_a\n        ys = None if y is None else y * scale_b\n        if xs != ys:\n            mismatches.append(i)\n    return mismatches\n"
+    },
+    {
+      "index": 3,
+      "module": "xarray.coding.duration_screening",
+      "path": "xarray/coding/duration_screening.py",
+      "goal": "Before decoding CF duration variables we want to screen them: find out which unit and reference date xarray reads from a units attribute, which individual values would decode to NaT and which would be rejected as unrepresentable, so that one bad value doesn't make the whole array fail. We also want to compare two encodings of the same durations even when some entries are out of range. Any out-of-range entry should be reported as a difference, and the rest should be compared the way xarray decodes them. Units may be bare ('hours') or CF-style ('hours since 2000-01-01'), and the answers must match xarray's own parsing and decoding.",
+      "functions": [
+        {
+          "name": "split_duration_units",
+          "signature": "split_duration_units(units: str) -> tuple",
+          "returns": "tuple (str numpy unit code such as 'h', 'D', 'ms'; str reference date or None when the units have no 'since' part)",
+          "behavior": "Splits a units attribute the way the package's CF time-unit parsing does and maps the duration part to the numpy unit code the package uses. The whitespace handling, reference-date normalisation and accepted spellings all follow the package. Bare units give None for the date. Unknown duration units raise ValueError."
+        },
+        {
+          "name": "duration_value_status",
+          "signature": "duration_value_status(values, units: str) -> list",
+          "returns": "list[str] in flattened C order, each one of 'ok', 'nat', 'overflow'; [] for empty input",
+          "behavior": "Classifies every element on its own, using the package's per-scalar CF timedelta decoding and range check for the unit from split_duration_units. 'nat' means the package treats the element as an encoded NaT. 'overflow' means the package rejects it as unrepresentable. Accepts any duck array the package can convert to numpy. The input is not modified."
+        },
+        {
+          "name": "overflow_tolerant_mismatches",
+          "signature": "overflow_tolerant_mismatches(a, units_a: str, b, units_b: str) -> list",
+          "returns": "list[int]: ascending, unique flat (C-order) indices",
+          "behavior": "Returns every position where either side would overflow, together with every position where the remaining values decode to different durations, compared exactly as the package's existing aligned-duration comparison does. Units may include a 'since' clause. Raises ValueError on shape mismatch. Inputs are not modified."
+        }
+      ],
+      "requirement": "Before decoding CF duration variables we want to screen them: find out which unit and reference date xarray reads from a units attribute, which individual values would decode to NaT and which would be rejected as unrepresentable, so that one bad value doesn't make the whole array fail. We also want to compare two encodings of the same durations even when some entries are out of range. Any out-of-range entry should be reported as a difference, and the rest should be compared the way xarray decodes them. Units may be bare ('hours') or CF-style ('hours since 2000-01-01'), and the answers must match xarray's own parsing and decoding.\n\nCreate the file `xarray/coding/duration_screening.py`, importable as `xarray.coding.duration_screening`, with these functions:\n\n- `split_duration_units(units: str) -> tuple`\n  Behavior: Splits a units attribute the way the package's CF time-unit parsing does and maps the duration part to the numpy unit code the package uses. The whitespace handling, reference-date normalisation and accepted spellings all follow the package. Bare units give None for the date. Unknown duration units raise ValueError.\n  Returns: tuple (str numpy unit code such as 'h', 'D', 'ms'; str reference date or None when the units have no 'since' part)\n\n- `duration_value_status(values, units: str) -> list`\n  Behavior: Classifies every element on its own, using the package's per-scalar CF timedelta decoding and range check for the unit from split_duration_units. 'nat' means the package treats the element as an encoded NaT. 'overflow' means the package rejects it as unrepresentable. Accepts any duck array the package can convert to numpy. The input is not modified.\n  Returns: list[str] in flattened C order, each one of 'ok', 'nat', 'overflow'; [] for empty input\n\n- `overflow_tolerant_mismatches(a, units_a: str, b, units_b: str) -> list`\n  Behavior: Returns every position where either side would overflow, together with every position where the remaining values decode to different durations, compared exactly as the package's existing aligned-duration comparison does. Units may include a 'since' clause. Raises ValueError on shape mismatch. Inputs are not modified.\n  Returns: list[int]: ascending, unique flat (C-order) indices",
+      "targets": [
+        {
+          "name": "xarray.coding.timedelta_inspection.aligned_duration_mismatches",
+          "kind": "self",
+          "callees": [
+            "numpy.array",
+            "numpy.datetime_data",
+            "numpy.dtype",
+            "numpy.timedelta64",
+            "xarray.coding.timedelta_resolution.decode_timedelta_counts",
+            "xarray.namedarray.pycompat.to_numpy"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._check_timedelta_range",
+          "kind": "repo",
+          "callees": [
+            "numpy.isnat",
+            "pandas.to_timedelta",
+            "xarray.coding.times._decode_to_timedelta"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._decode_to_timedelta",
+          "kind": "repo",
+          "callees": [
+            "numpy.iinfo",
+            "numpy.int64",
+            "numpy.isnan",
+            "numpy.timedelta64",
+            "pandas.errors.OutOfBoundsTimedelta"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._netcdf_to_numpy_timeunit",
+          "kind": "repo",
+          "callees": [
+            "typing.cast"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._unpack_netcdf_time_units",
+          "kind": "repo",
+          "callees": [
+            "re.match",
+            "xarray.coding.times._ensure_padded_year"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.pycompat.to_numpy",
+          "kind": "repo",
+          "callees": [
+            "numpy.asarray",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type",
+            "xarray.namedarray.pycompat.array_type",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1,
+          "end": 120,
+          "why": "_netcdf_to_numpy_timeunit lowercases the unit, adds a plural 's' and maps it to a numpy code ('m' means minutes, 'D' means days). Unknown names raise KeyError, not ValueError."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 120,
+          "end": 220,
+          "why": "_ensure_padded_year / _unpack_netcdf_time_units: the regex '(.+) since (.+)' strips whitespace around each part. A year without four digits is zero-padded (with a SerializationWarning), and if there is no 'since' clause it raises ValueError."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 220,
+          "end": 420,
+          "why": "_decode_to_timedelta treats int64.min (for ints) and NaN (for floats) as the only NaT sentinels, and raises OutOfBoundsTimedelta for values beyond the int64 range, including large uint64 values. _check_timedelta_range also sends non-NaT deltas through pd.to_timedelta, so values that fit in numpy but not in pandas are still rejected."
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 420,
+          "end": 700,
+          "why": "decode_cf_timedelta range-checks only nanmin/nanmax and raises for the whole array. Its units must be bare (with no 'since' clause), because it passes them straight to _netcdf_to_numpy_timeunit."
+        },
+        {
+          "path": "xarray/coding/timedelta_inspection.py",
+          "start": 1,
+          "end": 60,
+          "why": "aligned_duration_mismatches decodes with time_unit='s', rescales to the finer of the decoded resolutions, treats NaT as equal only to NaT, and raises on a shape mismatch."
+        },
+        {
+          "path": "xarray/namedarray/pycompat.py",
+          "start": 100,
+          "end": 160,
+          "why": "to_numpy may return the caller's own buffer, so a copy is needed before overflowing entries are overwritten."
+        }
+      ],
+      "calls": [
+        {
+          "code": "split_duration_units('hours since 2000-01-01') == ('h', '2000-01-01')",
+          "expected": "True"
+        },
+        {
+          "code": "split_duration_units('Days since 1-1-1 00:00') == ('D', '0001-1-1 00:00')",
+          "expected": "True"
+        },
+        {
+          "code": "split_duration_units('minutes since  1999-12-31 ') == ('m', '1999-12-31')",
+          "expected": "True"
+        },
+        {
+          "code": "split_duration_units('millisecond') == ('ms', None)",
+          "expected": "True"
+        },
+        {
+          "code": "duration_value_status([1, -9223372036854775808, 3], 'hours') == ['ok', 'nat', 'ok']",
+          "expected": "True"
+        },
+        {
+          "code": "duration_value_status([1.0, float('nan'), 1e19], 'seconds') == ['ok', 'nat', 'overflow']",
+          "expected": "True"
+        },
+        {
+          "code": "duration_value_status(np.array([10**5, 2 * 10**14]), 'days since 1970-01-01') == ['ok', 'overflow']",
+          "expected": "True"
+        },
+        {
+          "code": "duration_value_status(np.array([5, 2**63], dtype=np.uint64), 'seconds') == ['ok', 'overflow']",
+          "expected": "True"
+        },
+        {
+          "code": "duration_value_status([], 'hours') == []",
+          "expected": "True"
+        },
+        {
+          "code": "overflow_tolerant_mismatches([1, 2, 3], 'hours', [60, 121, 180], 'minutes') == [1]",
+          "expected": "True"
+        },
+        {
+          "code": "overflow_tolerant_mismatches([1.0, 1e19, float('nan')], 'seconds since 2000-01-01', [1000, 0, -9223372036854775808], 'milliseconds') == [1]",
+          "expected": "True"
+        },
+        {
+          "code": "overflow_tolerant_mismatches([[1, 2], [3, 4]], 'days', [[24, 48], [72, 95]], 'hours') == [3]",
+          "expected": "True"
+        },
+        {
+          "code": "overflow_tolerant_mismatches([5], 'seconds', [2 * 10**14], 'days') == [0]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.coding.timedelta_inspection.aligned_duration_mismatches",
+        "xarray.namedarray.pycompat.to_numpy",
+        "xarray.coding.times.decode_cf_timedelta",
+        "xarray.coding.times._check_timedelta_range",
+        "xarray.coding.times._decode_to_timedelta",
+        "xarray.coding.times._unpack_netcdf_time_units"
+      ],
+      "reference": "import warnings\n\nimport numpy as np\nfrom pandas.errors import OutOfBoundsTimedelta\n\nfrom xarray.coding.timedelta_inspection import aligned_duration_mismatches\nfrom xarray.coding.times import (\n    _check_timedelta_range,\n    _decode_to_timedelta,\n    _netcdf_to_numpy_timeunit,\n    _unpack_netcdf_time_units,\n)\nfrom xarray.namedarray.pycompat import to_numpy\n\n\ndef split_duration_units(units: str) -> tuple:\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        try:\n            delta_units, ref_date = _unpack_netcdf_time_units(units)\n        except ValueError:\n            delta_units, ref_date = units.strip(), None\n    try:\n        code = _netcdf_to_numpy_timeunit(delta_units)\n    except KeyError as err:\n        raise ValueError(f\"unknown duration units: {delta_units!r}\") from err\n    return (code, ref_date)\n\n\ndef duration_value_status(values, units: str) -> list:\n    code, _ = split_duration_units(units)\n    flat = np.array(to_numpy(values), copy=True).reshape(-1)\n    status = []\n    for i in range(flat.size):\n        value = flat[i]\n        try:\n            delta = _decode_to_timedelta(value, code)\n            if np.isnat(delta):\n                status.append(\"nat\")\n                continue\n            _check_timedelta_range(value, code, \"s\")\n        except (OutOfBoundsTimedelta, OverflowError):\n            status.append(\"overflow\")\n            continue\n        status.append(\"ok\")\n    return status\n\n\ndef overflow_tolerant_mismatches(a, units_a: str, b, units_b: str) -> list:\n    arr_a = np.array(to_numpy(a), copy=True)\n    arr_b = np.array(to_numpy(b), copy=True)\n    if arr_a.shape != arr_b.shape:\n        raise ValueError(f\"shape mismatch: {arr_a.shape} vs {arr_b.shape}\")\n    bare = []\n    for units in (units_a, units_b):\n        try:\n            bare.append(_unpack_netcdf_time_units(units)[0])\n        except ValueError:\n            bare.append(units.strip())\n    status_a = duration_value_status(arr_a, units_a)\n    status_b = duration_value_status(arr_b, units_b)\n    bad = [\n        i\n        for i, (sa, sb) in enumerate(zip(status_a, status_b))\n        if sa == \"overflow\" or sb == \"overflow\"\n    ]\n    flat_a = arr_a.reshape(-1)\n    flat_b = arr_b.reshape(-1)\n    for i in bad:\n        flat_a[i] = 0\n        flat_b[i] = 0\n    found = aligned_duration_mismatches(arr_a, bare[0], arr_b, bare[1])\n    return sorted(set(found) | set(bad))\n"
+    },
+    {
+      "index": 4,
+      "module": "xarray.coding.duration_scaling",
+      "path": "xarray/coding/duration_scaling.py",
+      "goal": "When we screen CF duration variables we also want the screened values in physical terms: how long one unit of a units attribute is, what each element means in seconds, and what the counts become when re-expressed in a finer unit. Add a module under xarray.coding that answers these three questions. Units may be bare or carry a 'since' clause, unit spellings must be accepted exactly as xarray accepts them, and which elements count as missing or unrepresentable must be whatever xarray's existing per-element duration screening reports.",
+      "functions": [
+        {
+          "name": "unit_step_seconds",
+          "signature": "unit_step_seconds(units: str) -> float",
+          "returns": "float: the length of one unit in seconds (e.g. 3600.0 for hours)",
+          "behavior": "Takes the duration part of a units attribute (any 'since' clause and surrounding whitespace removed the way the package's CF time-unit parsing does), builds the package's one-unit numpy timedelta for it and returns its length in seconds as a Python float. Spellings follow the package; unknown units raise ValueError."
+        },
+        {
+          "name": "screened_seconds",
+          "signature": "screened_seconds(values, units: str) -> tuple",
+          "returns": "tuple (list[float | None] in flattened C order, list[int] ascending flat indices of overflowing elements)",
+          "behavior": "Classifies each element with the package's existing duration screening. Elements screened ok become Python float: the encoded number times unit_step_seconds(units), no rounding. Elements screened as NaT or overflow become None; overflow positions are also listed. Accepts any duck array the package converts; input unchanged; empty input gives ([], [])."
+        },
+        {
+          "name": "rescaled_counts",
+          "signature": "rescaled_counts(values, units: str, target_units: str) -> list",
+          "returns": "list[int | None] in flattened C order",
+          "behavior": "Re-expresses each element screened ok by the package's duration screening as a Python int count of target_units, using the ratio of the package's one-unit timedeltas for both units (either may carry 'since'). Raises ValueError if the source unit is not a whole multiple of the target or a scaled value is fractional. NaT and overflow elements give None."
+        }
+      ],
+      "requirement": "When we screen CF duration variables we also want the screened values in physical terms: how long one unit of a units attribute is, what each element means in seconds, and what the counts become when re-expressed in a finer unit. Add a module under xarray.coding that answers these three questions. Units may be bare or carry a 'since' clause, unit spellings must be accepted exactly as xarray accepts them, and which elements count as missing or unrepresentable must be whatever xarray's existing per-element duration screening reports.\n\nCreate the file `xarray/coding/duration_scaling.py`, importable as `xarray.coding.duration_scaling`, with these functions:\n\n- `unit_step_seconds(units: str) -> float`\n  Behavior: Takes the duration part of a units attribute (any 'since' clause and surrounding whitespace removed the way the package's CF time-unit parsing does), builds the package's one-unit numpy timedelta for it and returns its length in seconds as a Python float. Spellings follow the package; unknown units raise ValueError.\n  Returns: float: the length of one unit in seconds (e.g. 3600.0 for hours)\n\n- `screened_seconds(values, units: str) -> tuple`\n  Behavior: Classifies each element with the package's existing duration screening. Elements screened ok become Python float: the encoded number times unit_step_seconds(units), no rounding. Elements screened as NaT or overflow become None; overflow positions are also listed. Accepts any duck array the package converts; input unchanged; empty input gives ([], []).\n  Returns: tuple (list[float | None] in flattened C order, list[int] ascending flat indices of overflowing elements)\n\n- `rescaled_counts(values, units: str, target_units: str) -> list`\n  Behavior: Re-expresses each element screened ok by the package's duration screening as a Python int count of target_units, using the ratio of the package's one-unit timedeltas for both units (either may carry 'since'). Raises ValueError if the source unit is not a whole multiple of the target or a scaled value is fractional. NaT and overflow elements give None.\n  Returns: list[int | None] in flattened C order",
+      "targets": [
+        {
+          "name": "xarray.coding.duration_screening.duration_value_status",
+          "kind": "self",
+          "callees": [
+            "numpy.array",
+            "numpy.isnat",
+            "xarray.coding.duration_screening.split_duration_units",
+            "xarray.coding.times._check_timedelta_range",
+            "xarray.coding.times._decode_to_timedelta",
+            "xarray.namedarray.pycompat.to_numpy"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._unit_timedelta_numpy",
+          "kind": "repo",
+          "callees": [
+            "numpy.timedelta64",
+            "xarray.coding.times._netcdf_to_numpy_timeunit"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._unpack_netcdf_time_units",
+          "kind": "repo",
+          "callees": [
+            "re.match",
+            "xarray.coding.times._ensure_padded_year"
+          ]
+        },
+        {
+          "name": "xarray.namedarray.pycompat.to_numpy",
+          "kind": "repo",
+          "callees": [
+            "numpy.asarray",
+            "xarray.namedarray.parallelcompat.get_chunked_array_type",
+            "xarray.namedarray.pycompat.array_type",
+            "xarray.namedarray.pycompat.is_chunked_array"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/times.py",
+          "start": 100,
+          "end": 135,
+          "why": "_netcdf_to_numpy_timeunit: lowercases and appends a trailing 's' before lookup, so 'Day' is accepted but 'ms' is not, and unknown spellings raise KeyError rather than ValueError"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 135,
+          "end": 160,
+          "why": "_unit_timedelta_numpy: builds the one-unit timedelta64 but does not strip a 'since' clause or whitespace, so the bare unit must be extracted first"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 190,
+          "end": 225,
+          "why": "_unpack_netcdf_time_units: regex split on ' since ', strips whitespace, pads the reference year (may warn) and raises ValueError for bare units"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 280,
+          "end": 360,
+          "why": "_decode_to_timedelta / _check_timedelta_range: NaT encoded as int64.min for ints and NaN for floats; values beyond int64 or uint overflow raise OutOfBoundsTimedelta; floats are truncated by the scalar multiply"
+        },
+        {
+          "path": "xarray/coding/duration_screening.py",
+          "start": 1,
+          "end": 50,
+          "why": "split_duration_units and duration_value_status: the 'ok'/'nat'/'overflow' labels in flattened C order, empty-input behaviour, and which exceptions map to overflow"
+        },
+        {
+          "path": "xarray/namedarray/pycompat.py",
+          "start": 100,
+          "end": 140,
+          "why": "to_numpy: may return the caller's own buffer, so a copy is needed before flattening"
+        }
+      ],
+      "calls": [
+        {
+          "code": "unit_step_seconds('hours since 2000-01-01')  # 3600.0",
+          "expected": "3600.0"
+        },
+        {
+          "code": "unit_step_seconds('Day')  # 86400.0",
+          "expected": "86400.0"
+        },
+        {
+          "code": "unit_step_seconds('milliseconds')  # 0.001",
+          "expected": "0.001"
+        },
+        {
+          "code": "unit_step_seconds('  minute ')  # 60.0",
+          "expected": "60.0"
+        },
+        {
+          "code": "screened_seconds([1.5, float('nan'), 1e20], 'hours')  # ([5400.0, None, None], [2])",
+          "expected": "([5400.0, None, None], [2])"
+        },
+        {
+          "code": "screened_seconds([[0, 2], [-3, -9223372036854775808]], 'minutes since 1990-1-1')  # ([0.0, 120.0, -180.0, None], [])",
+          "expected": "([0.0, 120.0, -180.0, None], [])"
+        },
+        {
+          "code": "screened_seconds([], 'days')  # ([], [])",
+          "expected": "([], [])"
+        },
+        {
+          "code": "screened_seconds([18446744073709551615], 'seconds')  # ([None], [0])",
+          "expected": "([None], [0])"
+        },
+        {
+          "code": "screened_seconds([250, 500], 'milliseconds')  # ([0.25, 0.5], [])",
+          "expected": "([0.25, 0.5], [])"
+        },
+        {
+          "code": "rescaled_counts([1, 2, -9223372036854775808], 'hours', 'minutes')  # [60, 120, None]",
+          "expected": "[60, 120, None]"
+        },
+        {
+          "code": "rescaled_counts([1.5, float('nan'), 0.25], 'days since 2001-01-01', 'hours')  # [36, None, 6]",
+          "expected": "[36, None, 6]"
+        },
+        {
+          "code": "rescaled_counts([3, 1e20], 'seconds', 'milliseconds')  # [3000, None]",
+          "expected": "[3000, None]"
+        },
+        {
+          "code": "rescaled_counts([], 'hours', 'seconds')  # []",
+          "expected": "[]"
+        }
+      ],
+      "evidence": [
+        "xarray.coding.duration_screening.duration_value_status",
+        "xarray.coding.times._check_timedelta_range",
+        "xarray.coding.times._decode_to_timedelta",
+        "xarray.coding.times._netcdf_to_numpy_timeunit",
+        "xarray.coding.times._unpack_netcdf_time_units",
+        "xarray.coding.times._unit_timedelta_numpy"
+      ],
+      "reference": "import warnings\n\nimport numpy as np\n\nfrom xarray.coding.duration_screening import duration_value_status\nfrom xarray.coding.times import _unit_timedelta_numpy, _unpack_netcdf_time_units\nfrom xarray.namedarray.pycompat import to_numpy\n\n\ndef unit_step_seconds(units: str) -> float:\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        try:\n            bare, _ = _unpack_netcdf_time_units(units)\n        except ValueError:\n            bare = units.strip()\n    try:\n        step = _unit_timedelta_numpy(bare)\n    except KeyError as err:\n        raise ValueError(f\"unknown duration units: {bare!r}\") from err\n    return float(step / np.timedelta64(1, \"s\"))\n\n\ndef screened_seconds(values, units: str) -> tuple:\n    arr = np.array(to_numpy(values), copy=True)\n    status = duration_value_status(arr, units)\n    if not status:\n        return ([], [])\n    step = unit_step_seconds(units)\n    flat = arr.reshape(-1)\n    seconds = []\n    overflow = []\n    for i, label in enumerate(status):\n        if label == \"ok\":\n            seconds.append(float(flat[i]) * step)\n        else:\n            seconds.append(None)\n            if label == \"overflow\":\n                overflow.append(i)\n    return (seconds, overflow)\n\n\ndef rescaled_counts(values, units: str, target_units: str) -> list:\n    steps = []\n    for u in (units, target_units):\n        with warnings.catch_warnings():\n            warnings.simplefilter(\"ignore\")\n            try:\n                bare, _ = _unpack_netcdf_time_units(u)\n            except ValueError:\n                bare = u.strip()\n        try:\n            steps.append(_unit_timedelta_numpy(bare))\n        except KeyError as err:\n            raise ValueError(f\"unknown duration units: {bare!r}\") from err\n    src, tgt = steps\n    if src % tgt != np.timedelta64(0, \"ns\"):\n        raise ValueError(f\"{units!r} is not a whole multiple of {target_units!r}\")\n    factor = int(src // tgt)\n    arr = np.array(to_numpy(values), copy=True)\n    status = duration_value_status(arr, units)\n    flat = arr.reshape(-1)\n    out = []\n    for i, label in enumerate(status):\n        if label != \"ok\":\n            out.append(None)\n            continue\n        value = flat[i]\n        if value.dtype.kind == \"f\":\n            scaled = float(value) * factor\n            if not scaled.is_integer():\n                raise ValueError(f\"element {i} is fractional in {target_units!r}\")\n            out.append(int(scaled))\n        else:\n            out.append(int(value) * factor)\n    return out\n"
+    },
+    {
+      "index": 5,
+      "module": "xarray.coding.duration_units",
+      "path": "xarray/coding/duration_units.py",
+      "goal": "When we tidy CF duration variables we want to write their units attributes the way xarray itself spells them, find the coarsest standard unit that still keeps every screened value a whole number, and move durations to a new reference date without losing exactness. Add a module under xarray.coding that does these three things. Unit spellings, 'since' parsing, which elements count as missing or unrepresentable, and the choice of unit when a reference date moves must all match what xarray already does.",
+      "functions": [
+        {
+          "name": "canonical_units",
+          "signature": "canonical_units(units: str) -> str",
+          "returns": "str: the canonical CF duration spelling (e.g. 'hours'), followed by ' since <reference date>' when the input has a 'since' clause",
+          "behavior": "Rewrites a units attribute in the package's canonical CF spelling. The duration part goes through the package's CF-to-numpy unit mapping and back. The 'since' split, whitespace handling and reference-date normalisation follow the package's CF time-unit parsing. Unknown duration units raise ValueError."
+        },
+        {
+          "name": "coarsest_whole_unit",
+          "signature": "coarsest_whole_unit(values, units: str) -> str",
+          "returns": "str: one canonical CF unit name such as 'days', 'hours', 'minutes', 'milliseconds'",
+          "behavior": "Returns the coarsest canonical CF unit, checked in the order the package tries units when it infers them from time differences, in which every element the package's duration screening marks ok is an exact whole count. Elements marked NaT or overflow are ignored. If no element is ok, returns the canonical spelling of the source unit."
+        },
+        {
+          "name": "rebased_counts",
+          "signature": "rebased_counts(values, units: str, reference: str) -> tuple",
+          "returns": "tuple (str canonical CF unit name, list[int | None] in flattened C order with None for elements not screened ok)",
+          "behavior": "Re-expresses 'X since D' durations as whole counts since the new reference date. The units are the ones the package's encoder needs when the reference moves. Counts are the package's rescaled counts in those units, shifted by the gap between the two dates. Raises ValueError when units has no 'since' clause."
+        }
+      ],
+      "requirement": "When we tidy CF duration variables we want to write their units attributes the way xarray itself spells them, find the coarsest standard unit that still keeps every screened value a whole number, and move durations to a new reference date without losing exactness. Add a module under xarray.coding that does these three things. Unit spellings, 'since' parsing, which elements count as missing or unrepresentable, and the choice of unit when a reference date moves must all match what xarray already does.\n\nCreate the file `xarray/coding/duration_units.py`, importable as `xarray.coding.duration_units`, with these functions:\n\n- `canonical_units(units: str) -> str`\n  Behavior: Rewrites a units attribute in the package's canonical CF spelling. The duration part goes through the package's CF-to-numpy unit mapping and back. The 'since' split, whitespace handling and reference-date normalisation follow the package's CF time-unit parsing. Unknown duration units raise ValueError.\n  Returns: str: the canonical CF duration spelling (e.g. 'hours'), followed by ' since <reference date>' when the input has a 'since' clause\n\n- `coarsest_whole_unit(values, units: str) -> str`\n  Behavior: Returns the coarsest canonical CF unit, checked in the order the package tries units when it infers them from time differences, in which every element the package's duration screening marks ok is an exact whole count. Elements marked NaT or overflow are ignored. If no element is ok, returns the canonical spelling of the source unit.\n  Returns: str: one canonical CF unit name such as 'days', 'hours', 'minutes', 'milliseconds'\n\n- `rebased_counts(values, units: str, reference: str) -> tuple`\n  Behavior: Re-expresses 'X since D' durations as whole counts since the new reference date. The units are the ones the package's encoder needs when the reference moves. Counts are the package's rescaled counts in those units, shifted by the gap between the two dates. Raises ValueError when units has no 'since' clause.\n  Returns: tuple (str canonical CF unit name, list[int | None] in flattened C order with None for elements not screened ok)",
+      "targets": [
+        {
+          "name": "xarray.coding.duration_scaling.rescaled_counts",
+          "kind": "self",
+          "callees": [
+            "numpy.array",
+            "numpy.timedelta64",
+            "warnings.catch_warnings",
+            "warnings.simplefilter",
+            "xarray.coding.duration_screening.duration_value_status",
+            "xarray.coding.times._unit_timedelta_numpy",
+            "xarray.coding.times._unpack_netcdf_time_units",
+            "xarray.namedarray.pycompat.to_numpy"
+          ]
+        },
+        {
+          "name": "xarray.coding.duration_screening.split_duration_units",
+          "kind": "self",
+          "callees": [
+            "warnings.catch_warnings",
+            "warnings.simplefilter",
+            "xarray.coding.times._netcdf_to_numpy_timeunit",
+            "xarray.coding.times._unpack_netcdf_time_units"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._infer_needed_units_numpy",
+          "kind": "repo",
+          "callees": [
+            "numpy.timedelta64",
+            "xarray.coding.times._infer_time_units_from_diff",
+            "xarray.coding.times._numpy_to_netcdf_timeunit",
+            "xarray.coding.times._unit_timedelta_numpy",
+            "xarray.coding.times._unpack_time_unit_and_ref_date"
+          ]
+        },
+        {
+          "name": "xarray.coding.times._numpy_to_netcdf_timeunit",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "xarray.coding.times._unit_timedelta_numpy",
+          "kind": "repo",
+          "callees": [
+            "numpy.timedelta64",
+            "xarray.coding.times._netcdf_to_numpy_timeunit"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/coding/duration_scaling.py",
+          "start": 1,
+          "end": 75,
+          "why": "rescaled_counts: strips 'since' before the unit lookup, needs the source unit to be a whole multiple of the target, gives None for elements not screened ok, and raises on fractional floats. So it can only scale to finer units, and coarser units need a separate divisibility check"
+        },
+        {
+          "path": "xarray/coding/duration_screening.py",
+          "start": 1,
+          "end": 60,
+          "why": "split_duration_units returns a numpy unit code (not a CF name) and None for the date when there is no 'since'; duration_value_status decides the nat/overflow labels for NaN floats and int sentinels"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 90,
+          "end": 135,
+          "why": "_netcdf_to_numpy_timeunit lowercases and adds a plural 's' before the lookup, so 'Hour' is accepted and numpy codes such as 'D' are rejected; _numpy_to_netcdf_timeunit gives the plural lowercase canonical names"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 135,
+          "end": 230,
+          "why": "_unpack_netcdf_time_units strips groups and pads years shorter than 4 digits ('1-1-1' -> '0001-1-1') with a warning; _unpack_time_unit_and_ref_date turns the reference into a tz-stripped pd.Timestamp"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 1050,
+          "end": 1120,
+          "why": "_infer_time_units_from_diff tries units coarsest-first (days..nanoseconds, the numpy list adds nanoseconds) and _infer_needed_units_numpy takes abs() of the reference gap and keeps the source unit when the gap divides evenly. So the units it returns are never coarser than the source, and the sign of the gap is lost"
+        },
+        {
+          "path": "xarray/coding/times.py",
+          "start": 80,
+          "end": 95,
+          "why": "_unit_timedelta_numpy builds np.timedelta64(1, code) from a CF name; dividing it by a timedelta gives integer step ratios"
+        }
+      ],
+      "calls": [
+        {
+          "code": "canonical_units('Hour')  # -> 'hours'",
+          "expected": "'hours'"
+        },
+        {
+          "code": "canonical_units('  MINUTES since 2000-01-01 ')  # -> 'minutes since 2000-01-01'",
+          "expected": "'minutes since 2000-01-01'"
+        },
+        {
+          "code": "canonical_units('day since 1-1-1')  # -> 'days since 0001-1-1'",
+          "expected": "'days since 0001-1-1'"
+        },
+        {
+          "code": "coarsest_whole_unit([48, 72], 'hours since 2000-01-01')  # -> 'days'",
+          "expected": "'days'"
+        },
+        {
+          "code": "coarsest_whole_unit([1.5, 3.0], 'hours')  # -> 'minutes'",
+          "expected": "'minutes'"
+        },
+        {
+          "code": "coarsest_whole_unit([0.25, float('nan')], 'days')  # -> 'hours'",
+          "expected": "'hours'"
+        },
+        {
+          "code": "coarsest_whole_unit([2.5], 'seconds')  # -> 'milliseconds'",
+          "expected": "'milliseconds'"
+        },
+        {
+          "code": "coarsest_whole_unit([], 'Second')  # -> 'seconds'",
+          "expected": "'seconds'"
+        },
+        {
+          "code": "coarsest_whole_unit([float('nan')], 'Minute')  # -> 'minutes'",
+          "expected": "'minutes'"
+        },
+        {
+          "code": "coarsest_whole_unit([-90], 'minutes')  # -> 'minutes'",
+          "expected": "'minutes'"
+        },
+        {
+          "code": "rebased_counts([0, 1, 2], 'days since 2000-01-01', '2000-01-02')  # -> ('days', [-1, 0, 1])",
+          "expected": "('days', [-1, 0, 1])"
+        },
+        {
+          "code": "rebased_counts([0, 1, float('nan')], 'days since 2000-01-01', '2000-01-01T06:00')  # -> ('hours', [-6, 18, None])",
+          "expected": "('hours', [-6, 18, None])"
+        },
+        {
+          "code": "rebased_counts([1.5], 'hours since 2000-01-01', '2000-01-01 00:30')  # -> ('minutes', [60])",
+          "expected": "('minutes', [60])"
+        }
+      ],
+      "evidence": [
+        "xarray.coding.duration_scaling.rescaled_counts",
+        "xarray.coding.times._unit_timedelta_numpy",
+        "xarray.coding.times._numpy_to_netcdf_timeunit",
+        "xarray.coding.times._netcdf_to_numpy_timeunit",
+        "xarray.coding.times._infer_needed_units_numpy"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\n\nfrom xarray.coding.duration_scaling import rescaled_counts\nfrom xarray.coding.duration_screening import split_duration_units\nfrom xarray.coding.times import (\n    _infer_needed_units_numpy,\n    _numpy_to_netcdf_timeunit,\n    _unit_timedelta_numpy,\n)\n\n\ndef canonical_units(units: str) -> str:\n    code, ref_date = split_duration_units(units)\n    name = _numpy_to_netcdf_timeunit(code)\n    if ref_date is None:\n        return name\n    return f\"{name} since {ref_date}\"\n\n\ndef coarsest_whole_unit(values, units: str) -> str:\n    code, _ = split_duration_units(units)\n    fallback = _numpy_to_netcdf_timeunit(code)\n    ns_counts = rescaled_counts(values, units, \"nanoseconds\")\n    present = [c for c in ns_counts if c is not None]\n    if not present:\n        return fallback\n    one_ns = np.timedelta64(1, \"ns\")\n    for candidate in (\"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\"):\n        name = _numpy_to_netcdf_timeunit(candidate)\n        step = int(_unit_timedelta_numpy(name) // one_ns)\n        if all(c % step == 0 for c in present):\n            return name\n    return \"nanoseconds\"\n\n\ndef rebased_counts(values, units: str, reference: str) -> tuple:\n    _, old_ref = split_duration_units(units)\n    if old_ref is None:\n        raise ValueError(f\"{units!r} has no reference date\")\n    old = pd.Timestamp(old_ref)\n    new = pd.Timestamp(reference)\n    needed = _infer_needed_units_numpy(new, units)\n    step = _unit_timedelta_numpy(needed)\n    gap = (old - new).to_timedelta64()\n    if gap % step != np.timedelta64(0, \"ns\"):\n        raise ValueError(f\"reference shift is not whole in {needed!r}\")\n    shift = int(gap // step)\n    counts = rescaled_counts(values, units, needed)\n    out = [None if c is None else c + shift for c in counts]\n    return (needed, out)\n"
+    }
+  ]
+}

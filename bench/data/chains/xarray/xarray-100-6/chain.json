@@ -1,0 +1,861 @@
+{
+  "chain_id": "xarray-100-6",
+  "repo": "xarray",
+  "sha": "2f3339b20e6ea0e856a0b89a2c75b00ad275f080",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "xarray.plot.axis_labels",
+      "path": "xarray/plot/axis_labels.py",
+      "goal": "Plotting helpers sometimes need to know, before or without drawing, what labels and figure geometry xarray's own plots would produce. Add a small module in xarray/plot that previews the axis labels a DataArray's dimensions and values would receive, computes the figure size the plotting functions would create for given size/aspect/figsize arguments, and labels a fresh axes exactly as the DataArray plot methods do (including date-axis formatting) so the outcome can be inspected.",
+      "functions": [
+        {
+          "name": "coord_labels",
+          "signature": "coord_labels(darray: DataArray, extra: str = \"\", skip: Iterable[Hashable] = ()) -> list[tuple[Hashable, str]]",
+          "returns": "list of (name, label) tuples of (Hashable, str): one per dimension in darray.dims order (excluding names in `skip`), followed by a final entry (darray.name, label) for the values themselves",
+          "behavior": "Returns the axis label xarray plots would print for every dimension of darray and for its values, with `extra` appended to the values' label exactly as plot suffixes are. Name precedence, units formatting, wrapping and LaTeX handling follow the package's label construction unchanged; dimensions lacking a coordinate are labelled as the package labels them."
+        },
+        {
+          "name": "figure_size",
+          "signature": "figure_size(figsize: Iterable[float] | None = None, size: float | None = None, aspect: float | str | None = None) -> tuple[float, float] | None",
+          "returns": "tuple (width, height) of Python floats rounded to 2 decimals, or None",
+          "behavior": "Returns the figure size in inches that the plotting functions would create for these arguments, without leaving any figure open. Argument validation and aspect interpretation follow the package's axis-creation rules. Returns None when the package would reuse/create the current axes instead of building a new figure."
+        },
+        {
+          "name": "label_axes",
+          "signature": "label_axes(darray: DataArray, x: Hashable, y: Hashable | None = None, size: float = 3.0) -> tuple[str, str, str, str]",
+          "returns": "tuple of 4 str: (xlabel, ylabel, x major formatter class name, y major formatter class name)",
+          "behavior": "Creates a new axes of the given size the way the plot functions do, labels it the way DataArray plots label x/y (x from coordinate `x`; y from coordinate `y`, or from darray's values when y is None), reads back labels and formatter class names, and closes the figure."
+        }
+      ],
+      "requirement": "Plotting helpers sometimes need to know, before or without drawing, what labels and figure geometry xarray's own plots would produce. Add a small module in xarray/plot that previews the axis labels a DataArray's dimensions and values would receive, computes the figure size the plotting functions would create for given size/aspect/figsize arguments, and labels a fresh axes exactly as the DataArray plot methods do (including date-axis formatting) so the outcome can be inspected.\n\nCreate the file `xarray/plot/axis_labels.py`, importable as `xarray.plot.axis_labels`, with these functions:\n\n- `coord_labels(darray: DataArray, extra: str = \"\", skip: Iterable[Hashable] = ()) -> list[tuple[Hashable, str]]`\n  Behavior: Returns the axis label xarray plots would print for every dimension of darray and for its values, with `extra` appended to the values' label exactly as plot suffixes are. Name precedence, units formatting, wrapping and LaTeX handling follow the package's label construction unchanged; dimensions lacking a coordinate are labelled as the package labels them.\n  Returns: list of (name, label) tuples of (Hashable, str): one per dimension in darray.dims order (excluding names in `skip`), followed by a final entry (darray.name, label) for the values themselves\n\n- `figure_size(figsize: Iterable[float] | None = None, size: float | None = None, aspect: float | str | None = None) -> tuple[float, float] | None`\n  Behavior: Returns the figure size in inches that the plotting functions would create for these arguments, without leaving any figure open. Argument validation and aspect interpretation follow the package's axis-creation rules. Returns None when the package would reuse/create the current axes instead of building a new figure.\n  Returns: tuple (width, height) of Python floats rounded to 2 decimals, or None\n\n- `label_axes(darray: DataArray, x: Hashable, y: Hashable | None = None, size: float = 3.0) -> tuple[str, str, str, str]`\n  Behavior: Creates a new axes of the given size the way the plot functions do, labels it the way DataArray plots label x/y (x from coordinate `x`; y from coordinate `y`, or from darray's values when y is None), reads back labels and formatter class names, and closes the figure.\n  Returns: tuple of 4 str: (xlabel, ylabel, x major formatter class name, y major formatter class name)",
+      "targets": [
+        {
+          "name": "xarray.plot.dataarray_plot._add_labels",
+          "kind": "repo",
+          "callees": [
+            "numpy.issubdtype",
+            "xarray.plot.utils._set_concise_date",
+            "xarray.plot.utils.label_from_attrs"
+          ]
+        },
+        {
+          "name": "xarray.plot.utils.get_axis",
+          "kind": "repo",
+          "callees": [
+            "xarray.core.utils.attempt_import",
+            "xarray.plot.utils._maybe_gca"
+          ]
+        },
+        {
+          "name": "xarray.plot.utils.label_from_attrs",
+          "kind": "repo",
+          "callees": [
+            "textwrap.wrap",
+            "xarray.plot.utils._get_units_from_attrs"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 0,
+          "end": 0,
+          "why": "label_from_attrs: name precedence long_name > standard_name > da.name > empty string; `extra` inserted between name and units; textwrap at width 30 joined with newlines unless name starts with '$' and has an even number of '$' (LaTeX left unwrapped)"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 0,
+          "end": 0,
+          "why": "_get_units_from_attrs: units rendered as ' [..]' suffix, pint units first, then attrs['units'] preferred over attrs['unit'], empty string when absent"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 0,
+          "end": 0,
+          "why": "get_axis: figsize/size/ax mutual exclusion errors; aspect None/'auto' uses rcParams figure.figsize ratio, 'equal' means 1, numeric is width/height; figsize=(size*aspect, size); aspect without size raises; no size/figsize falls back to current axes"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 0,
+          "end": 0,
+          "why": "_maybe_gca: reuses the active axes of the current figure if any exist, which is why no-size calls must not create/close a figure"
+        },
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 0,
+          "end": 0,
+          "why": "_add_labels: x/y/z positional pairing of darrays and suffixes (strict zip), None entries skipped, bool broadcast to three axes, datetime64 dtype triggers concise date formatting per axis"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 0,
+          "end": 0,
+          "why": "_set_concise_date: installs AutoDateLocator + ConciseDateFormatter as the major locator/formatter on the named axis"
+        }
+      ],
+      "calls": [
+        {
+          "code": "coord_labels(xr.DataArray([[1.0]], dims=(\"lat\", \"lon\"), name=\"sst\", attrs={\"long_name\": \"Sea surface temperature anomaly\", \"units\": \"K\"})) == [('lat', 'lat'), ('lon', 'lon'), ('sst', 'Sea surface temperature\\nanomaly [K]')]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_labels(xr.DataArray([1, 2], dims=\"t\", coords={\"t\": (\"t\", [0, 1], {\"standard_name\": \"time_offset\", \"unit\": \"s\"})})) == [('t', 'time_offset [s]'), (None, '')]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_labels(xr.DataArray([0], dims=\"z\", name=\"v\", attrs={\"standard_name\": \"height\", \"long_name\": \"Altitude\", \"units\": \"m\", \"unit\": \"km\"})) == [('z', 'z'), ('v', 'Altitude [m]')]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_labels(xr.DataArray([0], dims=\"x\", name=\"r\", attrs={\"long_name\": \"$x_{1}$ $y_{2}$ long ratio name here\", \"units\": \"m\"})) == [('x', 'x'), ('r', '$x_{1}$ $y_{2}$ long ratio name here [m]')]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_labels(xr.DataArray([0], dims=\"x\", name=\"p\", attrs={\"long_name\": \"$5 per unit of very long output quantity\", \"units\": \"USD\"}), skip=[\"x\"]) == [('p', '$5 per unit of very long\\noutput quantity [USD]')]",
+          "expected": "True"
+        },
+        {
+          "code": "coord_labels(xr.DataArray([0], dims=\"x\", name=\"u\", attrs={\"units\": \"m/s\"}), extra=\" (mean)\") == [('x', 'x'), ('u', 'u (mean) [m/s]')]",
+          "expected": "True"
+        },
+        {
+          "code": "figure_size(size=3) == (4.0, 3.0)",
+          "expected": "True"
+        },
+        {
+          "code": "figure_size(size=2, aspect=\"equal\") == (2.0, 2.0)",
+          "expected": "True"
+        },
+        {
+          "code": "figure_size(size=2, aspect=1.5) == (3.0, 2.0)",
+          "expected": "True"
+        },
+        {
+          "code": "figure_size(figsize=(5, 4)) == (5.0, 4.0)",
+          "expected": "True"
+        },
+        {
+          "code": "figure_size() is None",
+          "expected": "True"
+        },
+        {
+          "code": "label_axes(xr.DataArray([1.0, 2.0], dims=\"time\", coords={\"time\": np.array([\"2000-01-01\", \"2000-01-02\"], dtype=\"datetime64[ns]\")}, name=\"T\", attrs={\"units\": \"K\"}), \"time\") == ('time', 'T [K]', 'ConciseDateFormatter', 'ScalarFormatter')",
+          "expected": "True"
+        },
+        {
+          "code": "label_axes(xr.DataArray([[0.0]], dims=(\"y\", \"x\"), coords={\"y\": (\"y\", [1.0], {\"long_name\": \"Northing\", \"units\": \"km\"})}), \"x\", \"y\") == ('x', 'Northing [km]', 'ScalarFormatter', 'ScalarFormatter')",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.plot.utils.get_axis",
+        "xarray.plot.utils._maybe_gca",
+        "xarray.plot.utils.label_from_attrs",
+        "xarray.plot.dataarray_plot._add_labels",
+        "xarray.plot.utils._set_concise_date"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Hashable, Iterable\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.plot.dataarray_plot import _add_labels\nfrom xarray.plot.utils import get_axis, label_from_attrs\n\n\ndef coord_labels(darray, extra=\"\", skip=()):\n    skipped = set(skip)\n    out = []\n    for dim in darray.dims:\n        if dim in skipped:\n            continue\n        # darray[dim] falls back to a virtual range coordinate named after dim\n        out.append((dim, label_from_attrs(darray[dim])))\n    out.append((darray.name, label_from_attrs(darray, extra=extra)))\n    return out\n\n\ndef figure_size(figsize=None, size=None, aspect=None):\n    import matplotlib.pyplot as plt\n\n    if figsize is None and size is None:\n        if aspect is not None:\n            # let the package raise its own validation error\n            get_axis(aspect=aspect)\n        return None\n    ax = get_axis(figsize=figsize, size=size, aspect=aspect)\n    try:\n        width, height = ax.figure.get_size_inches()\n    finally:\n        plt.close(ax.figure)\n    return (round(float(width), 2), round(float(height), 2))\n\n\ndef label_axes(darray, x, y=None, size=3.0):\n    import matplotlib.pyplot as plt\n\n    ax = get_axis(size=size)\n    try:\n        xplt = darray[x]\n        yplt = darray if y is None else darray[y]\n        _add_labels(True, (xplt, yplt, None), (\"\", \"\", \"\"), ax)\n        result = (\n            ax.get_xlabel(),\n            ax.get_ylabel(),\n            type(ax.xaxis.get_major_formatter()).__name__,\n            type(ax.yaxis.get_major_formatter()).__name__,\n        )\n    finally:\n        plt.close(ax.figure)\n    return result\n"
+    },
+    {
+      "index": 2,
+      "module": "xarray.plot.facet_labels",
+      "path": "xarray/plot/facet_labels.py",
+      "goal": "Before laying out a multi-panel figure, we want to know what text xarray's faceted line plots actually put on each panel. Add a module in xarray/plot that draws a faceted line plot off-screen and reports each visible panel's title and axis labels, plus the figure legend's title and entries. It should also compare each facet's title with the title and x-axis formatting that panel gets when it is plotted on its own, so differences between the two (units, truncation, date formatting) are easy to see.",
+      "functions": [
+        {
+          "name": "facet_line_labels",
+          "signature": "facet_line_labels(darray: DataArray, x: Hashable, col: Hashable | None = None, row: Hashable | None = None, col_wrap: int | None = None, hue: Hashable | None = None) -> list[tuple[str, str, str]]",
+          "returns": "list of 3-tuples of str (title, xlabel, ylabel), one per visible panel, in row-major order of the facet grid; empty panels are omitted",
+          "behavior": "Draws darray as a faceted line plot with the package's own grid and line-mapping machinery (no legend), reads back each visible panel's title, x label and y label, and closes the figure. Which panels carry titles and labels, and their text, are exactly what the package's facet finalisation produces."
+        },
+        {
+          "name": "facet_legend",
+          "signature": "facet_legend(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None) -> tuple[str, list[str]] | None",
+          "returns": "tuple (legend title str, list of entry label str in legend order), or None when the grid draws no figure legend",
+          "behavior": "Draws a faceted line plot with the legend enabled and returns the title and entry texts of the figure-level legend the package adds, then closes the figure. Hue inference, the legend title and the entry order follow the package's line-facet behaviour unchanged."
+        },
+        {
+          "name": "panel_titles",
+          "signature": "panel_titles(darray: DataArray, x: Hashable, col: Hashable) -> list[tuple[str, str, str, str]]",
+          "returns": "list of 4-tuples of str (facet title, standalone title, standalone xlabel, standalone x major formatter class name), one per value of col in the grid's panel order",
+          "behavior": "For each panel of a col-faceted line plot, pairs the title the facet grid gives it with the title a standalone line plot of that panel's slice would get, plus the x label and x formatter class name that a fresh, singly labelled axes shows for it. Figures are closed."
+        }
+      ],
+      "requirement": "Before laying out a multi-panel figure, we want to know what text xarray's faceted line plots actually put on each panel. Add a module in xarray/plot that draws a faceted line plot off-screen and reports each visible panel's title and axis labels, plus the figure legend's title and entries. It should also compare each facet's title with the title and x-axis formatting that panel gets when it is plotted on its own, so differences between the two (units, truncation, date formatting) are easy to see.\n\nCreate the file `xarray/plot/facet_labels.py`, importable as `xarray.plot.facet_labels`, with these functions:\n\n- `facet_line_labels(darray: DataArray, x: Hashable, col: Hashable | None = None, row: Hashable | None = None, col_wrap: int | None = None, hue: Hashable | None = None) -> list[tuple[str, str, str]]`\n  Behavior: Draws darray as a faceted line plot with the package's own grid and line-mapping machinery (no legend), reads back each visible panel's title, x label and y label, and closes the figure. Which panels carry titles and labels, and their text, are exactly what the package's facet finalisation produces.\n  Returns: list of 3-tuples of str (title, xlabel, ylabel), one per visible panel, in row-major order of the facet grid; empty panels are omitted\n\n- `facet_legend(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None) -> tuple[str, list[str]] | None`\n  Behavior: Draws a faceted line plot with the legend enabled and returns the title and entry texts of the figure-level legend the package adds, then closes the figure. Hue inference, the legend title and the entry order follow the package's line-facet behaviour unchanged.\n  Returns: tuple (legend title str, list of entry label str in legend order), or None when the grid draws no figure legend\n\n- `panel_titles(darray: DataArray, x: Hashable, col: Hashable) -> list[tuple[str, str, str, str]]`\n  Behavior: For each panel of a col-faceted line plot, pairs the title the facet grid gives it with the title a standalone line plot of that panel's slice would get, plus the x label and x formatter class name that a fresh, singly labelled axes shows for it. Figures are closed.\n  Returns: list of 4-tuples of str (facet title, standalone title, standalone xlabel, standalone x major formatter class name), one per value of col in the grid's panel order",
+      "targets": [
+        {
+          "name": "xarray.plot.axis_labels.label_axes",
+          "kind": "self",
+          "callees": [
+            "matplotlib.pyplot.close",
+            "xarray.plot.dataarray_plot._add_labels",
+            "xarray.plot.utils.get_axis"
+          ]
+        },
+        {
+          "name": "xarray.plot.facetgrid.FacetGrid.map_dataarray_line",
+          "kind": "repo",
+          "callees": [
+            "xarray.plot.dataarray_plot._infer_line_data",
+            "xarray.plot.facetgrid.FacetGrid._finalize_grid",
+            "xarray.plot.facetgrid.FacetGrid.add_legend",
+            "xarray.plot.utils.label_from_attrs"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 640,
+          "end": 690,
+          "why": "map_dataarray_line: suppresses per-panel labels (_labels=False), derives shared labels only from the first facet, and adds a figure legend only when a hue variable exists"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 120,
+          "end": 260,
+          "why": "FacetGrid.__init__: grid shape rules (row-only gives 1 column, col_wrap overrides ncol), and name_dicts row-major layout padded with None for hidden panels"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 690,
+          "end": 760,
+          "why": "_finalize_grid / set_axis_labels: x labels only on the bottom row, y labels only on the left column, and the hiding of None panels"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 760,
+          "end": 900,
+          "why": "add_legend (legend title falls back to the hue label; entries are hue values in coordinate order) and set_titles (single-group vs row+col titles: col titles on the top row only, row names as right-edge annotations)"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 900,
+          "end": 960,
+          "why": "_left_axes / _bottom_axes define which axes receive the shared labels"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 1,
+          "end": 120,
+          "why": "label_from_attrs: precedence long_name > standard_name > name, units suffix, 30-character textwrap, LaTeX exemption"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 120,
+          "end": 200,
+          "why": "nicetitle: 'coord = value' facet titles, unquoted values, no units, cut to 30 characters with '...'"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 200,
+          "end": 260,
+          "why": "_get_units_from_attrs: ' [units]' formatting from the 'units'/'unit' attrs or pint arrays"
+        },
+        {
+          "path": "xarray/core/dataarray.py",
+          "start": 4800,
+          "end": 4840,
+          "why": "_title_for_slice: standalone titles list every size-1 coordinate with units, joined by ', ' and truncated at 50 characters"
+        },
+        {
+          "path": "xarray/core/formatting.py",
+          "start": 150,
+          "end": 200,
+          "why": "format_item: 0-d floats rendered with '.4' precision, strings quoted or not depending on quote_strings, everything else via str()"
+        },
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 40,
+          "end": 140,
+          "why": "_infer_line_data: infers hue as the non-x dimension for 2D panels and builds huelabel from the hue coordinate's attrs; 1D panels get no hue variable"
+        },
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 2050,
+          "end": 2080,
+          "why": "_add_labels: labels from attrs, and swaps in a concise date formatter for datetime64 axes"
+        },
+        {
+          "path": "xarray/plot/axis_labels.py",
+          "start": 1,
+          "end": 60,
+          "why": "label_axes: labels a fresh axes from coordinate x and the values (y=None) and returns the formatter class names"
+        }
+      ],
+      "calls": [
+        {
+          "code": "facet_line_labels(xr.DataArray(np.arange(6.0).reshape(2, 3), dims=('site', 't'), coords={'site': ['a', 'b'], 't': [0, 1, 2]}, name='temp', attrs={'units': 'K'}), x='t', col='site')  # -> [('site = a', 't', 'temp [K]'), ('site = b', 't', '')]",
+          "expected": "[('site = a', 't', 'temp [K]'), ('site = b', 't', '')]"
+        },
+        {
+          "code": "facet_line_labels(xr.DataArray(np.arange(6.0).reshape(2, 3), dims=('site', 't'), coords={'site': ['a', 'b'], 't': [0, 1, 2]}, name='temp', attrs={'units': 'K'}), x='t', row='site')  # -> [('site = a', '', 'temp [K]'), ('site = b', 't', 'temp [K]')]",
+          "expected": "[('site = a', '', 'temp [K]'), ('site = b', 't', 'temp [K]')]"
+        },
+        {
+          "code": "facet_line_labels(xr.DataArray(np.zeros((2, 2, 3)), dims=('r', 'c', 't'), coords={'r': [1, 2], 'c': [0.5, 0.25], 't': [0, 1, 2]}, name='v'), x='t', col='c', row='r')  # -> [('c = 0.5', '', 'v'), ('c = 0.25', '', ''), ('', 't', 'v'), ('', 't', '')]",
+          "expected": "[('c = 0.5', '', 'v'), ('c = 0.25', '', ''), ('', 't', 'v'), ('', 't', '')]"
+        },
+        {
+          "code": "facet_line_labels(xr.DataArray(np.zeros((4, 2)), dims=('k', 't'), coords={'k': [1, 2, 3, 4], 't': [0, 1]}, name='v'), x='t', col='k', col_wrap=2)  # -> [('k = 1', '', 'v'), ('k = 2', '', ''), ('k = 3', 't', 'v'), ('k = 4', 't', '')]",
+          "expected": "[('k = 1', '', 'v'), ('k = 2', '', ''), ('k = 3', 't', 'v'), ('k = 4', 't', '')]"
+        },
+        {
+          "code": "facet_line_labels(xr.DataArray(np.zeros((2, 3, 2)), dims=('site', 't', 'depth'), coords={'site': ['a', 'b'], 't': [0, 1, 2], 'depth': [5, 10]}), x='t', col='site', hue='depth')  # -> [('site = a', 't', ''), ('site = b', 't', '')]",
+          "expected": "[('site = a', 't', ''), ('site = b', 't', '')]"
+        },
+        {
+          "code": "facet_legend(xr.DataArray(np.zeros((2, 3, 2)), dims=('site', 't', 'depth'), coords={'site': ['a', 'b'], 't': [0, 1, 2], 'depth': ('depth', [5, 10], {'standard_name': 'depth', 'units': 'm'})}), x='t', hue='depth', col='site')  # -> ('depth [m]', ['5', '10'])",
+          "expected": "('depth [m]', ['5', '10'])"
+        },
+        {
+          "code": "facet_legend(xr.DataArray(np.zeros((2, 3, 2)), dims=('site', 't', 'depth'), coords={'site': ['a', 'b'], 't': [0, 1, 2], 'depth': ('depth', [5, 10], {'standard_name': 'depth', 'units': 'm'})}), x='t', col='site')  # -> ('depth [m]', ['5', '10'])",
+          "expected": "('depth [m]', ['5', '10'])"
+        },
+        {
+          "code": "facet_legend(xr.DataArray(np.arange(6.0).reshape(2, 3), dims=('site', 't'), coords={'site': ['a', 'b'], 't': [0, 1, 2]}, name='temp'), x='t', col='site')  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "facet_legend(xr.DataArray(np.zeros((1, 2, 2)), dims=('site', 't', 'z'), coords={'site': [1], 't': [0, 1], 'z': ('z', [0.5, 1.5], {'long_name': 'depth below the sea surface level', 'units': 'm'})}), x='t', hue='z', col='site')  # -> ('depth below the sea surface\\nlevel [m]', ['0.5', '1.5'])",
+          "expected": "('depth below the sea surface\\nlevel [m]', ['0.5', '1.5'])"
+        },
+        {
+          "code": "panel_titles(xr.DataArray(np.ones((2, 3)), dims=('stn', 't'), coords={'stn': ('stn', [10, 20], {'units': 'km'}), 't': [0, 1, 2]}, name='p'), x='t', col='stn')  # -> [('stn = 10', 'stn = 10 [km]', 't', 'ScalarFormatter'), ('stn = 20', 'stn = 20 [km]', 't', 'ScalarFormatter')]",
+          "expected": "[('stn = 10', 'stn = 10 [km]', 't', 'ScalarFormatter'), ('stn = 20', 'stn = 20 [km]', 't', 'ScalarFormatter')]"
+        },
+        {
+          "code": "panel_titles(xr.DataArray(np.ones((1, 3)), dims=('site', 'time'), coords={'site': [7], 'time': np.array(['2020-01-01', '2020-01-02', '2020-01-03'], dtype='datetime64[ns]')}), x='time', col='site')  # -> [('site = 7', 'site = 7', 'time', 'ConciseDateFormatter')]",
+          "expected": "[('site = 7', 'site = 7', 'time', 'ConciseDateFormatter')]"
+        },
+        {
+          "code": "panel_titles(xr.DataArray(np.ones((1, 2)), dims=('measurement_station_id', 't'), coords={'measurement_station_id': [123456789], 't': ('t', [0, 1], {'long_name': 'time since the start of the experiment', 'units': 's'})}), x='t', col='measurement_station_id')  # -> [('measurement_station_id = 12...', 'measurement_station_id = 123456789', 'time since the start of the\\nexperiment [s]', 'ScalarFormatter')]",
+          "expected": "[('measurement_station_id = 12...', 'measurement_station_id = 123456789', 'time since the start of the\\nexperiment [s]', 'ScalarFormatter')]"
+        }
+      ],
+      "evidence": [
+        "xarray.plot.axis_labels.label_axes",
+        "xarray.plot.dataarray_plot._add_labels",
+        "xarray.plot.utils.label_from_attrs",
+        "xarray.plot.facetgrid.FacetGrid.map_dataarray_line"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Hashable\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.plot.axis_labels import label_axes\nfrom xarray.plot.dataarray_plot import line\nfrom xarray.plot.facetgrid import FacetGrid\n\n\ndef facet_line_labels(darray, x, col=None, row=None, col_wrap=None, hue=None):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col, row=row, col_wrap=col_wrap)\n    try:\n        g.map_dataarray_line(line, x=x, y=None, hue=hue, add_legend=False)\n        out = []\n        for ax, d in zip(g.axs.flat, g.name_dicts.flat):\n            # None marks the padding panels the grid hides\n            if d is None:\n                continue\n            out.append((ax.get_title(), ax.get_xlabel(), ax.get_ylabel()))\n    finally:\n        plt.close(g.fig)\n    return out\n\n\ndef facet_legend(darray, x, hue=None, col=None, row=None):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col, row=row)\n    try:\n        g.map_dataarray_line(line, x=x, y=None, hue=hue, add_legend=True)\n        legend = g.figlegend\n        if legend is None:\n            return None\n        title = legend.get_title().get_text()\n        entries = [str(t.get_text()) for t in legend.get_texts()]\n    finally:\n        plt.close(g.fig)\n    return (title, entries)\n\n\ndef panel_titles(darray, x, col):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col)\n    try:\n        g.map_dataarray_line(line, x=x, y=None, hue=None, add_legend=False)\n        facet = [\n            ax.get_title()\n            for ax, d in zip(g.axs.flat, g.name_dicts.flat)\n            if d is not None\n        ]\n    finally:\n        plt.close(g.fig)\n    out = []\n    for i, ftitle in enumerate(facet):\n        panel = darray.isel({col: i})\n        xlabel, _, xfmt, _ = label_axes(panel, x)\n        out.append((ftitle, panel._title_for_slice(), xlabel, xfmt))\n    return out\n"
+    },
+    {
+      "index": 3,
+      "module": "xarray.plot.legend_layout",
+      "path": "xarray/plot/legend_layout.py",
+      "goal": "When we place extra annotations next to a faceted line plot we need to know how xarray sizes the grid and how much room the figure legend takes. Add a module in xarray/plot that reports the grid shape and figure size a FacetGrid builds by default, measures how the figure changes when the line-facet legend is added (original size, whether it widened, and the gap left between the subplots and the legend), and returns the legend's title and entries, checking whether they match what the existing faceted-legend helper reports. Every figure must be closed afterwards.",
+      "functions": [
+        {
+          "name": "facet_figsize",
+          "signature": "facet_figsize(darray: DataArray, col: Hashable | None = None, row: Hashable | None = None, col_wrap: int | None = None, size: float = 3.0, aspect: float = 1.0) -> tuple[int, int, float, float, int]",
+          "returns": "tuple (nrow int, ncol int, figure width float, figure height float, number of empty padding panels int); width/height are Python floats in inches rounded to 2 decimals",
+          "behavior": "Builds the package's facet grid for these arguments without drawing any data and reports its shape, the figure size the grid picked when no figsize was given, and how many grid slots the grid leaves empty. Figure is closed."
+        },
+        {
+          "name": "legend_margin",
+          "signature": "legend_margin(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None) -> tuple[float, float, bool, float] | None",
+          "returns": "tuple (width before legend float, height before legend float, width grew bool, gap float) with floats rounded to 2 decimals, or None when the line facets have no hue variable",
+          "behavior": "Draws a line-faceted grid without a legend, records the figure size, then adds the figure legend through the grid's own legend method. Reports whether the figure widened, and the gap = fraction of figure width between the subplots' right edge and the legend's left edge, measured after drawing. Figure is closed."
+        },
+        {
+          "name": "legend_text",
+          "signature": "legend_text(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None, label: str | None = None) -> tuple[str, list[str], bool] | None",
+          "returns": "tuple (legend title str, list of entry str in legend order, agrees bool), or None when the line facets have no hue variable",
+          "behavior": "Draws line facets without a legend, then adds the figure legend via the grid's legend method, passing label (None keeps the package's default title). Returns its title and entry texts, and whether this exact (title, entries) pair equals what the package's existing faceted-legend helper returns for the same plot. Figures are closed."
+        }
+      ],
+      "requirement": "When we place extra annotations next to a faceted line plot we need to know how xarray sizes the grid and how much room the figure legend takes. Add a module in xarray/plot that reports the grid shape and figure size a FacetGrid builds by default, measures how the figure changes when the line-facet legend is added (original size, whether it widened, and the gap left between the subplots and the legend), and returns the legend's title and entries, checking whether they match what the existing faceted-legend helper reports. Every figure must be closed afterwards.\n\nCreate the file `xarray/plot/legend_layout.py`, importable as `xarray.plot.legend_layout`, with these functions:\n\n- `facet_figsize(darray: DataArray, col: Hashable | None = None, row: Hashable | None = None, col_wrap: int | None = None, size: float = 3.0, aspect: float = 1.0) -> tuple[int, int, float, float, int]`\n  Behavior: Builds the package's facet grid for these arguments without drawing any data and reports its shape, the figure size the grid picked when no figsize was given, and how many grid slots the grid leaves empty. Figure is closed.\n  Returns: tuple (nrow int, ncol int, figure width float, figure height float, number of empty padding panels int); width/height are Python floats in inches rounded to 2 decimals\n\n- `legend_margin(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None) -> tuple[float, float, bool, float] | None`\n  Behavior: Draws a line-faceted grid without a legend, records the figure size, then adds the figure legend through the grid's own legend method. Reports whether the figure widened, and the gap = fraction of figure width between the subplots' right edge and the legend's left edge, measured after drawing. Figure is closed.\n  Returns: tuple (width before legend float, height before legend float, width grew bool, gap float) with floats rounded to 2 decimals, or None when the line facets have no hue variable\n\n- `legend_text(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None, label: str | None = None) -> tuple[str, list[str], bool] | None`\n  Behavior: Draws line facets without a legend, then adds the figure legend via the grid's legend method, passing label (None keeps the package's default title). Returns its title and entry texts, and whether this exact (title, entries) pair equals what the package's existing faceted-legend helper returns for the same plot. Figures are closed.\n  Returns: tuple (legend title str, list of entry str in legend order, agrees bool), or None when the line facets have no hue variable",
+      "targets": [
+        {
+          "name": "xarray.plot.facet_labels.facet_legend",
+          "kind": "self",
+          "callees": [
+            "matplotlib.pyplot.close",
+            "xarray.plot.facetgrid.FacetGrid",
+            "xarray.plot.facetgrid.FacetGrid.map_dataarray_line"
+          ]
+        },
+        {
+          "name": "xarray.plot.facetgrid.FacetGrid.add_legend",
+          "kind": "repo",
+          "callees": [
+            "xarray.plot.facetgrid.FacetGrid._adjust_fig_for_guide",
+            "xarray.plot.utils._add_legend",
+            "xarray.plot.utils.label_from_attrs"
+          ]
+        },
+        {
+          "name": "xarray.plot.facetgrid.FacetGrid.map_dataarray_line",
+          "kind": "repo",
+          "callees": [
+            "xarray.plot.dataarray_plot._infer_line_data",
+            "xarray.plot.facetgrid.FacetGrid._finalize_grid",
+            "xarray.plot.facetgrid.FacetGrid.add_legend",
+            "xarray.plot.utils.label_from_attrs"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 0,
+          "end": 0,
+          "why": "FacetGrid.__init__: the default figsize is (ncol*size*aspect + 1, nrow*size), with 1 inch reserved for a colorbar; col_wrap/row/col decide nrow/ncol; padding slots in name_dicts are the None sentinel; the facetgrid_figsize option can override the size"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 0,
+          "end": 0,
+          "why": "FacetGrid.map_dataarray_line: always sets _hue_var to the inferred hue variable (None for 1-D facets) taken from the first facet, and passes huelabel as the legend title only when add_legend is True"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 0,
+          "end": 0,
+          "why": "FacetGrid.add_legend: label is keyword-only; the title defaults to label_from_attrs(_hue_var); entries are the raw hue values from to_numpy() in coordinate order; loc defaults to 'center right'"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 0,
+          "end": 0,
+          "why": "FacetGrid._adjust_fig_for_guide: widens the figure by the legend width (height kept), then sets subplots right = 1 - (legend_width/total_width + 0.02), so the subplot-to-legend gap is the hard-coded 0.02 margin"
+        },
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 0,
+          "end": 0,
+          "why": "_infer_line_data: how hue is inferred or left None for 1-D slices, and the huelabel built from label_from_attrs"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 0,
+          "end": 0,
+          "why": "label_from_attrs: title text precedence (long_name, standard_name, name) and the ' [units]' suffix"
+        },
+        {
+          "path": "xarray/core/options.py",
+          "start": 0,
+          "end": 0,
+          "why": "facetgrid_figsize default: decides whether FacetGrid falls back to the size/aspect + colorbar-space formula"
+        },
+        {
+          "path": "xarray/plot/facet_labels.py",
+          "start": 0,
+          "end": 0,
+          "why": "facet_legend: the existing helper that builds the grid with add_legend=True and returns (title, entries) or None; used as the reference for the agreement check"
+        }
+      ],
+      "calls": [
+        {
+          "code": "facet_figsize(xr.DataArray(np.zeros((4, 2, 3)), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), col='panel')  # -> (1, 3, 10.0, 3.0, 0)",
+          "expected": "(1, 3, 10.0, 3.0, 0)"
+        },
+        {
+          "code": "facet_figsize(xr.DataArray(np.zeros((4, 2, 3)), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), col='panel', col_wrap=2)  # -> (2, 2, 7.0, 6.0, 1)",
+          "expected": "(2, 2, 7.0, 6.0, 1)"
+        },
+        {
+          "code": "facet_figsize(xr.DataArray(np.zeros((4, 2, 3)), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), row='panel')  # -> (3, 1, 4.0, 9.0, 0)",
+          "expected": "(3, 1, 4.0, 9.0, 0)"
+        },
+        {
+          "code": "facet_figsize(xr.DataArray(np.zeros((4, 2, 3)), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), col='panel', row='site', size=2, aspect=1.5)  # -> (2, 3, 10.0, 4.0, 0)",
+          "expected": "(2, 3, 10.0, 4.0, 0)"
+        },
+        {
+          "code": "legend_margin(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), x='t', hue='site', col='panel')  # -> (10.0, 3.0, True, 0.02)",
+          "expected": "(10.0, 3.0, True, 0.02)"
+        },
+        {
+          "code": "legend_margin(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), x='t', hue='panel', row='site')  # -> (4.0, 6.0, True, 0.02)",
+          "expected": "(4.0, 6.0, True, 0.02)"
+        },
+        {
+          "code": "legend_margin(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}).isel(site=0), x='t', col='panel')  # -> None",
+          "expected": "None"
+        },
+        {
+          "code": "legend_text(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), x='t', hue='site', col='panel')  # -> ('site', ['10', '20'], True)",
+          "expected": "('site', ['10', '20'], True)"
+        },
+        {
+          "code": "legend_text(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': ('site', [10, 20], {'units': 'km'}), 'panel': ['a', 'b', 'c']}), x='t', hue='site', col='panel')  # -> ('site [km]', ['10', '20'], True)",
+          "expected": "('site [km]', ['10', '20'], True)"
+        },
+        {
+          "code": "legend_text(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), x='t', hue='site', col='panel', label='Station')  # -> ('Station', ['10', '20'], False)",
+          "expected": "('Station', ['10', '20'], False)"
+        },
+        {
+          "code": "legend_text(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}), x='t', hue='panel', col='site')  # -> ('panel', ['a', 'b', 'c'], True)",
+          "expected": "('panel', ['a', 'b', 'c'], True)"
+        },
+        {
+          "code": "legend_text(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [0.5, 1.5], 'panel': ['a', 'b', 'c']}), x='t', hue='site', col='panel')  # -> ('site', ['0.5', '1.5'], True)",
+          "expected": "('site', ['0.5', '1.5'], True)"
+        },
+        {
+          "code": "legend_text(xr.DataArray(np.arange(24.0).reshape(4, 2, 3), dims=('t', 'site', 'panel'), coords={'site': [10, 20], 'panel': ['a', 'b', 'c']}).isel(site=0), x='t', col='panel')  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "xarray.plot.facet_labels.facet_legend",
+        "xarray.plot.facetgrid.FacetGrid.map_dataarray_line",
+        "xarray.plot.facetgrid.FacetGrid.add_legend",
+        "xarray.plot.facetgrid.FacetGrid._adjust_fig_for_guide",
+        "xarray.plot.facetgrid.FacetGrid.__init__",
+        "xarray.plot.facetgrid.FacetGrid.map_dataset"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Hashable\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.plot.dataarray_plot import line\nfrom xarray.plot.facet_labels import facet_legend\nfrom xarray.plot.facetgrid import FacetGrid\n\n\ndef facet_figsize(darray, col=None, row=None, col_wrap=None, size=3.0, aspect=1.0):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col, row=row, col_wrap=col_wrap, size=size, aspect=aspect)\n    try:\n        width, height = g.fig.get_size_inches()\n        nrow, ncol = g.name_dicts.shape\n        # None is the grid's sentinel for padding slots\n        empty = sum(1 for d in g.name_dicts.flat if d is None)\n    finally:\n        plt.close(g.fig)\n    return (int(nrow), int(ncol), round(float(width), 2), round(float(height), 2), int(empty))\n\n\ndef legend_margin(darray, x, hue=None, col=None, row=None):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col, row=row)\n    try:\n        g.map_dataarray_line(line, x=x, y=None, hue=hue, add_legend=False)\n        if g._hue_var is None:\n            return None\n        w0, h0 = (float(v) for v in g.fig.get_size_inches())\n        g.add_legend()\n        renderer = g.fig.canvas.get_renderer()\n        g.fig.draw(renderer)\n        w1 = float(g.fig.get_figwidth())\n        legend_frac = g.figlegend.get_window_extent(renderer).width / g.fig.dpi / w1\n        gap = 1 - g.fig.subplotpars.right - legend_frac\n        result = (round(w0, 2), round(h0, 2), w1 > w0, round(float(gap), 2))\n    finally:\n        plt.close(g.fig)\n    return result\n\n\ndef legend_text(darray, x, hue=None, col=None, row=None, label=None):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col, row=row)\n    try:\n        g.map_dataarray_line(line, x=x, y=None, hue=hue, add_legend=False)\n        if g._hue_var is None:\n            return None\n        g.add_legend(label=label)\n        title = g.figlegend.get_title().get_text()\n        entries = [str(t.get_text()) for t in g.figlegend.get_texts()]\n    finally:\n        plt.close(g.fig)\n    reference = facet_legend(darray, x, hue=hue, col=col, row=row)\n    return (title, entries, reference == (title, entries))\n"
+    },
+    {
+      "index": 4,
+      "module": "xarray.plot.legend_inference",
+      "path": "xarray/plot/legend_inference.py",
+      "goal": "When we annotate faceted line plots we need to know, before drawing, which variable xarray will treat as x, y and hue and what the legend title will be. Add a module in xarray/plot that previews that inference for a single line plot, reports the title and y label carried by each axes in the left column of a line-faceted grid, and checks that a figure legend we build ourselves gets the same room as the grid's own legend once the grid is asked to fit it. Every figure must be closed afterwards.",
+      "functions": [
+        {
+          "name": "line_roles",
+          "signature": "line_roles(darray: DataArray, x: Hashable | None = None, y: Hashable | None = None, hue: Hashable | None = None) -> tuple[Hashable, Hashable, tuple[Hashable, ...], Hashable | None, str]",
+          "returns": "5-tuple: (name of the array plotted on x, name of the array plotted on y, dims tuple of whichever of the two is darray's values in the order the package passes them to matplotlib, hue variable name or None, hue label str)",
+          "behavior": "Without drawing, reports how the package's line plot assigns x, y and hue for these arguments. Which variable fills each role, how the values are transposed, and the hue label (including the 1-D case) are exactly what the package's line-data inference produces."
+        },
+        {
+          "name": "left_labels",
+          "signature": "left_labels(darray: DataArray, x: Hashable, col: Hashable | None = None, row: Hashable | None = None, col_wrap: int | None = None, hue: Hashable | None = None) -> list[tuple[str, str]]",
+          "returns": "list of 2-tuples of str (axes title, axes y label), one per axes in the grid's left column, top to bottom",
+          "behavior": "Draws darray as line facets with the package's grid and line mapping (no legend), then reads back the title and y label of each axes the grid treats as its left column. Which axes those are, and their text, follow the grid's own finalisation unchanged. Figure is closed."
+        },
+        {
+          "name": "legend_room",
+          "signature": "legend_room(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None, title: str | None = None) -> tuple[bool, float, bool] | None",
+          "returns": "3-tuple (figure widened bool, gap float rounded to 2 decimals, gap equals the existing legend-margin helper's gap bool), or None when the line facets have no hue variable",
+          "behavior": "Draws line facets without a legend, builds a figure legend by hand from the last panel's lines and the hue values (title defaults to the package's hue label), and has the grid fit the figure around it with its own guide-fitting step. Gap is measured as the existing legend-margin helper measures it. Figure is closed."
+        }
+      ],
+      "requirement": "When we annotate faceted line plots we need to know, before drawing, which variable xarray will treat as x, y and hue and what the legend title will be. Add a module in xarray/plot that previews that inference for a single line plot, reports the title and y label carried by each axes in the left column of a line-faceted grid, and checks that a figure legend we build ourselves gets the same room as the grid's own legend once the grid is asked to fit it. Every figure must be closed afterwards.\n\nCreate the file `xarray/plot/legend_inference.py`, importable as `xarray.plot.legend_inference`, with these functions:\n\n- `line_roles(darray: DataArray, x: Hashable | None = None, y: Hashable | None = None, hue: Hashable | None = None) -> tuple[Hashable, Hashable, tuple[Hashable, ...], Hashable | None, str]`\n  Behavior: Without drawing, reports how the package's line plot assigns x, y and hue for these arguments. Which variable fills each role, how the values are transposed, and the hue label (including the 1-D case) are exactly what the package's line-data inference produces.\n  Returns: 5-tuple: (name of the array plotted on x, name of the array plotted on y, dims tuple of whichever of the two is darray's values in the order the package passes them to matplotlib, hue variable name or None, hue label str)\n\n- `left_labels(darray: DataArray, x: Hashable, col: Hashable | None = None, row: Hashable | None = None, col_wrap: int | None = None, hue: Hashable | None = None) -> list[tuple[str, str]]`\n  Behavior: Draws darray as line facets with the package's grid and line mapping (no legend), then reads back the title and y label of each axes the grid treats as its left column. Which axes those are, and their text, follow the grid's own finalisation unchanged. Figure is closed.\n  Returns: list of 2-tuples of str (axes title, axes y label), one per axes in the grid's left column, top to bottom\n\n- `legend_room(darray: DataArray, x: Hashable, hue: Hashable | None = None, col: Hashable | None = None, row: Hashable | None = None, title: str | None = None) -> tuple[bool, float, bool] | None`\n  Behavior: Draws line facets without a legend, builds a figure legend by hand from the last panel's lines and the hue values (title defaults to the package's hue label), and has the grid fit the figure around it with its own guide-fitting step. Gap is measured as the existing legend-margin helper measures it. Figure is closed.\n  Returns: 3-tuple (figure widened bool, gap float rounded to 2 decimals, gap equals the existing legend-margin helper's gap bool), or None when the line facets have no hue variable",
+      "targets": [
+        {
+          "name": "xarray.plot.dataarray_plot._infer_line_data",
+          "kind": "repo",
+          "callees": [
+            "xarray.plot.utils._assert_valid_xy",
+            "xarray.plot.utils._infer_xy_labels",
+            "xarray.plot.utils.label_from_attrs"
+          ]
+        },
+        {
+          "name": "xarray.plot.facetgrid.FacetGrid._adjust_fig_for_guide",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "xarray.plot.facetgrid.FacetGrid.map_dataarray_line",
+          "kind": "repo",
+          "callees": [
+            "xarray.plot.dataarray_plot._infer_line_data",
+            "xarray.plot.facetgrid.FacetGrid._finalize_grid",
+            "xarray.plot.facetgrid.FacetGrid.add_legend",
+            "xarray.plot.utils.label_from_attrs"
+          ]
+        },
+        {
+          "name": "xarray.plot.legend_layout.legend_margin",
+          "kind": "self",
+          "callees": [
+            "matplotlib.pyplot.close",
+            "xarray.plot.facetgrid.FacetGrid",
+            "xarray.plot.facetgrid.FacetGrid.add_legend",
+            "xarray.plot.facetgrid.FacetGrid.map_dataarray_line"
+          ]
+        },
+        {
+          "name": "xarray.plot.utils.label_from_attrs",
+          "kind": "repo",
+          "callees": [
+            "textwrap.wrap",
+            "xarray.plot.utils._get_units_from_attrs"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 60,
+          "end": 160,
+          "why": "_infer_line_data: 1-D vs 2-D role assignment, empty-string hue label for 1-D, and the transpose that puts the x dim first and hue dim second on the values array (swapped onto xplt when y is given)"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 370,
+          "end": 440,
+          "why": "_infer_xy_labels: picks the remaining dimension as hue by comparing against darray.dims[1], which decides hue when only x or only hue is given"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 460,
+          "end": 510,
+          "why": "label_from_attrs: long_name/standard_name/name precedence and ' [units]' suffix used for the hue label, the default legend title and the facet y labels"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 400,
+          "end": 470,
+          "why": "map_dataarray_line: infers hue/labels from the first panel slice (name_dicts.flat[0]), stores _hue_var and per-panel line lists in _mappables, then finalises the grid"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 560,
+          "end": 600,
+          "why": "_finalize_grid: applies axis labels via set_axis_labels/set_ylabels only to _left_axes and calls set_titles before hiding padding panels"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 600,
+          "end": 680,
+          "why": "_adjust_fig_for_guide / add_legend: widens the figure by the guide width and sets subplots right = 1 - guide_width/total_width - 0.02; add_legend's default handles, labels from _hue_var and 'center right' loc"
+        },
+        {
+          "path": "xarray/plot/facetgrid.py",
+          "start": 680,
+          "end": 780,
+          "why": "_left_axes (axs[:, 0]) and set_titles: single-group grids title every panel with '{coord} = {value}', two-way grids title only the top row and annotate rows on the right"
+        },
+        {
+          "path": "xarray/plot/legend_layout.py",
+          "start": 1,
+          "end": 60,
+          "why": "legend_margin: how the gap is measured (legend window width / dpi / final width, against subplotpars.right after a fresh draw) and its None return when there is no hue variable"
+        }
+      ],
+      "calls": [
+        {
+          "code": "line_roles(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(run=0), x='time')  # -> ('time', 'temp', ('time', 'site'), 'site', 'Station')",
+          "expected": "('time', 'temp', ('time', 'site'), 'site', 'Station')"
+        },
+        {
+          "code": "line_roles(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(run=0), hue='site')  # -> ('time', 'temp', ('time', 'site'), 'site', 'Station')",
+          "expected": "('time', 'temp', ('time', 'site'), 'site', 'Station')"
+        },
+        {
+          "code": "line_roles(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(run=0), y='time')  # -> ('temp', 'time', ('time', 'site'), 'site', 'Station')",
+          "expected": "('temp', 'time', ('time', 'site'), 'site', 'Station')"
+        },
+        {
+          "code": "line_roles(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(time=0), x='site')  # -> ('site', 'temp', ('site', 'run'), 'run', 'run')",
+          "expected": "('site', 'temp', ('site', 'run'), 'run', 'run')"
+        },
+        {
+          "code": "line_roles(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(time=0), x='run')  # -> ('run', 'temp', ('run', 'site'), 'site', 'Station')",
+          "expected": "('run', 'temp', ('run', 'site'), 'site', 'Station')"
+        },
+        {
+          "code": "line_roles(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(run=0, site=0))  # -> ('time', 'temp', ('time',), None, '')",
+          "expected": "('time', 'temp', ('time',), None, '')"
+        },
+        {
+          "code": "left_labels(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}), 'time', col='site', col_wrap=2)  # -> [('site = a', 'temp [K]'), ('site = c', 'temp [K]')]",
+          "expected": "[('site = a', 'temp [K]'), ('site = c', 'temp [K]')]"
+        },
+        {
+          "code": "left_labels(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}), 'time', col='site', row='run')  # -> [('site = a', 'temp [K]'), ('', 'temp [K]')]",
+          "expected": "[('site = a', 'temp [K]'), ('', 'temp [K]')]"
+        },
+        {
+          "code": "left_labels(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(site=0), 'time', row='run')  # -> [('run = 1', 'temp [K]'), ('run = 2', 'temp [K]')]",
+          "expected": "[('run = 1', 'temp [K]'), ('run = 2', 'temp [K]')]"
+        },
+        {
+          "code": "legend_room(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}), 'time', col='run')  # -> (True, 0.02, True)",
+          "expected": "(True, 0.02, True)"
+        },
+        {
+          "code": "legend_room(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}), 'time', col='run', title='A much longer custom legend title')  # -> (True, 0.02, True)",
+          "expected": "(True, 0.02, True)"
+        },
+        {
+          "code": "legend_room(xr.DataArray(np.arange(24.0).reshape(2, 3, 4), dims=('run', 'site', 'time'), coords={'run': [1, 2], 'site': ('site', ['a', 'b', 'c'], {'long_name': 'Station'}), 'time': [0, 1, 2, 3]}, name='temp', attrs={'units': 'K'}).isel(run=0), 'time', col='site')  # -> None",
+          "expected": "None"
+        }
+      ],
+      "evidence": [
+        "xarray.plot.legend_layout.legend_margin",
+        "xarray.plot.facetgrid.FacetGrid.add_legend",
+        "xarray.plot.facetgrid.FacetGrid._adjust_fig_for_guide",
+        "xarray.plot.facetgrid.FacetGrid.map_dataarray_line",
+        "xarray.plot.dataarray_plot._infer_line_data",
+        "xarray.plot.facetgrid.FacetGrid._left_axes"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Hashable\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.plot.dataarray_plot import _infer_line_data, line\nfrom xarray.plot.facetgrid import FacetGrid\nfrom xarray.plot.legend_layout import legend_margin\nfrom xarray.plot.utils import label_from_attrs\n\n\ndef line_roles(darray, x=None, y=None, hue=None):\n    xplt, yplt, hueplt, huelabel = _infer_line_data(darray, x, y, hue)\n    # when y is not given the values go on the y axis, otherwise on x\n    data = yplt if y is None else xplt\n    huename = None if hueplt is None else hueplt.name\n    return (\n        xplt.name,\n        yplt.name,\n        tuple(data.dims),\n        huename,\n        str(huelabel),\n    )\n\n\ndef left_labels(darray, x, col=None, row=None, col_wrap=None, hue=None):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col, row=row, col_wrap=col_wrap)\n    try:\n        g.map_dataarray_line(line, x=x, y=None, hue=hue, add_legend=False)\n        left = g._left_axes\n        if callable(left):\n            left = left()\n        out = []\n        for ax in np.asarray(left).flat:\n            out.append((str(ax.get_title()), str(ax.get_ylabel())))\n    finally:\n        plt.close(g.fig)\n    return out\n\n\ndef legend_room(darray, x, hue=None, col=None, row=None, title=None):\n    import matplotlib.pyplot as plt\n\n    g = FacetGrid(darray, col=col, row=row)\n    try:\n        g.map_dataarray_line(line, x=x, y=None, hue=hue, add_legend=False)\n        if g._hue_var is None:\n            return None\n        w0 = float(g.fig.get_figwidth())\n        legend = g.fig.legend(\n            handles=g._mappables[-1],\n            labels=list(g._hue_var.to_numpy()),\n            title=title if title is not None else label_from_attrs(g._hue_var),\n            loc=\"center right\",\n        )\n        g.figlegend = legend\n        g._adjust_fig_for_guide(legend)\n        renderer = g.fig.canvas.get_renderer()\n        g.fig.draw(renderer)\n        w1 = float(g.fig.get_figwidth())\n        frac = legend.get_window_extent(renderer).width / g.fig.dpi / w1\n        gap = round(float(1 - g.fig.subplotpars.right - frac), 2)\n    finally:\n        plt.close(g.fig)\n    reference = legend_margin(darray, x, hue=hue, col=col, row=row)\n    return (w1 > w0, gap, reference is not None and reference[3] == gap)\n"
+    },
+    {
+      "index": 5,
+      "module": "xarray.plot.axis_roles",
+      "path": "xarray/plot/axis_roles.py",
+      "goal": "Before drawing, we want to know which variables xarray's 2-D and scatter-style plots will put on each axis. Add a module in xarray/plot that previews which coordinates a 2-D plot puts on x and y and how it orders the value matrix, lists which of a set of user-supplied coordinate names a plot would reject (with the package's own error text), and reports which arrays the 1-D/scatter plotting path ends up drawing, with their flattened lengths, for a line-style x/hue choice.",
+      "functions": [
+        {
+          "name": "grid_axes",
+          "signature": "grid_axes(darray: DataArray, x: Hashable | None = None, y: Hashable | None = None) -> tuple[Hashable, Hashable, tuple[Hashable, ...]]",
+          "returns": "3-tuple (x coordinate name, y coordinate name, tuple of darray's dims in the order the value matrix is passed to matplotlib)",
+          "behavior": "For a 2-D darray whose chosen x and y are 1-D coordinates, reports which names the package's 2-D plots infer for x and y from these arguments, and the dim order the values are transposed to before drawing. Defaults and invalid-argument errors are exactly the package's own."
+        },
+        {
+          "name": "invalid_coords",
+          "signature": "invalid_coords(darray: DataArray, names: Iterable[Hashable | None], role: str = \"x\") -> list[tuple[Hashable, str]]",
+          "returns": "list of (name, error message str) tuples, one per distinct rejected name, in first-occurrence order of names; empty list when all are accepted",
+          "behavior": "Checks each name the way the package validates x/y/hue arguments for plotting, using role as the argument name in the message. None entries and repeated names are skipped. Which names count as valid (including stacked dimensions) and the message wording are exactly the package's."
+        },
+        {
+          "name": "point_layout",
+          "signature": "point_layout(darray: DataArray, x: Hashable, hue: Hashable | None = None, lines: bool = False) -> list[tuple[str, Hashable, int]]",
+          "returns": "list of (role str, array name, element count int) tuples, in the order of the mapping the package's 1-D plot data preparation returns",
+          "behavior": "Infers the hue variable as the package's line plot would for x and hue, then prepares the data the package's 1-D plot path sends to matplotlib with x and that hue (no z or size), as for the 'lines' plot function when lines is True. Reports each prepared array's role, name and size."
+        }
+      ],
+      "requirement": "Before drawing, we want to know which variables xarray's 2-D and scatter-style plots will put on each axis. Add a module in xarray/plot that previews which coordinates a 2-D plot puts on x and y and how it orders the value matrix, lists which of a set of user-supplied coordinate names a plot would reject (with the package's own error text), and reports which arrays the 1-D/scatter plotting path ends up drawing, with their flattened lengths, for a line-style x/hue choice.\n\nCreate the file `xarray/plot/axis_roles.py`, importable as `xarray.plot.axis_roles`, with these functions:\n\n- `grid_axes(darray: DataArray, x: Hashable | None = None, y: Hashable | None = None) -> tuple[Hashable, Hashable, tuple[Hashable, ...]]`\n  Behavior: For a 2-D darray whose chosen x and y are 1-D coordinates, reports which names the package's 2-D plots infer for x and y from these arguments, and the dim order the values are transposed to before drawing. Defaults and invalid-argument errors are exactly the package's own.\n  Returns: 3-tuple (x coordinate name, y coordinate name, tuple of darray's dims in the order the value matrix is passed to matplotlib)\n\n- `invalid_coords(darray: DataArray, names: Iterable[Hashable | None], role: str = \"x\") -> list[tuple[Hashable, str]]`\n  Behavior: Checks each name the way the package validates x/y/hue arguments for plotting, using role as the argument name in the message. None entries and repeated names are skipped. Which names count as valid (including stacked dimensions) and the message wording are exactly the package's.\n  Returns: list of (name, error message str) tuples, one per distinct rejected name, in first-occurrence order of names; empty list when all are accepted\n\n- `point_layout(darray: DataArray, x: Hashable, hue: Hashable | None = None, lines: bool = False) -> list[tuple[str, Hashable, int]]`\n  Behavior: Infers the hue variable as the package's line plot would for x and hue, then prepares the data the package's 1-D plot path sends to matplotlib with x and that hue (no z or size), as for the 'lines' plot function when lines is True. Reports each prepared array's role, name and size.\n  Returns: list of (role str, array name, element count int) tuples, in the order of the mapping the package's 1-D plot data preparation returns",
+      "targets": [
+        {
+          "name": "xarray.plot.dataarray_plot._prepare_plot1d_data",
+          "kind": "repo",
+          "callees": [
+            "numpy.issubdtype",
+            "xarray.structure.alignment.broadcast",
+            "xarray.structure.concat.concat"
+          ]
+        },
+        {
+          "name": "xarray.plot.legend_inference.line_roles",
+          "kind": "self",
+          "callees": [
+            "xarray.plot.dataarray_plot._infer_line_data"
+          ]
+        },
+        {
+          "name": "xarray.plot.utils._assert_valid_xy",
+          "kind": "repo",
+          "callees": []
+        },
+        {
+          "name": "xarray.plot.utils._infer_xy_labels",
+          "kind": "repo",
+          "callees": [
+            "xarray.plot.utils._assert_valid_xy",
+            "xarray.plot.utils._infer_xy_labels_3d"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 380,
+          "end": 480,
+          "why": "_infer_xy_labels: with no x/y it unpacks dims as (y, x), so the first dim goes on y; with one given, the other is the remaining dim (based on dims[1] comparison); x == y raises; it calls _assert_valid_xy"
+        },
+        {
+          "path": "xarray/plot/utils.py",
+          "start": 440,
+          "end": 500,
+          "why": "_assert_valid_xy: valid names are dims plus coords minus MultiIndex (stacked) dims; message lists sorted names as \"<role> must be one of None, '...'. Received '<name>' instead.\""
+        },
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 150,
+          "end": 260,
+          "why": "_prepare_plot1d_data: stacks >=2-D arrays into _stacked_dim; for plotfunc_name='lines' and float dtype only, appends a NaN slice along the x (and z) dim before stacking, increasing the length; returned dict is y first then coords_to_plot order, None entries dropped"
+        },
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 50,
+          "end": 150,
+          "why": "_infer_line_data: for 2-D input hue is inferred as the dim other than x via _infer_xy_labels; 1-D input yields hue None"
+        },
+        {
+          "path": "xarray/plot/legend_inference.py",
+          "start": 1,
+          "end": 40,
+          "why": "line_roles: returns (x name, y name, value dims, hue name or None, hue label); index 3 is the inferred hue variable"
+        },
+        {
+          "path": "xarray/plot/dataarray_plot.py",
+          "start": 1450,
+          "end": 1650,
+          "why": "_plot2d: for 1-D x/y coordinates the values are transposed to (y dim, x dim) before being handed to matplotlib, i.e. rows correspond to y"
+        }
+      ],
+      "calls": [
+        {
+          "code": "grid_axes(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\")) == ('s', 't', ('t', 's'))",
+          "expected": "True"
+        },
+        {
+          "code": "grid_axes(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), x=\"t\") == ('t', 's', ('s', 't'))",
+          "expected": "True"
+        },
+        {
+          "code": "grid_axes(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), y=\"s\") == ('t', 's', ('s', 't'))",
+          "expected": "True"
+        },
+        {
+          "code": "grid_axes(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), x=\"s\", y=\"t\") == ('s', 't', ('t', 's'))",
+          "expected": "True"
+        },
+        {
+          "code": "invalid_coords(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), [\"t\", \"q\", None, \"q\", \"lab\"]) == [('q', \"x must be one of None, 'lab', 's', 't'. Received 'q' instead.\")]",
+          "expected": "True"
+        },
+        {
+          "code": "invalid_coords(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), [\"zz\"], role=\"hue\") == [('zz', \"hue must be one of None, 'lab', 's', 't'. Received 'zz' instead.\")]",
+          "expected": "True"
+        },
+        {
+          "code": "invalid_coords(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\").stack(z=(\"t\", \"s\")), [\"z\", \"t\"]) == [('z', \"x must be one of None, 'lab', 's', 't'. Received 'z' instead.\")]",
+          "expected": "True"
+        },
+        {
+          "code": "invalid_coords(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), [\"s\", \"t\", None]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "point_layout(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), \"t\") == [('y', 'v', 6), ('x', 't', 6), ('hue', 's', 6)]",
+          "expected": "True"
+        },
+        {
+          "code": "point_layout(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), \"t\", lines=True) == [('y', 'v', 8), ('x', 't', 8), ('hue', 's', 8)]",
+          "expected": "True"
+        },
+        {
+          "code": "point_layout(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), \"s\", lines=True) == [('y', 'v', 9), ('x', 's', 9), ('hue', 't', 9)]",
+          "expected": "True"
+        },
+        {
+          "code": "point_layout(xr.DataArray(np.arange(6).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20]}, name=\"v\"), \"t\", lines=True) == [('y', 'v', 6), ('x', 't', 6), ('hue', 's', 6)]",
+          "expected": "True"
+        },
+        {
+          "code": "point_layout(xr.DataArray(np.arange(6.0).reshape(3, 2), dims=(\"t\", \"s\"), coords={\"t\": [0, 1, 2], \"s\": [10, 20], \"lab\": (\"t\", [\"a\", \"b\", \"c\"])}, name=\"v\"), \"s\", hue=\"t\") == [('y', 'v', 6), ('x', 's', 6), ('hue', 't', 6)]",
+          "expected": "True"
+        },
+        {
+          "code": "point_layout(xr.DataArray(np.arange(3.0), dims=(\"t\",), coords={\"t\": [0, 1, 2]}, name=\"v\"), \"t\", lines=True) == [('y', 'v', 3), ('x', 't', 3)]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "xarray.plot.legend_inference.line_roles",
+        "xarray.plot.dataarray_plot._infer_line_data",
+        "xarray.plot.utils._infer_xy_labels",
+        "xarray.plot.utils._assert_valid_xy",
+        "xarray.plot.dataarray_plot._prepare_plot1d_data"
+      ],
+      "reference": "from __future__ import annotations\n\nfrom collections.abc import Hashable, Iterable\n\nimport numpy as np\nimport xarray as xr\n\nfrom xarray.plot.dataarray_plot import _prepare_plot1d_data\nfrom xarray.plot.legend_inference import line_roles\nfrom xarray.plot.utils import _assert_valid_xy, _infer_xy_labels\n\n\ndef grid_axes(darray, x=None, y=None):\n    xname, yname = _infer_xy_labels(darray=darray, x=x, y=y)\n    xval = darray[xname]\n    yval = darray[yname]\n    if xval.ndim != 1 or yval.ndim != 1:\n        raise ValueError(\"grid_axes only supports 1-D x and y coordinates\")\n    # 2-D plots put the y dimension on the rows of the value matrix\n    dims = (yval.dims[0], xval.dims[0])\n    zval = darray.transpose(*dims, transpose_coords=True)\n    return (xname, yname, tuple(zval.dims))\n\n\ndef invalid_coords(darray, names, role=\"x\"):\n    seen = set()\n    out = []\n    for name in names:\n        if name is None or name in seen:\n            continue\n        seen.add(name)\n        try:\n            _assert_valid_xy(darray, name, role)\n        except ValueError as err:\n            out.append((name, str(err)))\n    return out\n\n\ndef point_layout(darray, x, hue=None, lines=False):\n    _, _, _, huename, _ = line_roles(darray, x=x, hue=hue)\n    coords_to_plot = {\"x\": x, \"z\": None, \"hue\": huename, \"size\": None}\n    plts = _prepare_plot1d_data(\n        darray, coords_to_plot, plotfunc_name=\"lines\" if lines else None\n    )\n    out = []\n    for role, arr in plts.items():\n        out.append((role, arr.name, int(arr.size)))\n    return out\n"
+    }
+  ]
+}

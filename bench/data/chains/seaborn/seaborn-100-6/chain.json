@@ -1,0 +1,980 @@
+{
+  "chain_id": "seaborn-100-6",
+  "repo": "seaborn",
+  "sha": "9521ea1f29b5ce1df1aa2ed6f65f3bd1c63884bb",
+  "seed": 100,
+  "author_model": "claude-opus-5-5",
+  "prompt_version": 4,
+  "turns": [
+    {
+      "index": 1,
+      "module": "seaborn._marks.dot_rendering",
+      "path": "seaborn/_marks/dot_rendering.py",
+      "goal": "We want to inspect and render Dot layers without going through Plot, so that marker and color problems can be debugged straight from a DataFrame and a few scales. Given raw per-point values, work out the face color each point gets, the area and line width matplotlib receives, and how each group becomes one PathCollection on an Axes. All of this must match what the Dot mark itself produces.",
+      "functions": [
+        {
+          "name": "dot_facecolors",
+          "signature": "dot_facecolors(levels: list[str], markers: list[str]) -> list[str]",
+          "returns": "list[str]: one lowercase '#rrggbbaa' hex string per input point, in input row order",
+          "behavior": "Builds per-point data where `levels` is mapped to color by a nominal scale using the package's default palette and level order, and `markers` are used literally as matplotlib marker codes. Returns the face color a default Dot draws for each point, with the alpha the mark actually applies, formatted with keep_alpha hex."
+        },
+        {
+          "name": "dot_areas",
+          "signature": "dot_areas(sizes: list[float], marker: str = \"o\") -> list[tuple[float, float]]",
+          "returns": "list[tuple[float, float]]: one (area, linewidth) pair per input value in input order; area is a Python float rounded to 2 decimals, linewidth a Python float",
+          "behavior": "Maps `sizes` through a continuous pointsize scale using the package's default range, with a Dot whose marker is given directly. Returns, per point, the marker area matplotlib receives (as DotBase computes it from pointsize) and the line width the Dot mark picks for that marker."
+        },
+        {
+          "name": "draw_dot_groups",
+          "signature": "draw_dot_groups(groups: list[str], styles: list[str]) -> list[tuple[str, int, int]]",
+          "returns": "list[tuple[str, int, int]]: one (group, n_points, n_distinct_path_objects) tuple per distinct group, ordered by first appearance in `groups`",
+          "behavior": "Draws a default Dot onto a fresh matplotlib Axes through the mark's own drawing routine, one split per distinct group. `styles` is mapped to markers by a nominal scale fitted on all points. For each resulting collection, reports the group, how many offsets it has, and how many distinct Path objects (by identity) its paths list contains."
+        }
+      ],
+      "requirement": "We want to inspect and render Dot layers without going through Plot, so that marker and color problems can be debugged straight from a DataFrame and a few scales. Given raw per-point values, work out the face color each point gets, the area and line width matplotlib receives, and how each group becomes one PathCollection on an Axes. All of this must match what the Dot mark itself produces.\n\nCreate the file `seaborn/_marks/dot_rendering.py`, importable as `seaborn._marks.dot_rendering`, with these functions:\n\n- `dot_facecolors(levels: list[str], markers: list[str]) -> list[str]`\n  Behavior: Builds per-point data where `levels` is mapped to color by a nominal scale using the package's default palette and level order, and `markers` are used literally as matplotlib marker codes. Returns the face color a default Dot draws for each point, with the alpha the mark actually applies, formatted with keep_alpha hex.\n  Returns: list[str]: one lowercase '#rrggbbaa' hex string per input point, in input row order\n\n- `dot_areas(sizes: list[float], marker: str = \"o\") -> list[tuple[float, float]]`\n  Behavior: Maps `sizes` through a continuous pointsize scale using the package's default range, with a Dot whose marker is given directly. Returns, per point, the marker area matplotlib receives (as DotBase computes it from pointsize) and the line width the Dot mark picks for that marker.\n  Returns: list[tuple[float, float]]: one (area, linewidth) pair per input value in input order; area is a Python float rounded to 2 decimals, linewidth a Python float\n\n- `draw_dot_groups(groups: list[str], styles: list[str]) -> list[tuple[str, int, int]]`\n  Behavior: Draws a default Dot onto a fresh matplotlib Axes through the mark's own drawing routine, one split per distinct group. `styles` is mapped to markers by a nominal scale fitted on all points. For each resulting collection, reports the group, how many offsets it has, and how many distinct Path objects (by identity) its paths list contains.\n  Returns: list[tuple[str, int, int]]: one (group, n_points, n_distinct_path_objects) tuple per distinct group, ordered by first appearance in `groups`",
+      "targets": [
+        {
+          "name": "seaborn._core.scales.ContinuousBase._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.diff",
+            "numpy.min",
+            "numpy.sort",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._core.scales.Nominal._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.array",
+            "numpy.full",
+            "numpy.vectorize",
+            "seaborn._core.rules.categorical_order",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._marks.dot.Dot._resolve_properties",
+          "kind": "repo",
+          "callees": [
+            "numpy.isscalar",
+            "numpy.squeeze",
+            "numpy.where",
+            "seaborn._marks.base.resolve_color",
+            "seaborn._marks.dot.DotBase._resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.dot.DotBase._plot",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.collections.PathCollection",
+            "matplotlib.transforms.IdentityTransform",
+            "numpy.column_stack",
+            "seaborn._marks.dot.DotBase._resolve_properties"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/dot.py",
+          "start": 20,
+          "end": 95,
+          "why": "DotBase: size is pointsize squared (pointsize is a diameter, matplotlib wants area); fill is multiplied by MarkerStyle.is_filled(); paths are cached per MarkerStyle object, so points sharing a marker share one Path; _plot expects split_gen() to yield (keys, data, ax) and draws one PathCollection per split, using IdentityTransform paths and data-space offsets"
+        },
+        {
+          "path": "seaborn/_marks/dot.py",
+          "start": 95,
+          "end": 160,
+          "why": "Dot._resolve_properties: linewidth is edgewidth for filled markers but stroke for unfilled ones; facecolor alpha is multiplied by the filled mask, so unfilled markers get alpha 0; edgecolor falls back to the main color"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 140,
+          "end": 300,
+          "why": "Mark._resolve: a value set directly is standardized and broadcast to an array, but a data column is only standardized if a scale exists for it, so raw marker strings never become MarkerStyle; depend= chains; resolve_properties loops over _mappable_props; resolve_color merges the alpha column into RGBA"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 170,
+          "end": 280,
+          "why": "IntervalProperty/PointSize: default_range (2, 8) is interpolated in squared (area) space via _forward/_inverse; continuous mapping is inverse(x*(vmax-vmin)+vmin) on normed input"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 380,
+          "end": 520,
+          "why": "ObjectProperty/Marker: nominal values come from a dict, a list, or the default marker sequence, and are standardized to MarkerStyle once at setup, so every point at one level reuses the same object"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 540,
+          "end": 690,
+          "why": "Color nominal mapping: uses the current color cycle (color_palette) for n levels and returns RGB rows with no alpha"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 150,
+          "end": 420,
+          "why": "Nominal._setup builds level order with categorical_order and maps through an index pipeline; Continuous._setup normalizes with the data's min and max when prop.normed is set, before the property mapping"
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 120,
+          "end": 170,
+          "why": "categorical_order: non-numeric levels are kept in order of first appearance, numeric levels are sorted; this decides which palette color and marker each level gets"
+        }
+      ],
+      "calls": [
+        {
+          "code": "dot_facecolors(['a', 'b', 'a'], ['o', 'o', 'o'])  # -> ['#1f77b4ff', '#ff7f0eff', '#1f77b4ff']",
+          "expected": "['#1f77b4ff', '#ff7f0eff', '#1f77b4ff']"
+        },
+        {
+          "code": "dot_facecolors(['a', 'b'], ['o', 'x'])  # -> ['#1f77b4ff', '#ff7f0e00']",
+          "expected": "['#1f77b4ff', '#ff7f0e00']"
+        },
+        {
+          "code": "dot_facecolors(['b', 'a'], ['+', 's'])  # -> ['#1f77b400', '#ff7f0eff']",
+          "expected": "['#1f77b400', '#ff7f0eff']"
+        },
+        {
+          "code": "dot_facecolors(['a', 'b', 'c'], ['o', 'X', '1'])  # -> ['#1f77b4ff', '#ff7f0eff', '#2ca02c00']",
+          "expected": "['#1f77b4ff', '#ff7f0eff', '#2ca02c00']"
+        },
+        {
+          "code": "dot_facecolors(['z'], ['x'])  # -> ['#1f77b400']",
+          "expected": "['#1f77b400']"
+        },
+        {
+          "code": "dot_areas([1, 2, 3])  # -> [(4.0, 0.5), (34.0, 0.5), (64.0, 0.5)]",
+          "expected": "[(4.0, 0.5), (34.0, 0.5), (64.0, 0.5)]"
+        },
+        {
+          "code": "dot_areas([10, 0], marker='x')  # -> [(64.0, 0.75), (4.0, 0.75)]",
+          "expected": "[(64.0, 0.75), (4.0, 0.75)]"
+        },
+        {
+          "code": "dot_areas([0, 1, 4])  # -> [(4.0, 0.5), (19.0, 0.5), (64.0, 0.5)]",
+          "expected": "[(4.0, 0.5), (19.0, 0.5), (64.0, 0.5)]"
+        },
+        {
+          "code": "dot_areas([2, 6], marker='s')  # -> [(4.0, 0.5), (64.0, 0.5)]",
+          "expected": "[(4.0, 0.5), (64.0, 0.5)]"
+        },
+        {
+          "code": "draw_dot_groups(['g1', 'g1', 'g2'], ['a', 'b', 'a'])  # -> [('g1', 2, 2), ('g2', 1, 1)]",
+          "expected": "[('g1', 2, 2), ('g2', 1, 1)]"
+        },
+        {
+          "code": "draw_dot_groups(['b', 'a', 'b', 'b'], ['p', 'p', 'q', 'r'])  # -> [('b', 3, 3), ('a', 1, 1)]",
+          "expected": "[('b', 3, 3), ('a', 1, 1)]"
+        },
+        {
+          "code": "draw_dot_groups(['only', 'only', 'only'], ['s', 's', 's'])  # -> [('only', 3, 1)]",
+          "expected": "[('only', 3, 1)]"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.dot.DotBase._resolve_paths",
+        "seaborn._marks.dot.DotBase._plot",
+        "seaborn._marks.dot.DotBase._resolve_properties",
+        "seaborn._marks.base.resolve_properties"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\nimport matplotlib.figure\n\nfrom seaborn._marks.dot import Dot\nfrom seaborn._core.scales import Nominal, Continuous\nfrom seaborn._core.properties import Color, Marker, PointSize\n\n\ndef dot_facecolors(levels, markers):\n    n = len(levels)\n    data = pd.DataFrame({\n        \"x\": np.arange(n, dtype=float),\n        \"y\": np.zeros(n),\n        \"color\": list(levels),\n        \"marker\": list(markers),\n    })\n    identity = {m: m for m in dict.fromkeys(markers)}\n    scales = {\n        \"color\": Nominal()._setup(data[\"color\"], Color()),\n        # Raw strings in data bypass standardization, so markers must be scaled\n        \"marker\": Nominal(identity)._setup(data[\"marker\"], Marker()),\n    }\n    resolved = Dot()._resolve_properties(data, scales)\n    facecolors = np.atleast_2d(resolved[\"facecolor\"])\n    return [mpl.colors.to_hex(tuple(float(v) for v in fc), keep_alpha=True)\n            for fc in facecolors]\n\n\ndef dot_areas(sizes, marker=\"o\"):\n    data = pd.DataFrame({\"pointsize\": list(sizes)})\n    scale = Continuous()._setup(data[\"pointsize\"], PointSize())\n    mark = Dot(marker=marker)\n    resolved = mark._resolve_properties(data, {\"pointsize\": scale})\n    areas = np.atleast_1d(resolved[\"size\"])\n    widths = np.broadcast_to(np.atleast_1d(resolved[\"linewidth\"]), areas.shape)\n    out = []\n    for a, w in zip(areas, widths):\n        out.append((round(float(a), 2), float(w)))\n    return out\n\n\ndef draw_dot_groups(groups, styles):\n    n = len(groups)\n    data = pd.DataFrame({\n        \"x\": np.arange(n, dtype=float),\n        \"y\": np.zeros(n),\n        \"group\": list(groups),\n        \"marker\": list(styles),\n    })\n    scales = {\"marker\": Nominal()._setup(data[\"marker\"], Marker())}\n    fig = mpl.figure.Figure()\n    ax = fig.add_subplot()\n    order = list(dict.fromkeys(groups))\n\n    def split_gen():\n        for g in order:\n            yield {\"group\": g}, data[data[\"group\"] == g], ax\n\n    Dot()._plot(split_gen, scales, \"x\")\n    result = []\n    for g, coll in zip(order, ax.collections):\n        paths = coll.get_paths()\n        result.append((g, len(coll.get_offsets()), len({id(p) for p in paths})))\n    return result\n"
+    },
+    {
+      "index": 2,
+      "module": "seaborn._marks.color_resolution",
+      "path": "seaborn/_marks/color_resolution.py",
+      "goal": "When debugging transparency complaints from users of the objects interface, we need to see the exact RGBA values that Bar and Dot marks give matplotlib, without building a Plot. Given literal per-row colors and a few mark parameters, report the face and edge colors (and, for dots, the stroke width) the marks really resolve. Also produce a per-level swatch table comparing the face color a default Dot draws with the face color a default Bar draws for the same nominally-mapped levels. Every value must match what the marks produce internally.",
+      "functions": [
+        {
+          "name": "bar_patch_colors",
+          "signature": "bar_patch_colors(colors: list[str], fills: list[bool], alpha: float = 0.7) -> list[tuple[str, str]]",
+          "returns": "list[tuple[str, str]]: one (facecolor_hex, edgecolor_hex) pair per input row, in input row order; each is a lowercase '#rrggbbaa' string",
+          "behavior": "Resolves a Bar mark constructed with the given alpha over per-row data whose `color` column holds `colors` as literal color specs (no scale) and whose `fill` column holds `fills`. Returns each row's face and edge color exactly as the Bar mark resolves them, formatted as keep_alpha hex."
+        },
+        {
+          "name": "dot_stroke_colors",
+          "signature": "dot_stroke_colors(colors: list[str], marker: str = \"o\", edgecolor: str = \"black\", alpha: float = 1.0) -> list[tuple[str, str, float]]",
+          "returns": "list[tuple[str, str, float]]: one (facecolor_hex, edgecolor_hex, linewidth) tuple per input row in input order; hexes are lowercase '#rrggbbaa', linewidth a Python float",
+          "behavior": "Resolves a Dot mark constructed with the given marker, edgecolor and alpha over per-row data whose `color` column holds `colors` as literal specs (no scale). Returns the face color, edge color and line width the Dot mark hands to matplotlib for each row, with colors formatted as keep_alpha hex."
+        },
+        {
+          "name": "swatch_table",
+          "signature": "swatch_table(levels: list[str], markers: list[str]) -> list[tuple[str, str, str]]",
+          "returns": "list[tuple[str, str, str]]: one (level, dot_face_hex, bar_face_hex) tuple per distinct level, ordered as the package's nominal scale orders levels; hexes lowercase '#rrggbbaa'",
+          "behavior": "Maps `levels` to color with a default nominal scale (markers used literally, as the existing dot face-color helper does). For each distinct level, reports the face color a default Dot draws at that level's first row and the face color a default Bar draws for that level, both as keep_alpha hex."
+        }
+      ],
+      "requirement": "When debugging transparency complaints from users of the objects interface, we need to see the exact RGBA values that Bar and Dot marks give matplotlib, without building a Plot. Given literal per-row colors and a few mark parameters, report the face and edge colors (and, for dots, the stroke width) the marks really resolve. Also produce a per-level swatch table comparing the face color a default Dot draws with the face color a default Bar draws for the same nominally-mapped levels. Every value must match what the marks produce internally.\n\nCreate the file `seaborn/_marks/color_resolution.py`, importable as `seaborn._marks.color_resolution`, with these functions:\n\n- `bar_patch_colors(colors: list[str], fills: list[bool], alpha: float = 0.7) -> list[tuple[str, str]]`\n  Behavior: Resolves a Bar mark constructed with the given alpha over per-row data whose `color` column holds `colors` as literal color specs (no scale) and whose `fill` column holds `fills`. Returns each row's face and edge color exactly as the Bar mark resolves them, formatted as keep_alpha hex.\n  Returns: list[tuple[str, str]]: one (facecolor_hex, edgecolor_hex) pair per input row, in input row order; each is a lowercase '#rrggbbaa' string\n\n- `dot_stroke_colors(colors: list[str], marker: str = \"o\", edgecolor: str = \"black\", alpha: float = 1.0) -> list[tuple[str, str, float]]`\n  Behavior: Resolves a Dot mark constructed with the given marker, edgecolor and alpha over per-row data whose `color` column holds `colors` as literal specs (no scale). Returns the face color, edge color and line width the Dot mark hands to matplotlib for each row, with colors formatted as keep_alpha hex.\n  Returns: list[tuple[str, str, float]]: one (facecolor_hex, edgecolor_hex, linewidth) tuple per input row in input order; hexes are lowercase '#rrggbbaa', linewidth a Python float\n\n- `swatch_table(levels: list[str], markers: list[str]) -> list[tuple[str, str, str]]`\n  Behavior: Maps `levels` to color with a default nominal scale (markers used literally, as the existing dot face-color helper does). For each distinct level, reports the face color a default Dot draws at that level's first row and the face color a default Bar draws for that level, both as keep_alpha hex.\n  Returns: list[tuple[str, str, str]]: one (level, dot_face_hex, bar_face_hex) tuple per distinct level, ordered as the package's nominal scale orders levels; hexes lowercase '#rrggbbaa'",
+      "targets": [
+        {
+          "name": "seaborn._core.rules.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series",
+            "seaborn._core.rules.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn._core.scales.Nominal._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.array",
+            "numpy.full",
+            "numpy.vectorize",
+            "seaborn._core.rules.categorical_order",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._marks.bar.BarBase._resolve_properties",
+          "kind": "repo",
+          "callees": [
+            "seaborn._marks.base.resolve_color",
+            "seaborn._marks.base.resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.base.resolve_color",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.colors.to_rgba",
+            "matplotlib.colors.to_rgba_array",
+            "numpy.array",
+            "numpy.isfinite",
+            "numpy.ndim",
+            "numpy.where"
+          ]
+        },
+        {
+          "name": "seaborn._marks.dot.Dot._resolve_properties",
+          "kind": "repo",
+          "callees": [
+            "numpy.isscalar",
+            "numpy.squeeze",
+            "numpy.where",
+            "seaborn._marks.base.resolve_color",
+            "seaborn._marks.dot.DotBase._resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.dot_rendering.dot_facecolors",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "numpy.arange",
+            "numpy.atleast_2d",
+            "numpy.zeros",
+            "pandas.DataFrame",
+            "seaborn._core.properties.Color",
+            "seaborn._core.properties.Marker",
+            "seaborn._core.scales.Nominal",
+            "seaborn._core.scales.Nominal._setup",
+            "seaborn._marks.dot.Dot",
+            "seaborn._marks.dot.Dot._resolve_properties"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 240,
+          "end": 295,
+          "why": "resolve_color: 4-channel float colors keep their own alpha, but string vectors from data get the alpha overwritten; the prefix chooses between edgealpha and the generic alpha"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 150,
+          "end": 238,
+          "why": "Mark._resolve / resolve_properties: specified values are standardized and broadcast to arrays, unscaled data columns pass through raw, and `depend` chains (edgecolor->color, edgealpha->alpha) are followed"
+        },
+        {
+          "path": "seaborn/_marks/bar.py",
+          "start": 75,
+          "end": 135,
+          "why": "BarBase._resolve_properties multiplies face alpha by fill; the Bar defaults (alpha .7, edgealpha 1, edgecolor depends on color) set the edge alpha separately from alpha"
+        },
+        {
+          "path": "seaborn/_marks/dot.py",
+          "start": 25,
+          "end": 70,
+          "why": "DotBase._resolve_properties / _resolve_paths: fill is ANDed with MarkerStyle.is_filled(), and size is pointsize squared"
+        },
+        {
+          "path": "seaborn/_marks/dot.py",
+          "start": 100,
+          "end": 165,
+          "why": "Dot defaults (stroke .75, edgewidth .5, edgealpha depends on alpha) and Dot._resolve_properties: unfilled markers use the main color as the edge and stroke as the width, and face alpha is scaled by filled"
+        },
+        {
+          "path": "seaborn/_marks/dot_rendering.py",
+          "start": 1,
+          "end": 40,
+          "why": "dot_facecolors uses an identity Nominal marker scale and the default nominal color scale fitted on all levels, so swatches must use the same scale fitting"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 555,
+          "end": 670,
+          "why": "Color.standardize keeps an alpha channel only if the spec has one, and the nominal Color mapping returns RGB rows from the current color cycle"
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 130,
+          "end": 180,
+          "why": "categorical_order: string levels follow first appearance and numeric levels are sorted, which sets the swatch row order"
+        }
+      ],
+      "calls": [
+        {
+          "code": "bar_patch_colors(['red', 'blue'], [True, True], 0.5)  # [('#ff000080', '#ff0000ff'), ('#0000ff80', '#0000ffff')]",
+          "expected": "[('#ff000080', '#ff0000ff'), ('#0000ff80', '#0000ffff')]"
+        },
+        {
+          "code": "bar_patch_colors(['#00ff0040', 'black'], [True, False])  # [('#00ff00b2', '#00ff00ff'), ('#00000000', '#000000ff')]",
+          "expected": "[('#00ff00b2', '#00ff00ff'), ('#00000000', '#000000ff')]"
+        },
+        {
+          "code": "bar_patch_colors(['red'], [False], 1.0)  # [('#ff000000', '#ff0000ff')]",
+          "expected": "[('#ff000000', '#ff0000ff')]"
+        },
+        {
+          "code": "dot_stroke_colors(['red'], 'o')  # [('#ff0000ff', '#000000ff', 0.5)]",
+          "expected": "[('#ff0000ff', '#000000ff', 0.5)]"
+        },
+        {
+          "code": "dot_stroke_colors(['red', 'blue'], 'x')  # [('#ff000000', '#ff0000ff', 0.75), ('#0000ff00', '#0000ffff', 0.75)]",
+          "expected": "[('#ff000000', '#ff0000ff', 0.75), ('#0000ff00', '#0000ffff', 0.75)]"
+        },
+        {
+          "code": "dot_stroke_colors(['red'], 'o', alpha=0.5)  # [('#ff000080', '#00000080', 0.5)]",
+          "expected": "[('#ff000080', '#00000080', 0.5)]"
+        },
+        {
+          "code": "dot_stroke_colors(['red'], 'o', edgecolor='#0000ff40', alpha=0.5)  # [('#ff000080', '#0000ff40', 0.5)]",
+          "expected": "[('#ff000080', '#0000ff40', 0.5)]"
+        },
+        {
+          "code": "dot_stroke_colors(['#ff000040'], 's')  # [('#ff0000ff', '#000000ff', 0.5)]",
+          "expected": "[('#ff0000ff', '#000000ff', 0.5)]"
+        },
+        {
+          "code": "dot_stroke_colors(['blue'], '+', edgecolor='red', alpha=0.5)  # [('#0000ff00', '#0000ff80', 0.75)]",
+          "expected": "[('#0000ff00', '#0000ff80', 0.75)]"
+        },
+        {
+          "code": "swatch_table(['a', 'b', 'a'], ['o', 'x', 'x'])  # [('a', '#1f77b4ff', '#1f77b4b2'), ('b', '#ff7f0e00', '#ff7f0eb2')]",
+          "expected": "[('a', '#1f77b4ff', '#1f77b4b2'), ('b', '#ff7f0e00', '#ff7f0eb2')]"
+        },
+        {
+          "code": "swatch_table(['z', 'y'], ['+', 's'])  # [('z', '#1f77b400', '#1f77b4b2'), ('y', '#ff7f0eff', '#ff7f0eb2')]",
+          "expected": "[('z', '#1f77b400', '#1f77b4b2'), ('y', '#ff7f0eff', '#ff7f0eb2')]"
+        },
+        {
+          "code": "swatch_table(['q'], ['o'])  # [('q', '#1f77b4ff', '#1f77b4b2')]",
+          "expected": "[('q', '#1f77b4ff', '#1f77b4b2')]"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.dot_rendering.draw_dot_groups",
+        "seaborn._marks.dot.DotBase._plot",
+        "seaborn._marks.dot.DotBase._resolve_properties",
+        "seaborn._marks.dot.Dot._resolve_properties",
+        "seaborn._marks.base.resolve_color",
+        "seaborn._marks.bar.BarBase._resolve_properties"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\n\nfrom seaborn._marks.bar import Bar\nfrom seaborn._marks.dot import Dot\nfrom seaborn._marks.base import resolve_color\nfrom seaborn._marks.dot_rendering import dot_facecolors\nfrom seaborn._core.scales import Nominal\nfrom seaborn._core.properties import Color\nfrom seaborn._core.rules import categorical_order\n\n\ndef bar_patch_colors(colors, fills, alpha=0.7):\n    data = pd.DataFrame({\"color\": list(colors), \"fill\": [bool(f) for f in fills]})\n    mark = Bar(alpha=alpha)\n    resolved = mark._resolve_properties(data, {})\n    faces = np.atleast_2d(resolved[\"facecolor\"])\n    edges = np.atleast_2d(resolved[\"edgecolor\"])\n    out = []\n    for fc, ec in zip(faces, edges):\n        out.append((\n            mpl.colors.to_hex(tuple(float(v) for v in fc), keep_alpha=True),\n            mpl.colors.to_hex(tuple(float(v) for v in ec), keep_alpha=True),\n        ))\n    return out\n\n\ndef dot_stroke_colors(colors, marker=\"o\", edgecolor=\"black\", alpha=1.0):\n    data = pd.DataFrame({\"color\": list(colors)})\n    mark = Dot(marker=marker, edgecolor=edgecolor, alpha=alpha)\n    resolved = mark._resolve_properties(data, {})\n    faces = np.atleast_2d(resolved[\"facecolor\"])\n    edges = np.atleast_2d(resolved[\"edgecolor\"])\n    widths = np.broadcast_to(np.atleast_1d(resolved[\"linewidth\"]), (len(faces),))\n    out = []\n    for fc, ec, lw in zip(faces, edges, widths):\n        out.append((\n            mpl.colors.to_hex(tuple(float(v) for v in fc), keep_alpha=True),\n            mpl.colors.to_hex(tuple(float(v) for v in ec), keep_alpha=True),\n            float(lw),\n        ))\n    return out\n\n\ndef swatch_table(levels, markers):\n    dot_hex = dot_facecolors(levels, markers)\n    data = pd.DataFrame({\"color\": list(levels)})\n    scale = Nominal()._setup(data[\"color\"], Color())\n    mark = Bar()\n    resolved = mark._resolve_properties(data, {\"color\": scale})\n    bar_faces = np.atleast_2d(resolved[\"facecolor\"])\n    # Cross-check that Bar's face color starts from the shared color resolver\n    base = np.atleast_2d(resolve_color(mark, data, \"\", {\"color\": scale}))\n    assert np.allclose(base[:, :3], bar_faces[:, :3])\n    out = []\n    for level in categorical_order(data[\"color\"]):\n        i = list(levels).index(level)\n        bar_hex = mpl.colors.to_hex(tuple(float(v) for v in bar_faces[i]), keep_alpha=True)\n        out.append((level, dot_hex[i], bar_hex))\n    return out\n"
+    },
+    {
+      "index": 3,
+      "module": "seaborn._marks.bar_inspection",
+      "path": "seaborn/_marks/bar_inspection.py",
+      "goal": "We need to debug Bar layers without building a Plot: given per-row positions, values and colors, show exactly which Rectangles the Bar mark creates and where they sit, including on log-scaled axes. We also need to see the face and edge colors and stroke widths matplotlib receives for each drawn bar. Finally, when a Bar and a Dot layer share one color column, report per drawn bar whether the Bar's fill matches the face of a Dot drawn at the Bar's alpha. Every value must come from the marks' own code.",
+      "functions": [
+        {
+          "name": "bar_rectangles",
+          "signature": "bar_rectangles(positions: list[float], values: list[float], width: float = 0.8, orient: str = \"x\", baseline: float = 0.0, log: bool = False) -> list[tuple[float, float, float, float]]",
+          "returns": "list[tuple[float, float, float, float]]: one (x, y, width, height) tuple of Python floats rounded to 4 decimals per Rectangle the mark keeps, in the order the mark builds them",
+          "behavior": "Builds the Rectangles a default Bar creates with its own patch builder. `positions` sit on the `orient` axis, which uses a continuous coordinate scale (log base 10 when `log`). `values` are the other coordinate. Every row has the given `width` and `baseline`. Width is interpreted and rows are skipped exactly as the mark does."
+        },
+        {
+          "name": "patch_styles",
+          "signature": "patch_styles(colors: list[str], fills: list[bool], values: list[float], alpha: float = 0.7) -> list[tuple[str, str, float]]",
+          "returns": "list[tuple[str, str, float]]: one (facecolor_hex, edgecolor_hex, linewidth) per Rectangle the mark keeps, in build order; hexes lowercase '#rrggbbaa', linewidth a Python float",
+          "behavior": "Builds patches for a Bar constructed with `alpha` using the mark's own patch builder. Rows are at unit-spaced x positions with zero baseline and default width, and use `colors` (literal, unscaled), `fills` and `values`. Reports each patch's matplotlib face color, edge color (keep_alpha hex) and line width."
+        },
+        {
+          "name": "face_agreement",
+          "signature": "face_agreement(colors: list[str], fills: list[bool], values: list[float], marker: str = \"o\") -> list[tuple[int, str, str]]",
+          "returns": "list[tuple[int, str, str]]: one (row_index, bar_face_hex, dot_face_hex) per Rectangle a default Bar keeps, in build order; row_index is a Python int, hexes lowercase '#rrggbbaa'",
+          "behavior": "Draws default Bars through the mark's patch builder, with rows laid out as in patch_styles. Identifies each drawn patch's source row from its geometry. Pairs the patch's matplotlib face color with the face color a Dot shows for the same literal color, using `marker` and the Bar's default alpha (from the existing Dot stroke helper)."
+        }
+      ],
+      "requirement": "We need to debug Bar layers without building a Plot: given per-row positions, values and colors, show exactly which Rectangles the Bar mark creates and where they sit, including on log-scaled axes. We also need to see the face and edge colors and stroke widths matplotlib receives for each drawn bar. Finally, when a Bar and a Dot layer share one color column, report per drawn bar whether the Bar's fill matches the face of a Dot drawn at the Bar's alpha. Every value must come from the marks' own code.\n\nCreate the file `seaborn/_marks/bar_inspection.py`, importable as `seaborn._marks.bar_inspection`, with these functions:\n\n- `bar_rectangles(positions: list[float], values: list[float], width: float = 0.8, orient: str = \"x\", baseline: float = 0.0, log: bool = False) -> list[tuple[float, float, float, float]]`\n  Behavior: Builds the Rectangles a default Bar creates with its own patch builder. `positions` sit on the `orient` axis, which uses a continuous coordinate scale (log base 10 when `log`). `values` are the other coordinate. Every row has the given `width` and `baseline`. Width is interpreted and rows are skipped exactly as the mark does.\n  Returns: list[tuple[float, float, float, float]]: one (x, y, width, height) tuple of Python floats rounded to 4 decimals per Rectangle the mark keeps, in the order the mark builds them\n\n- `patch_styles(colors: list[str], fills: list[bool], values: list[float], alpha: float = 0.7) -> list[tuple[str, str, float]]`\n  Behavior: Builds patches for a Bar constructed with `alpha` using the mark's own patch builder. Rows are at unit-spaced x positions with zero baseline and default width, and use `colors` (literal, unscaled), `fills` and `values`. Reports each patch's matplotlib face color, edge color (keep_alpha hex) and line width.\n  Returns: list[tuple[str, str, float]]: one (facecolor_hex, edgecolor_hex, linewidth) per Rectangle the mark keeps, in build order; hexes lowercase '#rrggbbaa', linewidth a Python float\n\n- `face_agreement(colors: list[str], fills: list[bool], values: list[float], marker: str = \"o\") -> list[tuple[int, str, str]]`\n  Behavior: Draws default Bars through the mark's patch builder, with rows laid out as in patch_styles. Identifies each drawn patch's source row from its geometry. Pairs the patch's matplotlib face color with the face color a Dot shows for the same literal color, using `marker` and the Bar's default alpha (from the existing Dot stroke helper).\n  Returns: list[tuple[int, str, str]]: one (row_index, bar_face_hex, dot_face_hex) per Rectangle a default Bar keeps, in build order; row_index is a Python int, hexes lowercase '#rrggbbaa'",
+      "targets": [
+        {
+          "name": "seaborn._core.scales.ContinuousBase._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.diff",
+            "numpy.min",
+            "numpy.sort",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._marks.bar.BarBase._make_patches",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.patches.Rectangle",
+            "numpy.nan_to_num",
+            "seaborn._marks.bar.BarBase._resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.base.Mark._resolve",
+          "kind": "repo",
+          "callees": [
+            "numpy.array",
+            "numpy.asarray",
+            "seaborn._core.exceptions.PlotSpecError._during",
+            "seaborn._core.properties.PROPERTIES.get",
+            "seaborn._core.properties.Property"
+          ]
+        },
+        {
+          "name": "seaborn._marks.color_resolution.bar_patch_colors",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "numpy.atleast_2d",
+            "pandas.DataFrame",
+            "seaborn._marks.bar.Bar",
+            "seaborn._marks.bar.BarBase._resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.color_resolution.dot_stroke_colors",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "numpy.atleast_1d",
+            "numpy.atleast_2d",
+            "numpy.broadcast_to",
+            "pandas.DataFrame",
+            "seaborn._marks.dot.Dot",
+            "seaborn._marks.dot.Dot._resolve_properties"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/bar.py",
+          "start": 25,
+          "end": 110,
+          "why": "BarBase._make_patches: bar width is applied in the coordinate scale's transformed space (forward/inverse around the centre), height is value minus baseline, rows with zero or NaN value are skipped, and orient decides which coordinate becomes x/y/w/h. _resolve_properties multiplies the face alpha by fill but leaves the edge alpha alone."
+        },
+        {
+          "path": "seaborn/_marks/bar.py",
+          "start": 110,
+          "end": 175,
+          "why": "Bar's default Mappables: color C0, alpha 0.7, edgecolor depends on color, edgealpha 1, edgewidth taken from rc patch.linewidth, width 0.8, baseline 0."
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 130,
+          "end": 300,
+          "why": "Mark._resolve broadcasts defaults to arrays for DataFrames (lists for *style props) and follows 'depend' chains. resolve_properties gathers all mappables. resolve_color picks a prefix-specific alpha when one exists, and a separate alpha overrides any alpha embedded in the color spec."
+        },
+        {
+          "path": "seaborn/_marks/dot.py",
+          "start": 20,
+          "end": 170,
+          "why": "DotBase._resolve_properties sets fill to fill * marker.is_filled(). Dot._resolve_properties sets the face alpha to alpha * filled and chooses the edge color/width by fill. Dot's defaults are also defined here."
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 320,
+          "end": 450,
+          "why": "Continuous._setup builds _matplotlib_scale (the FuncScale whose get_transform feeds _make_patches). _get_transform maps trans=None to identity and 'log' to the base-10 log transform."
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 940,
+          "end": 1000,
+          "why": "_make_log_transforms/_make_identity_transforms: the forward function is log10 and the inverse is 10**x, which is why log-axis bar edges sit at 10**(log10(x) \u00b1 w/2)."
+        },
+        {
+          "path": "seaborn/_marks/color_resolution.py",
+          "start": 1,
+          "end": 60,
+          "why": "dot_stroke_colors and bar_patch_colors build data from literal colors with no scale and format results as keep_alpha hex, one tuple per input row (not per drawn patch), so results have to be re-indexed by row."
+        }
+      ],
+      "calls": [
+        {
+          "code": "bar_rectangles([0, 1, 2], [3, 0, -1.5]) == [(-0.4, 0.0, 0.8, 3.0), (1.6, 0.0, 0.8, -1.5)]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_rectangles([1, 2], [5, float('nan')], orient='y') == [(0.0, 0.6, 5.0, 0.8)]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_rectangles([10, 100], [2, 4], width=0.5, log=True) == [(5.6234, 0.0, 12.1594, 2.0), (56.2341, 0.0, 121.5938, 4.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_rectangles([0, 1], [3, 1], baseline=1) == [(-0.4, 1.0, 0.8, 2.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_rectangles([0, 1], [0, 0]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "patch_styles(['red', '#00ff00', 'C0'], [True, False, True], [1, 2, 0]) == [('#ff0000b2', '#ff0000ff', 1.0), ('#00ff0000', '#00ff00ff', 1.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "patch_styles(['#0000ff'], [True], [2], alpha=0.5) == [('#0000ff80', '#0000ffff', 1.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "patch_styles(['#ff000040'], [True], [1]) == [('#ff0000b2', '#ff0000ff', 1.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "patch_styles(['red'], [True], [float('nan')]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "face_agreement(['red', 'blue', 'green'], [True, False, True], [1, 1, 0]) == [(0, '#ff0000b2', '#ff0000b2'), (1, '#0000ff00', '#0000ffb2')]",
+          "expected": "True"
+        },
+        {
+          "code": "face_agreement(['red', 'blue'], [True, True], [2, -1], marker='x') == [(0, '#ff0000b2', '#ff000000'), (1, '#0000ffb2', '#0000ff00')]",
+          "expected": "True"
+        },
+        {
+          "code": "face_agreement(['#123456'], [False], [3], marker='s') == [(0, '#12345600', '#123456b2')]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.color_resolution.dot_stroke_colors",
+        "seaborn._marks.dot.Dot._resolve_properties",
+        "seaborn._marks.base.resolve_color",
+        "seaborn._marks.bar.BarBase._resolve_properties",
+        "seaborn._marks.bar.BarBase._make_patches",
+        "seaborn._marks.line.Path._plot"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\n\nfrom seaborn._marks.bar import Bar\nfrom seaborn._core.scales import Continuous\nfrom seaborn._core.properties import Coordinate\nfrom seaborn._marks.color_resolution import bar_patch_colors, dot_stroke_colors\n\n\ndef bar_rectangles(positions, values, width=0.8, orient=\"x\", baseline=0.0, log=False):\n    other = {\"x\": \"y\", \"y\": \"x\"}[orient]\n    n = len(positions)\n    data = pd.DataFrame({\n        orient: np.asarray(positions, dtype=float),\n        other: np.asarray(values, dtype=float),\n        \"width\": np.full(n, float(width)),\n        \"baseline\": np.full(n, float(baseline)),\n    })\n    scale = Continuous(trans=\"log\" if log else None)._setup(data[orient], Coordinate())\n    bars, _ = Bar()._make_patches(data, {orient: scale}, orient)\n    out = []\n    for bar in bars:\n        geom = (bar.get_x(), bar.get_y(), bar.get_width(), bar.get_height())\n        out.append(tuple(round(float(v), 4) for v in geom))\n    return out\n\n\ndef patch_styles(colors, fills, values, alpha=0.7):\n    n = len(colors)\n    data = pd.DataFrame({\n        \"x\": np.arange(n, dtype=float),\n        \"y\": np.asarray(values, dtype=float),\n        \"width\": np.full(n, 0.8),\n        \"baseline\": np.zeros(n),\n        \"color\": list(colors),\n        \"fill\": [bool(f) for f in fills],\n    })\n    scale = Continuous()._setup(data[\"x\"], Coordinate())\n    bars, _ = Bar(alpha=alpha)._make_patches(data, {\"x\": scale}, \"x\")\n    expected = bar_patch_colors(colors, fills, alpha=alpha)\n    out = []\n    for bar in bars:\n        row = int(round(bar.get_x() + bar.get_width() / 2))\n        face = mpl.colors.to_hex(bar.get_facecolor(), keep_alpha=True)\n        edge = mpl.colors.to_hex(bar.get_edgecolor(), keep_alpha=True)\n        assert (face, edge) == expected[row]\n        out.append((face, edge, float(bar.get_linewidth())))\n    return out\n\n\ndef face_agreement(colors, fills, values, marker=\"o\"):\n    n = len(colors)\n    data = pd.DataFrame({\n        \"x\": np.arange(n, dtype=float),\n        \"y\": np.asarray(values, dtype=float),\n        \"width\": np.full(n, 0.8),\n        \"baseline\": np.zeros(n),\n        \"color\": list(colors),\n        \"fill\": [bool(f) for f in fills],\n    })\n    scale = Continuous()._setup(data[\"x\"], Coordinate())\n    mark = Bar()\n    bars, _ = mark._make_patches(data, {\"x\": scale}, \"x\")\n    bar_alpha = float(mark._resolve({}, \"alpha\", None))\n    dots = dot_stroke_colors(colors, marker=marker, alpha=bar_alpha)\n    out = []\n    for bar in bars:\n        row = int(round(bar.get_x() + bar.get_width() / 2))\n        face = mpl.colors.to_hex(bar.get_facecolor(), keep_alpha=True)\n        out.append((row, face, dots[row][0]))\n    return out\n"
+    },
+    {
+      "index": 4,
+      "module": "seaborn._marks.legend_swatches",
+      "path": "seaborn/_marks/legend_swatches.py",
+      "goal": "Users of the objects interface report that legend swatches for Area and Band layers don't match what's on the plot. We need to build those legend patches straight from a few scales, without a Plot, and see the face color, edge color and edge width matplotlib gets for each legend entry. This should work both when color is mapped by level and when alpha is mapped continuously. We also need a per-bar comparison between a drawn Bar's fill and the Area legend swatch for the same literal color and fill flag. Every value must come from the marks' own legend and patch code.",
+      "functions": [
+        {
+          "name": "area_legend_swatches",
+          "signature": "area_legend_swatches(levels: list[str], fill: bool = True, band: bool = False) -> list[tuple[str, str, str, float]]",
+          "returns": "list[tuple[str, str, str, float]]: one (level, facecolor_hex, edgecolor_hex, linewidth) tuple per distinct level, ordered the way the package's nominal scale orders levels; hexes are lowercase '#rrggbbaa' strings, linewidth a Python float",
+          "behavior": "Maps `levels` to color with a default nominal scale and, for each distinct level, builds the legend patch the mark itself would make. The mark is a Band if `band` is true, otherwise an Area, built with the given `fill`. Reports that patch's matplotlib face and edge color as keep_alpha hex, plus its line width."
+        },
+        {
+          "name": "legend_fill_agreement",
+          "signature": "legend_fill_agreement(colors: list[str], fills: list[bool], values: list[float]) -> list[tuple[int, str, str]]",
+          "returns": "list[tuple[int, str, str]]: one (row_index, bar_face_hex, area_legend_face_hex) tuple per Rectangle a default Bar keeps, in the order the existing bar/dot face-agreement helper reports them; row_index a Python int, hexes lowercase '#rrggbbaa'",
+          "behavior": "For each bar that a default Bar draws (rows and faces taken from the existing bar/dot face-agreement helper), builds the legend patch of a default Area whose fill is that row's flag. Color comes from that row's literal color, passed through a nominal scale that maps each color to itself. Pairs the bar face with the legend face."
+        },
+        {
+          "name": "alpha_legend_faces",
+          "signature": "alpha_legend_faces(values: list[float], legend_values: list[float]) -> list[tuple[float, str, str]]",
+          "returns": "list[tuple[float, str, str]]: one (legend_value, facecolor_hex, edgecolor_hex) tuple per entry of `legend_values`, in input order; legend_value a Python float, hexes lowercase '#rrggbbaa'",
+          "behavior": "Fits a default continuous scale for the alpha property on `values`. For each legend value, builds the legend patch a default Area makes when only alpha is mapped, and reports its matplotlib face and edge colors as keep_alpha hex. Alpha range, normalization, and which channels the mapped alpha affects all come from the package's own rules."
+        }
+      ],
+      "requirement": "Users of the objects interface report that legend swatches for Area and Band layers don't match what's on the plot. We need to build those legend patches straight from a few scales, without a Plot, and see the face color, edge color and edge width matplotlib gets for each legend entry. This should work both when color is mapped by level and when alpha is mapped continuously. We also need a per-bar comparison between a drawn Bar's fill and the Area legend swatch for the same literal color and fill flag. Every value must come from the marks' own legend and patch code.\n\nCreate the file `seaborn/_marks/legend_swatches.py`, importable as `seaborn._marks.legend_swatches`, with these functions:\n\n- `area_legend_swatches(levels: list[str], fill: bool = True, band: bool = False) -> list[tuple[str, str, str, float]]`\n  Behavior: Maps `levels` to color with a default nominal scale and, for each distinct level, builds the legend patch the mark itself would make. The mark is a Band if `band` is true, otherwise an Area, built with the given `fill`. Reports that patch's matplotlib face and edge color as keep_alpha hex, plus its line width.\n  Returns: list[tuple[str, str, str, float]]: one (level, facecolor_hex, edgecolor_hex, linewidth) tuple per distinct level, ordered the way the package's nominal scale orders levels; hexes are lowercase '#rrggbbaa' strings, linewidth a Python float\n\n- `legend_fill_agreement(colors: list[str], fills: list[bool], values: list[float]) -> list[tuple[int, str, str]]`\n  Behavior: For each bar that a default Bar draws (rows and faces taken from the existing bar/dot face-agreement helper), builds the legend patch of a default Area whose fill is that row's flag. Color comes from that row's literal color, passed through a nominal scale that maps each color to itself. Pairs the bar face with the legend face.\n  Returns: list[tuple[int, str, str]]: one (row_index, bar_face_hex, area_legend_face_hex) tuple per Rectangle a default Bar keeps, in the order the existing bar/dot face-agreement helper reports them; row_index a Python int, hexes lowercase '#rrggbbaa'\n\n- `alpha_legend_faces(values: list[float], legend_values: list[float]) -> list[tuple[float, str, str]]`\n  Behavior: Fits a default continuous scale for the alpha property on `values`. For each legend value, builds the legend patch a default Area makes when only alpha is mapped, and reports its matplotlib face and edge colors as keep_alpha hex. Alpha range, normalization, and which channels the mapped alpha affects all come from the package's own rules.\n  Returns: list[tuple[float, str, str]]: one (legend_value, facecolor_hex, edgecolor_hex) tuple per entry of `legend_values`, in input order; legend_value a Python float, hexes lowercase '#rrggbbaa'",
+      "targets": [
+        {
+          "name": "seaborn._core.rules.categorical_order",
+          "kind": "repo",
+          "callees": [
+            "pandas.Series",
+            "seaborn._core.rules.variable_type"
+          ]
+        },
+        {
+          "name": "seaborn._core.scales.ContinuousBase._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.diff",
+            "numpy.min",
+            "numpy.sort",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._core.scales.Nominal._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.array",
+            "numpy.full",
+            "numpy.vectorize",
+            "seaborn._core.rules.categorical_order",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._marks.area.AreaBase._legend_artist",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.colors.to_rgba",
+            "matplotlib.patches.Patch",
+            "seaborn._marks.base.resolve_color",
+            "seaborn._marks.base.resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.bar_inspection.face_agreement",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "numpy.arange",
+            "numpy.asarray",
+            "numpy.full",
+            "numpy.zeros",
+            "pandas.DataFrame",
+            "seaborn._core.properties.Coordinate",
+            "seaborn._core.scales.Continuous",
+            "seaborn._core.scales.ContinuousBase._setup",
+            "seaborn._marks.bar.Bar",
+            "seaborn._marks.bar.BarBase._make_patches",
+            "seaborn._marks.base.Mark._resolve",
+            "seaborn._marks.color_resolution.dot_stroke_colors"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/area.py",
+          "start": 60,
+          "end": 80,
+          "why": "AreaBase._legend_artist resolves properties from a scalar keys dict (not a DataFrame) and zeroes face alpha via to_rgba(fc, 0) when fill is false, leaving edge alpha alone"
+        },
+        {
+          "path": "seaborn/_marks/area.py",
+          "start": 85,
+          "end": 175,
+          "why": "Area/Band defaults: alpha .2, edgealpha 1, edgecolor depends on color, Area edgewidth from rc patch.linewidth vs Band edgewidth 0"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 225,
+          "end": 285,
+          "why": "resolve_color uses edgealpha instead of alpha when the mark defines it, and its scalar vs array branch decides whether a literal string color survives the legend path"
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 135,
+          "end": 215,
+          "why": "Mark._resolve: depend= fallback for edgecolor, rc-based defaults, standardization of defaults, and scalar keys giving non-array returns"
+        },
+        {
+          "path": "seaborn/_marks/bar_inspection.py",
+          "start": 50,
+          "end": 75,
+          "why": "face_agreement drops bars with zero/NaN values and recovers row indices from geometry, so its output rows have gaps and give default Bar faces at alpha 0.7 times fill"
+        },
+        {
+          "path": "seaborn/_marks/bar.py",
+          "start": 25,
+          "end": 100,
+          "why": "BarBase._make_patches skips rows where nan_to_num(value) is 0; _resolve_properties multiplies face alpha by fill"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 560,
+          "end": 660,
+          "why": "Color nominal mapping: default palette is the current color cycle (husl beyond it), dict values for identity mapping, RGB vs RGBA standardization"
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 220,
+          "end": 300,
+          "why": "IntervalProperty.get_mapping maps normalized data linearly into default_range; Alpha's default range is (.3, .95)"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 100,
+          "end": 135,
+          "why": "Scale.__call__ wraps scalars into a 1-element array and unwraps the result, which is how legend values get mapped"
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 330,
+          "end": 420,
+          "why": "Continuous._setup normalizes using the data min/max before the property mapping"
+        },
+        {
+          "path": "seaborn/_core/rules.py",
+          "start": 120,
+          "end": 165,
+          "why": "categorical_order: string levels keep order of appearance, numeric levels are sorted"
+        }
+      ],
+      "calls": [
+        {
+          "code": "area_legend_swatches([\"b\", \"a\", \"b\"]) == [('b', '#1f77b433', '#1f77b4ff', 1.0), ('a', '#ff7f0e33', '#ff7f0eff', 1.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "area_legend_swatches([\"x\", \"y\"], fill=False) == [('x', '#1f77b400', '#1f77b4ff', 1.0), ('y', '#ff7f0e00', '#ff7f0eff', 1.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "area_legend_swatches([\"p\", \"q\", \"r\"], band=True) == [('p', '#1f77b433', '#1f77b4ff', 0.0), ('q', '#ff7f0e33', '#ff7f0eff', 0.0), ('r', '#2ca02c33', '#2ca02cff', 0.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "legend_fill_agreement([\"red\", \"C1\", \"#00ff00\"], [True, False, True], [1.0, 0.0, 2.0]) == [(0, '#ff0000b2', '#ff000033'), (2, '#00ff00b2', '#00ff0033')]",
+          "expected": "True"
+        },
+        {
+          "code": "legend_fill_agreement([\"C1\", \"navy\"], [False, True], [3.0, -1.0]) == [(0, '#ff7f0e00', '#ff7f0e00'), (1, '#000080b2', '#00008033')]",
+          "expected": "True"
+        },
+        {
+          "code": "legend_fill_agreement([\"red\", \"red\"], [False, True], [1.0, 2.0]) == [(0, '#ff000000', '#ff000000'), (1, '#ff0000b2', '#ff000033')]",
+          "expected": "True"
+        },
+        {
+          "code": "legend_fill_agreement([\"red\", \"blue\"], [True, True], [float(\"nan\"), 0.0]) == []",
+          "expected": "True"
+        },
+        {
+          "code": "alpha_legend_faces([0, 10], [10, 5, 2]) == [(10.0, '#1f77b4f2', '#1f77b4ff'), (5.0, '#1f77b49f', '#1f77b4ff'), (2.0, '#1f77b46e', '#1f77b4ff')]",
+          "expected": "True"
+        },
+        {
+          "code": "alpha_legend_faces([4.0, 8.0, 6.0], [8.0, 7.0]) == [(8.0, '#1f77b4f2', '#1f77b4ff'), (7.0, '#1f77b4c9', '#1f77b4ff')]",
+          "expected": "True"
+        },
+        {
+          "code": "alpha_legend_faces([1, 3], []) == []",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.bar_inspection.face_agreement",
+        "seaborn._marks.bar.BarBase._make_patches",
+        "seaborn._marks.bar.BarBase._resolve_properties",
+        "seaborn._marks.base.resolve_color",
+        "seaborn._marks.dot.Dot._resolve_properties",
+        "seaborn._marks.area.AreaBase._legend_artist"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\n\nfrom seaborn._marks.area import Area, Band\nfrom seaborn._core.scales import Nominal, Continuous\nfrom seaborn._core.properties import Color, Alpha\nfrom seaborn._core.rules import categorical_order\nfrom seaborn._marks.bar_inspection import face_agreement\n\n\ndef area_legend_swatches(levels, fill=True, band=False):\n    data = pd.Series(list(levels), name=\"color\")\n    scale = Nominal()._setup(data, Color())\n    mark = (Band if band else Area)(fill=bool(fill))\n    out = []\n    for level in categorical_order(data):\n        patch = mark._legend_artist([\"color\"], level, {\"color\": scale})\n        face = mpl.colors.to_hex(patch.get_facecolor(), keep_alpha=True)\n        edge = mpl.colors.to_hex(patch.get_edgecolor(), keep_alpha=True)\n        out.append((level, face, edge, float(patch.get_linewidth())))\n    return out\n\n\ndef legend_fill_agreement(colors, fills, values):\n    drawn = face_agreement(colors, fills, values)\n    # Literal strings would bypass standardization in the legend path,\n    # so route colors through an identity nominal scale\n    identity = {c: c for c in dict.fromkeys(colors)}\n    series = pd.Series(list(colors), name=\"color\")\n    scale = Nominal(identity)._setup(series, Color())\n    out = []\n    for row, bar_face, _dot_face in drawn:\n        mark = Area(fill=bool(fills[row]))\n        patch = mark._legend_artist([\"color\"], colors[row], {\"color\": scale})\n        legend_face = mpl.colors.to_hex(patch.get_facecolor(), keep_alpha=True)\n        out.append((int(row), bar_face, legend_face))\n    return out\n\n\ndef alpha_legend_faces(values, legend_values):\n    data = pd.Series(np.asarray(values, dtype=float), name=\"alpha\")\n    scale = Continuous()._setup(data, Alpha())\n    mark = Area()\n    out = []\n    for v in legend_values:\n        value = float(v)\n        patch = mark._legend_artist([\"alpha\"], value, {\"alpha\": scale})\n        face = mpl.colors.to_hex(patch.get_facecolor(), keep_alpha=True)\n        edge = mpl.colors.to_hex(patch.get_edgecolor(), keep_alpha=True)\n        out.append((value, face, edge))\n    return out\n"
+    },
+    {
+      "index": 5,
+      "module": "seaborn._marks.alpha_swatches",
+      "path": "seaborn/_marks/alpha_swatches.py",
+      "goal": "Users of the objects interface say that legend swatches for Bar layers with a continuously mapped alpha look different from Area swatches and from the bars on the plot. Without building a Plot, we need to build Bar legend patches straight from an alpha scale and see the face and edge colors matplotlib gets, including when the Bar has a fixed color or fill. We also need a table that puts the Area swatch face next to the Bar swatch face for each legend value, checked against Bar's own vectorised property resolution. Finally, we need the outline vertices an Area or Band polygon gets from raw positions and values, so swatch shapes can be compared with the drawn shapes.",
+      "functions": [
+        {
+          "name": "bar_alpha_swatches",
+          "signature": "bar_alpha_swatches(values: list[float], legend_values: list[float], color: str = \"C0\", fill: bool = True) -> list[tuple[float, str, str]]",
+          "returns": "list[tuple[float, str, str]]: one (legend_value, facecolor_hex, edgecolor_hex) tuple per entry of `legend_values`, in input order; legend_value a Python float, hexes lowercase '#rrggbbaa' strings",
+          "behavior": "Fits a default continuous alpha scale on `values`. For each legend value, builds the legend patch made by a Bar constructed with `color` and `fill` when only alpha is mapped, and reports its matplotlib face and edge colors as keep_alpha hex. How mapped alpha, a color's own alpha, and fill combine is decided by the package."
+        },
+        {
+          "name": "legend_face_pairs",
+          "signature": "legend_face_pairs(values: list[float], legend_values: list[float], fill: bool = True) -> list[tuple[float, str, str]]",
+          "returns": "list[tuple[float, str, str]]: one (legend_value, area_face_hex, bar_face_hex) tuple per entry of `legend_values`, in input order; legend_value a Python float, hexes lowercase '#rrggbbaa'; empty list for no legend values",
+          "behavior": "For an alpha scale fitted on `values`, pairs each legend value's default Area swatch face (from the existing alpha legend helper) with the legend face of a default-colored Bar built with `fill`. It checks every Bar swatch face against the face Bar's own property resolution gives for a frame of all the legend values."
+        },
+        {
+          "name": "area_outline",
+          "signature": "area_outline(positions: list[float], values: list[float], orient: str = \"x\", baseline: float = 0.0, band: bool = False) -> list[tuple[float, float]]",
+          "returns": "list[tuple[float, float]]: one (x, y) vertex per polygon vertex, in the order the mark's vertex builder emits them; Python floats rounded to 4 decimals",
+          "behavior": "Puts `positions` on the `orient` axis and `values` on the other axis. It builds the polygon vertices a default Area (with the given constant `baseline`) or a default Band (if `band` is set; it ignores `baseline`) would draw. Column interpretation, aggregation and vertex ordering are left to the marks themselves."
+        }
+      ],
+      "requirement": "Users of the objects interface say that legend swatches for Bar layers with a continuously mapped alpha look different from Area swatches and from the bars on the plot. Without building a Plot, we need to build Bar legend patches straight from an alpha scale and see the face and edge colors matplotlib gets, including when the Bar has a fixed color or fill. We also need a table that puts the Area swatch face next to the Bar swatch face for each legend value, checked against Bar's own vectorised property resolution. Finally, we need the outline vertices an Area or Band polygon gets from raw positions and values, so swatch shapes can be compared with the drawn shapes.\n\nCreate the file `seaborn/_marks/alpha_swatches.py`, importable as `seaborn._marks.alpha_swatches`, with these functions:\n\n- `bar_alpha_swatches(values: list[float], legend_values: list[float], color: str = \"C0\", fill: bool = True) -> list[tuple[float, str, str]]`\n  Behavior: Fits a default continuous alpha scale on `values`. For each legend value, builds the legend patch made by a Bar constructed with `color` and `fill` when only alpha is mapped, and reports its matplotlib face and edge colors as keep_alpha hex. How mapped alpha, a color's own alpha, and fill combine is decided by the package.\n  Returns: list[tuple[float, str, str]]: one (legend_value, facecolor_hex, edgecolor_hex) tuple per entry of `legend_values`, in input order; legend_value a Python float, hexes lowercase '#rrggbbaa' strings\n\n- `legend_face_pairs(values: list[float], legend_values: list[float], fill: bool = True) -> list[tuple[float, str, str]]`\n  Behavior: For an alpha scale fitted on `values`, pairs each legend value's default Area swatch face (from the existing alpha legend helper) with the legend face of a default-colored Bar built with `fill`. It checks every Bar swatch face against the face Bar's own property resolution gives for a frame of all the legend values.\n  Returns: list[tuple[float, str, str]]: one (legend_value, area_face_hex, bar_face_hex) tuple per entry of `legend_values`, in input order; legend_value a Python float, hexes lowercase '#rrggbbaa'; empty list for no legend values\n\n- `area_outline(positions: list[float], values: list[float], orient: str = \"x\", baseline: float = 0.0, band: bool = False) -> list[tuple[float, float]]`\n  Behavior: Puts `positions` on the `orient` axis and `values` on the other axis. It builds the polygon vertices a default Area (with the given constant `baseline`) or a default Band (if `band` is set; it ignores `baseline`) would draw. Column interpretation, aggregation and vertex ordering are left to the marks themselves.\n  Returns: list[tuple[float, float]]: one (x, y) vertex per polygon vertex, in the order the mark's vertex builder emits them; Python floats rounded to 4 decimals",
+      "targets": [
+        {
+          "name": "seaborn._core.scales.ContinuousBase._setup",
+          "kind": "repo",
+          "callees": [
+            "copy.copy",
+            "numpy.diff",
+            "numpy.min",
+            "numpy.sort",
+            "seaborn._core.scales.PseudoAxis"
+          ]
+        },
+        {
+          "name": "seaborn._marks.bar.BarBase._legend_artist",
+          "kind": "repo",
+          "callees": [
+            "matplotlib.patches.Patch",
+            "seaborn._marks.bar.BarBase._resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.bar.BarBase._resolve_properties",
+          "kind": "repo",
+          "callees": [
+            "seaborn._marks.base.resolve_color",
+            "seaborn._marks.base.resolve_properties"
+          ]
+        },
+        {
+          "name": "seaborn._marks.legend_swatches.alpha_legend_faces",
+          "kind": "self",
+          "callees": [
+            "matplotlib.colors.to_hex",
+            "numpy.asarray",
+            "pandas.Series",
+            "seaborn._core.properties.Alpha",
+            "seaborn._core.scales.Continuous",
+            "seaborn._core.scales.ContinuousBase._setup",
+            "seaborn._marks.area.Area",
+            "seaborn._marks.area.AreaBase._legend_artist"
+          ]
+        }
+      ],
+      "read_targets": [
+        {
+          "path": "seaborn/_marks/bar.py",
+          "start": 75,
+          "end": 110,
+          "why": "BarBase._resolve_properties multiplies the face alpha by `fill` instead of zeroing it, and BarBase._legend_artist sends a scalar key dict through that same resolution. That is why the Bar legend face matches the vector-resolved face, and why the edge never sees `fill`."
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 230,
+          "end": 295,
+          "why": "resolve_color uses edgealpha (not mapped alpha) for the edge prefix whenever the mark declares it. A 4-channel color returns unchanged and skips any mapped alpha. Scalar input gives a tuple and frame input gives an Nx4 array."
+        },
+        {
+          "path": "seaborn/_marks/base.py",
+          "start": 140,
+          "end": 215,
+          "why": "Mark._resolve: directly specified values are standardized, data keys go through the scale, and Mappable(depend=...) edgecolor falls back to the resolved color (including that color's own alpha channel)."
+        },
+        {
+          "path": "seaborn/_marks/area.py",
+          "start": 60,
+          "end": 95,
+          "why": "AreaBase._get_verts stably mergesorts on the orient column, walks the min edge forward and the max edge backward, and swaps columns for orient='y'. It expects {dv}min/{dv}max columns to exist already."
+        },
+        {
+          "path": "seaborn/_marks/area.py",
+          "start": 100,
+          "end": 175,
+          "why": "Area renames baseline->{other}min and the value column->{other}max. Band collapses rows into per-position min/max with a sorted groupby when no min/max columns exist. Default alphas and edgealpha=1 are declared here."
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 540,
+          "end": 580,
+          "why": "Color.standardize returns an RGB 3-tuple unless the spec carries its own alpha. That decides whether mapped alpha is applied or overridden."
+        },
+        {
+          "path": "seaborn/_core/properties.py",
+          "start": 200,
+          "end": 340,
+          "why": "IntervalProperty.get_mapping turns normalized values into the default range linearly, and Alpha's default range is (.3, .95). These set the swatch alpha bytes."
+        },
+        {
+          "path": "seaborn/_core/scales.py",
+          "start": 330,
+          "end": 410,
+          "why": "Continuous._setup normalizes against the data min/max without clipping, and Scale.__call__ unwraps scalar inputs. This is how a single legend value is mapped."
+        },
+        {
+          "path": "seaborn/_marks/legend_swatches.py",
+          "start": 40,
+          "end": 56,
+          "why": "alpha_legend_faces fits the alpha scale the same way and reports the default Area legend patch face/edge as keep_alpha hex, in legend-value order."
+        }
+      ],
+      "calls": [
+        {
+          "code": "bar_alpha_swatches([0, 10], [0, 5, 10]) == [(0.0, '#1f77b44c', '#1f77b4ff'), (5.0, '#1f77b49f', '#1f77b4ff'), (10.0, '#1f77b4f2', '#1f77b4ff')]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_alpha_swatches([0, 10], [10, 0], fill=False) == [(10.0, '#1f77b400', '#1f77b4ff'), (0.0, '#1f77b400', '#1f77b4ff')]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_alpha_swatches([0, 10], [0, 10], color='#ff000080') == [(0.0, '#ff000080', '#ff000080'), (10.0, '#ff000080', '#ff000080')]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_alpha_swatches([2, 4], [3], color='red') == [(3.0, '#ff00009f', '#ff0000ff')]",
+          "expected": "True"
+        },
+        {
+          "code": "bar_alpha_swatches([0, 10], []) == []",
+          "expected": "True"
+        },
+        {
+          "code": "legend_face_pairs([0, 10], [0, 5, 10]) == [(0.0, '#1f77b44c', '#1f77b44c'), (5.0, '#1f77b49f', '#1f77b49f'), (10.0, '#1f77b4f2', '#1f77b4f2')]",
+          "expected": "True"
+        },
+        {
+          "code": "legend_face_pairs([0, 10], [5], fill=False) == [(5.0, '#1f77b49f', '#1f77b400')]",
+          "expected": "True"
+        },
+        {
+          "code": "legend_face_pairs([0, 10], []) == []",
+          "expected": "True"
+        },
+        {
+          "code": "area_outline([2, 0, 1], [3, 1, 2]) == [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (2.0, 3.0), (1.0, 2.0), (0.0, 1.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "area_outline([0, 1], [1, 2], orient='y') == [(0.0, 0.0), (0.0, 1.0), (2.0, 1.0), (1.0, 0.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "area_outline([1, 1, 0], [2, 3, 1], baseline=0.5) == [(0.0, 0.5), (1.0, 0.5), (1.0, 0.5), (1.0, 3.0), (1.0, 2.0), (0.0, 1.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "area_outline([1, 0, 1, 0], [5, 2, 3, 4], band=True) == [(0.0, 2.0), (1.0, 3.0), (1.0, 5.0), (0.0, 4.0)]",
+          "expected": "True"
+        },
+        {
+          "code": "area_outline([0, 1, 0], [1, 3, 2], orient='y', band=True) == [(1.0, 0.0), (3.0, 1.0), (3.0, 1.0), (2.0, 0.0)]",
+          "expected": "True"
+        }
+      ],
+      "evidence": [
+        "seaborn._marks.legend_swatches.alpha_legend_faces",
+        "seaborn._marks.area.AreaBase._legend_artist",
+        "seaborn._marks.base.resolve_color",
+        "seaborn._marks.bar.BarBase._resolve_properties",
+        "seaborn._marks.bar.BarBase._legend_artist",
+        "seaborn._marks.area.AreaBase._get_verts"
+      ],
+      "reference": "import numpy as np\nimport pandas as pd\nimport matplotlib as mpl\n\nfrom seaborn._marks.area import Area, Band\nfrom seaborn._marks.bar import Bar\nfrom seaborn._core.scales import Continuous\nfrom seaborn._core.properties import Alpha\nfrom seaborn._marks.legend_swatches import alpha_legend_faces\n\n\ndef bar_alpha_swatches(values, legend_values, color=\"C0\", fill=True):\n    data = pd.Series(np.asarray(values, dtype=float), name=\"alpha\")\n    scale = Continuous()._setup(data, Alpha())\n    mark = Bar(color=color, fill=bool(fill))\n    out = []\n    for v in legend_values:\n        value = float(v)\n        patch = mark._legend_artist([\"alpha\"], value, {\"alpha\": scale})\n        face = mpl.colors.to_hex(patch.get_facecolor(), keep_alpha=True)\n        edge = mpl.colors.to_hex(patch.get_edgecolor(), keep_alpha=True)\n        out.append((value, face, edge))\n    return out\n\n\ndef legend_face_pairs(values, legend_values, fill=True):\n    legend_values = [float(v) for v in legend_values]\n    if not legend_values:\n        return []\n    area = alpha_legend_faces(values, legend_values)\n    data = pd.Series(np.asarray(values, dtype=float), name=\"alpha\")\n    scale = Continuous()._setup(data, Alpha())\n    mark = Bar(fill=bool(fill))\n    frame = pd.DataFrame({\"alpha\": legend_values})\n    resolved = mark._resolve_properties(frame, {\"alpha\": scale})\n    faces = np.atleast_2d(resolved[\"facecolor\"])\n    out = []\n    for (value, area_face, _edge), fc in zip(area, faces):\n        patch = mark._legend_artist([\"alpha\"], value, {\"alpha\": scale})\n        bar_face = mpl.colors.to_hex(patch.get_facecolor(), keep_alpha=True)\n        vector_face = mpl.colors.to_hex(tuple(float(c) for c in fc), keep_alpha=True)\n        assert bar_face == vector_face\n        out.append((value, area_face, bar_face))\n    return out\n\n\ndef area_outline(positions, values, orient=\"x\", baseline=0.0, band=False):\n    other = {\"x\": \"y\", \"y\": \"x\"}[orient]\n    data = pd.DataFrame({\n        orient: np.asarray(positions, dtype=float),\n        other: np.asarray(values, dtype=float),\n    })\n    if band:\n        mark = Band()\n    else:\n        mark = Area()\n        data[\"baseline\"] = float(baseline)\n    data = mark._standardize_coordinate_parameters(data, orient)\n    verts = mark._get_verts(data, orient)\n    return [tuple(round(float(c), 4) for c in row) for row in verts]\n"
+    }
+  ]
+}
